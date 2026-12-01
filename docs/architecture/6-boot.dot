@@ -13,6 +13,7 @@ digraph boot {
   s98  [label="S98zigma-free\nzigma-free-service boot", fillcolor="#dbeafe", color="#2563eb"];
   obs  [label="zigma-observe-arm", fillcolor="#dbeafe", color="#2563eb"];
   agent[label="free-zigma-agent-arm", fillcolor="#bfdbfe", color="#2563eb"];
+  s98m [label="S98zigma-mode\nbind-mounts inittab.local\nover /etc/inittab, kill -HUP 1", fillcolor="#dbeafe", color="#2563eb"];
   resp [label="inittab respawn line\nzigma-mode boot --supervise", fillcolor="#dbeafe", color="#2563eb"];
   mode [label="zigma-mode\nsupervisor + watchdog", fillcolor="#dbeafe", color="#2563eb"];
   core [label="zigma-core-arm", fillcolor="#dbeafe", color="#2563eb"];
@@ -21,7 +22,8 @@ digraph boot {
   vend [label="No lock file?\nVendor mode: factory boot\nexactly as before", shape=note, fillcolor="#fff7ed", color="#ea580c"];
 
   init -> rc; init -> resp [label="respawn"];
-  rc -> s50; rc -> s51; rc -> s70; rc -> cron; rc -> s98;
+  rc -> s50; rc -> s51; rc -> s70; rc -> cron; rc -> s98m; rc -> s98;
+  s98m -> init [label="reload", style=dashed];
   s70 -> yg [label="skipped", style=dashed];
   s70 -> vend [style=dotted, arrowhead=none];
   s98 -> obs; s98 -> agent;

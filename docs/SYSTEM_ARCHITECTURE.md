@@ -19,7 +19,7 @@ What Zigma Free adds is everything the dead cloud and phone app used to provide:
 
 ## The hardware, in one paragraph
 
-The robot has two boards. The **AM580 main board** runs Linux and all the programs in this document. The **AM380 chassis controller** is a separate microcontroller with its own firmware. It drives the wheels, brushes and fan and reads the bumpers, cliff sensors, IR receivers, buttons and battery. The LiDAR is connected directly to the main board (UART `/dev/ttyS1`). The AM380 is connected to the main board over SPI (`/dev/spidev0.1`) and a UART (`/dev/ttyS0`). Of the two factory programs, `demo_rplidar` opens the LiDAR port and the SPI link, so **navigation is the program that talks to the motors and sensors**. The app server opens `/dev/ttyS0` and plays voice prompts with `madplay`. See [hardware-connections.md](hardware-connections.md) for the wiring.
+The robot has two boards. The **AM580 main board** runs Linux and all the programs in this document. The **AM380 chassis controller** is a separate microcontroller with its own firmware. It drives the wheels, brushes and fan and reads the bumpers, cliff sensors, IR receivers, buttons and battery. The LiDAR is connected directly to the main board (UART `/dev/ttyS1`). The AM380 is connected to the main board over SPI (`/dev/spidev0.1`) and a UART (`/dev/ttyS0`). Of the two factory programs, `demo_rplidar` opens the LiDAR port and the SPI link, so **navigation is the program that talks to the motors and sensors**. `/dev/ttyS0` is the AM380's log and firmware-update port. In normal operation no program holds it open: the app server opens it only in a factory AM380 upgrade test, after stopping navigation. The app server plays voice prompts with `madplay`. See [hardware-connections.md](hardware-connections.md) for the wiring.
 
 ### Serial ports and device files
 
@@ -27,7 +27,7 @@ The main board has three UARTs. No device name mentions the LiDAR: there is no `
 
 | Device | UART (MMIO) | Opened by | Purpose |
 |---|---|---|---|
-| `/dev/ttyS0` | `0x1c28000` | no process held it open when checked | AM380 chassis controller link |
+| `/dev/ttyS0` | `0x1c28000` | no process held it open when checked. The app server opens it only in a factory AM380 upgrade test; navigation has an AM380 log reader for it (`DEV_HOSLAM_380_LOG`) that was not active | AM380 log and firmware-update link |
 | `/dev/ttyS1` | `0x1c28400` | `demo_rplidar` | **LiDAR**, 115200 baud |
 | `/dev/ttyS2` | `0x1c28800` | kernel console (`console=ttyS2,115200`), `autologin`, `debug_server` | Debug console |
 
@@ -79,7 +79,8 @@ Every command follows the same pattern:
    - Does the request match the map currently loaded?
    The web page applies the same rules to grey out buttons, but the agent decides.
 3. **Agent runs one helper.** Each helper knows one message format, sends it, and exits.
-4. **Helper checks who is listening.** Before sending, the helper asks the kernel which process reads the target queue. It then hashes that process's executable and refuses to send unless it is a reviewed factory build. A message with the wrong format for a given firmware could confuse it, so unknown builds are never sent commands.
+4. **Some helpers check who is listening.** `zigma-area-arm`, `zigma-zones-arm`, `zigma-maps-arm` and manual driving ask the kernel which process reads the target queue, hash that process's executable, and refuse to send unless it is a reviewed factory build. A message with the wrong format for a given firmware could confuse it.
+   `zigmactl` (clean, pause, resume, dock, fan, goto) and `zigma-options-arm` send **without** this check. For them, the only protection is the installer's firmware check: Zigma Free is installed in full only on recognised firmware.
 5. **Factory program acts.** The app server or navigation receives the message exactly as if it came from the old phone app or cloud.
 
 | What you do in the web UI | Helper | Queue | Who receives it |
@@ -115,13 +116,13 @@ Three independent read paths feed the agent. None of them sends commands:
    - `status.json`: work state, battery, error, cleaning statistics, position.
    - `map.json`: the live map grid, path and zones.
    - `laser.json`: the latest LiDAR scan.
-2. **Core** (`zigma-core-arm`). At start it sends the app server the same "connected" handshake the cloud client used to send, and asks for the map once. After that it receives whatever the app server pushes on queue 2 and the map shared memory. It caches that in `/tmp/zigma-core` and keeps persistent records under `/root/zigma-free/data/core-records`. It refuses to run while `ygclient` is alive, because two readers of one queue would steal each other's messages.
+2. **Core** (`zigma-core-arm`). At start it sends the app server the same "connected" handshake the cloud client used to send, and asks for the map once. After that it receives whatever the app server pushes on queue 2 and the map shared memory. It caches that in `/tmp/zigma-core` and keeps persistent records under `/root/zigma-free/data/core-records`. It refuses to run while `ygclient` or the factory `daemon` is alive, because two readers of one queue would steal each other's messages.
 3. **Agent's own records.** Cleaning sessions, events and schedules are stored under `/root/zigma-free/data`.
 
 The **web UI polls** the agent:
 - `/api/status` about every 2.5 seconds.
-- `/api/map` when the map changes.
-- `/api/laser` about five times per second, only while the LiDAR view is open.
+- `/api/map` on every refresh while the Control page is open, so also about every 2.5 seconds.
+- `/api/laser` about once per second, only while the LiDAR view is open.
 
 There is no push channel, so a page left open simply keeps polling.
 
@@ -132,7 +133,7 @@ The LiDAR spins and sends distance readings over UART to `demo_rplidar`. Navigat
 To show the scan:
 - The LiDAR view calls `/api/laser`.
 - Each call renews a **6-second lease file** (`laser-demand`).
-- While the lease is valid, the observer copies the scan from navigation's memory into `laser.json`, as 360 distances in millimetres.
+- While the lease is valid, the observer copies the scan from navigation's memory into `laser.json`, as 360 distances in millimetres. It takes a new scan at most every 2 seconds, so the picture changes about every 2 seconds even though the page asks every second.
 - The agent checks the file is fresher than 3 seconds and comes from the running observer, then returns it.
 - Close the view and the lease runs out, so the observer stops reading scans.
 
@@ -177,7 +178,7 @@ What this means in practice:
 - The IR remote keeps working in local mode, exactly as before (confirmed during the manual-control trials).
 - Zigma Free **cannot block or override** the remote or buttons. Its locks (for example the navigation lock used by `zigmactl drive` and `wake`) only stop other Zigma commands. A remote press during a Zigma command can still change what the robot does. [WAKE.md](notes/WAKE.md) and [MANUAL_CONTROL.md](../src/robot/MANUAL_CONTROL.md) note this.
 
-Not traced yet: how exactly the remote's codes travel from the AM380 to the app server. It could be via navigation over SPI, or directly over `/dev/ttyS0`. For using the robot this makes no difference.
+Not traced yet: how exactly the remote's codes travel from the AM380 to the app server. Since no program holds `/dev/ttyS0` in normal operation, they most likely arrive over SPI through navigation, but this is not confirmed. For using the robot this makes no difference.
 
 ### Infrared on the main board: no device, no transmitter
 
@@ -205,8 +206,9 @@ To watch infrared events, look at the SPI traffic between `demo_rplidar` and the
 | Service | How it works |
 |---|---|
 | **Schedules** | Cron lines run `zigmactl` at the set time (see above). The clock is kept by `S01time`/NTP, set in Settings. |
+| **Time (NTP)** | `S96ntpsync` and `zigma-time-sync` set the clock with `ntpdate`, at boot and when you ask in Settings. The server is `time.google.com` unless you choose another one. This is internet traffic. |
 | **Cleaning history** | Built by the agent from its own event records and the core records. Nothing goes to a cloud. |
-| **Telegram** (optional) | The agent polls the Telegram Bot API through `zigma-curl-arm` (HTTPS with a bundled CA list), receives your commands and sends notifications. This is the only internet traffic Zigma Free makes, and only if you set it up. |
+| **Telegram** (optional) | The agent polls the Telegram Bot API through `zigma-curl-arm` (HTTPS with a bundled CA list), receives your commands and sends notifications. Only if you set it up. |
 | **Voices and songs** | Voice prompts are MP3 files in `/root/voice`, played by the app server. The agent can replace and restore them and play songs. |
 | **Wi-Fi** | `zigma-network-arm` runs the factory `wpa_supplicant` and `udhcpc` with the saved network. When you request it with the button, it opens its own setup access point `ROBOT-XXXXXX` with a small page to change Wi-Fi or add an SSH key ([USAGE.md](../USAGE.md)). |
 | **Vendor cloud** | Known vendor hostnames are redirected to the robot itself in `/etc/hosts`, and `ygclient` is not started, so the robot has no reason to contact the old cloud. |
@@ -227,7 +229,7 @@ On boot, BusyBox `init` runs the start scripts in `/root/etc/init.d` in order:
    - Without the lock file, the guard runs the original script, and the robot boots exactly as from the factory (**vendor mode**).
 3. **Zigma Free starts.**
    - `S98zigma-free` runs `zigma-free-service boot`, which starts the observer and the agent.
-   - A respawn line in `inittab` keeps `zigma-mode` running.
+   - `S98zigma-mode` bind-mounts `inittab.local` (the factory `inittab` plus one respawn line) over `/etc/inittab` and tells `init` to reload it. That respawn line keeps `zigma-mode` running.
    - `zigma-mode` starts and watches `zigma-core-arm` and `zigma-network-arm`.
 4. **Schedules.** `S97crond` runs the schedules.
 
@@ -236,10 +238,10 @@ On boot, BusyBox `init` runs the start scripts in `/root/etc/init.d` in order:
 ## Design rules worth knowing
 
 - **Factory code is used, never modified.** No factory executable is patched or replaced. Zigma Free only stops two of them (`ygclient`, `daemon`) and takes their place.
-- **Exact identity before every command.** Helpers and the observer accept only factory builds whose SHA-256 is listed in the firmware profiles. Unknown builds get SSH only, or no commands.
+- **Exact identity before installing, and before complex commands.** The installer installs the full stack only on firmware whose SHA-256 hashes are all listed in a profile; unknown firmware gets SSH only. The observer and the area, zones, maps and manual-drive helpers also check the running program's hash each time. Basic commands (`zigmactl`, `zigma-options-arm`) rely on the install-time check.
 - **Read-only where possible.** Status, maps and LiDAR are observed. Commands are short, one-shot messages in the factory's own format.
 - **The robot decides.** A sent command is not a finished action. The UI shows what the robot reports afterwards.
-- **Local only.** No cloud. Telegram is optional and outbound.
+- **Local only.** No cloud. The only internet traffic is NTP time sync (`time.google.com` by default) and, if you set it up, Telegram.
 
 ## Still closed and still factory
 
