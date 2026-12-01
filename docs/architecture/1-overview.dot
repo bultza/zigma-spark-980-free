@@ -1,0 +1,70 @@
+// System overview: hardware, factory programs, Zigma Free programs and the channels between them.
+digraph overview {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, nodesep=0.35, ranksep=0.5, compound=true, newrank=true,
+         label="Zigma Free in local mode: who talks to whom", labelloc=t, fontsize=16];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.15,0.07"];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555"];
+
+  subgraph cluster_user { label="Your devices"; style="rounded,dashed"; color="#7c3aed"; fontcolor="#7c3aed";
+    browser  [label="Web browser\n(web UI: app.js)", fillcolor="#ede9fe", color="#7c3aed"];
+    telegram [label="Telegram app\n(optional)", fillcolor="#ede9fe", color="#7c3aed"];
+    ssh      [label="SSH client\n(zigmactl, scripts)", fillcolor="#ede9fe", color="#7c3aed"];
+    remote   [label="IR remote", fillcolor="#ede9fe", color="#7c3aed"];
+  }
+
+  subgraph cluster_linux { label="AM580 main board (Linux)"; style=rounded; color="#2563eb"; fontcolor="#2563eb";
+    subgraph cluster_zigma { label="Zigma Free (replaceable, /root/zigma-free)"; style="rounded,filled"; fillcolor="#eff6ff"; color="#2563eb";
+      agent   [label="free-zigma-agent-arm\nweb server + API :8765\nschedules, history, Telegram", fillcolor="#bfdbfe", color="#2563eb"];
+      helpers [label="short-lived helpers\nzigmactl, zigma-area-arm, zigma-zones-arm,\nzigma-maps-arm, zigma-options-arm", fillcolor="#dbeafe", color="#2563eb"];
+      core    [label="zigma-core-arm\nreply/map bridge\n(replaces ygclient)", fillcolor="#dbeafe", color="#2563eb"];
+      observe [label="zigma-observe-arm\nread-only memory observer", fillcolor="#dbeafe", color="#2563eb"];
+      network [label="zigma-network-arm\nWi-Fi owner + pairing portal", fillcolor="#dbeafe", color="#2563eb"];
+      mode    [label="zigma-mode\nsupervisor\n(replaces vendor daemon)", fillcolor="#dbeafe", color="#2563eb"];
+    }
+    ipc [label="System V IPC\nqueue 1 (JSON in), queue 2 (replies out),\nqueue 14 (navigation in), shm 3 (map frames)", shape=cylinder, fillcolor="#f1f5f9", color="#64748b"];
+    subgraph cluster_factory { label="Factory programs (unchanged, still running)"; style="rounded,filled"; fillcolor="#fff7ed"; color="#ea580c"; fontcolor="#ea580c";
+      app [label="wifi_app_server_grit\n\"app server\": cleaning state machine,\nsettings, voice, records, map catalog", fillcolor="#fed7aa", color="#ea580c"];
+      nav [label="demo_rplidar\nHOSLAM navigation: LiDAR, SLAM,\npose, path, zones, chassis control", fillcolor="#fed7aa", color="#ea580c"];
+    }
+    stopped [label="ygclient (cloud), daemon\nstopped in local mode", fillcolor="#f3f4f6", color="#9ca3af", fontcolor="#6b7280", style="rounded,filled,dashed"];
+  }
+
+  subgraph cluster_hw { label="Hardware"; style=rounded; color="#16a34a"; fontcolor="#16a34a";
+    lidar [label="LiDAR", fillcolor="#dcfce7", color="#16a34a"];
+    mcu   [label="AM380 chassis MCU\nmotors, brushes, fan, bumpers,\ncliff/IR sensors, buttons, LEDs", fillcolor="#dcfce7", color="#16a34a"];
+    wifi  [label="Wi-Fi chip", fillcolor="#dcfce7", color="#16a34a"];
+    spk   [label="Speaker", fillcolor="#dcfce7", color="#16a34a"];
+  }
+
+  browser -> agent  [label="HTTP :8765\nBearer token"];
+  telegram -> agent [label="via Telegram servers\n(zigma-curl-arm, polling)", style=dashed];
+  ssh -> helpers    [label="SSH :22"];
+  agent -> helpers  [label="runs one per action"];
+  helpers -> ipc    [label="send commands"];
+  ipc -> app        [label="queue 1"];
+  ipc -> nav        [label="queue 14"];
+  app -> ipc        [label="queue 2 + shm 3"];
+  ipc -> core       [label="reads replies, map frames"];
+  app -> nav        [label="internal factory IPC", style=dashed];
+  observe -> app    [label="reads /proc/pid/mem", style=dotted];
+  observe -> nav    [label="reads /proc/pid/mem", style=dotted];
+  observe -> agent  [label="status.json, map.json,\nlaser.json (files in /tmp)"];
+  core -> agent     [label="cache + records"];
+  mode -> core      [label="starts, watches"];
+  mode -> network   [label="starts, watches"];
+  network -> wifi   [label="wpa_supplicant,\nudhcpc, hostapd"];
+  nav -> lidar      [label="UART /dev/ttyS1", dir=both];
+  nav -> mcu        [label="SPI /dev/spidev0.1", dir=both];
+  app -> mcu        [label="UART /dev/ttyS0", dir=both, style=dashed];
+  app -> spk        [label="madplay (voice prompts)"];
+  remote -> mcu     [label="infrared", style=dashed, constraint=false];
+  stopped -> app [style=invis];
+
+  // Layer rows, top to bottom.
+  {rank=same; browser; telegram; ssh; remote}
+  {rank=same; agent; mode}
+  {rank=same; helpers; observe; core; network}
+  {rank=same; ipc; stopped}
+  {rank=same; app; nav}
+  {rank=same; lidar; mcu; wifi; spk}
+}

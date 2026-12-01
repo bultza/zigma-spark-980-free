@@ -1,10 +1,31 @@
 # AM580 Linux SoC documentation
 
-Research date: 2026-11-22.
+Research date: 2026-11-22. Datasheet added: 2026-12-01.
 
 **No AM580 manufacturer datasheet or technical reference manual was located.**
-There is no datasheet PDF in this directory. This note records the search
+The datasheet PDF in this directory comes from a forum post, not from Amicro
+(see [Forum datasheet](#forum-datasheet-incomplete)). This note records the search
 result; it is not a substitute for a manufacturer specification.
+
+## Forum datasheet (incomplete)
+
+| Local document | Pages | Source |
+| --- | --- | --- |
+| [AM580 Laser SLAM Algorithm Module Datasheet (English)](AM580_Laser_SLAM_Algorithm_Module_Datasheet_English.pdf) | 5 | [16RD forum post](https://bbs.16rd.com/thread-654076-1-1.html) |
+
+The datasheet PDF was retrieved from the
+[16RD forum post](https://bbs.16rd.com/thread-654076-1-1.html)
+"一微 AM580 40×22mm 激光SLAM算法模块 规格书 datasheet" (posted 23 July 2026) and
+translated from Chinese to English. It contains only the main post. The rest of
+the post is hidden from guests, so it is not included. The figures keep the
+16RD watermarks. Check the file against [SHA256SUMS](SHA256SUMS).
+
+It describes the 40 × 22 mm AM580 module: a block diagram of the robot, the
+module's internal units, its 40-pin interface (LiDAR UART, SPI and reset lines
+to the AM380, SDIO Wi-Fi, audio, USB, debug UART) and its electrical limits.
+Treat its specification numbers as unverified. For example, it lists 128 MB of
+DDR, while the boot log of the Zigma Spark-980 (hardware version?)
+(`hack/uart-boot-original.txt`) shows `DRAM: 64 MiB`.
 
 ## Identification
 
