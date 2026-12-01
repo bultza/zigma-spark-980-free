@@ -1,0 +1,24 @@
+// Inputs that never pass through Zigma Free: IR remote, buttons, dock beacons, sensors.
+digraph physical {
+  graph [fontname="Helvetica", fontsize=16, labelloc=t, nodesep=0.35, ranksep=0.45, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.15,0.07"];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555"];
+  graph [rankdir=LR, label="IR remote, buttons and dock: handled entirely by factory code"];
+  remote [label="IR remote\n(start, dock, arrows, ...)", fillcolor="#ede9fe", color="#7c3aed"];
+  dock   [label="Charging dock\nIR beacons (left/center/right)", fillcolor="#ede9fe", color="#7c3aed"];
+  btn    [label="Robot buttons\n(power, home)", fillcolor="#ede9fe", color="#7c3aed"];
+  ir     [label="IR receivers\n+ bumpers, cliff sensors", fillcolor="#dcfce7", color="#16a34a"];
+  mcu    [label="AM380 chassis MCU\ndecodes IR, reads buttons\nand sensors, drives motors", fillcolor="#dcfce7", color="#16a34a"];
+  nav    [label="demo_rplidar\ndocking (ir_dock_*), bumps,\nmotion", fillcolor="#fed7aa", color="#ea580c"];
+  app    [label="wifi_app_server_grit\nstate machine: clean / dock /\nremote-control mode (timer)", fillcolor="#fed7aa", color="#ea580c"];
+  obs    [label="zigma-observe-arm\nsees only the RESULT\n(new work state)", fillcolor="#dbeafe", color="#2563eb"];
+  agent  [label="agent / web UI\nshows the new state", fillcolor="#bfdbfe", color="#2563eb"];
+
+  remote -> ir [label="infrared"]; dock -> ir [label="infrared"];
+  btn -> mcu; ir -> mcu;
+  mcu -> nav [label="SPI"]; mcu -> app [label="UART", style=dashed];
+  nav -> app [label="factory-internal", style=dashed, dir=both];
+  app -> obs [label="memory read", style=dotted];
+  nav -> obs [label="memory read", style=dotted];
+  obs -> agent;
+}
