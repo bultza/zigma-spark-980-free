@@ -65,6 +65,6 @@ The `WIFI_WAKE` direction also disagrees: the datasheet says output, `hardware-c
 
 ## Suggested next steps
 
-1. Fix findings 1–6 in the docs and `.dot` files, then re-render the SVGs (`for f in *.dot; do dot -Tsvg "$f" -o "${f%.dot}.svg"; done`).
-2. Add the remaining datasheet findings (pin 16 reset, one-way LiDAR, USB pins) to `docs/am580/README.md`.
-3. In `hardware-connections.md`, make the LiDAR arrow one-way and add the AM380 → AM580 reset line (pin 16).
+1. ~~Fix findings 1–6 in the docs and `.dot` files, then re-render the SVGs (`for f in *.dot; do dot -Tsvg "$f" -o "${f%.dot}.svg"; done`).~~
+2. ~~Add the remaining datasheet findings (pin 16 reset, one-way LiDAR, USB pins) to `docs/am580/README.md`.~~
+3. ~~In `hardware-connections.md`, make the LiDAR arrow one-way and add the AM380 → AM580 reset line (pin 16).~~

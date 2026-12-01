@@ -45,7 +45,7 @@ Yes, the web server sends commands to factory programs. `free-zigma-agent-arm` n
 | Restore or delete a saved map | `zigma-maps-arm` | queue 1, or queue 14 on some robots | Profile-specific native map messages |
 | Go to a point, park at the dock, set heading | `zigmactl goto`, `gotoblock`, `dockblock`, `setheadingblock` | queue 1 | Navigation JSON |
 
-Before sending, every helper checks who is reading the target queue. It gets the reader's PID from `msgctl(IPC_STAT)` (`msg_lrpid`) and hashes `/proc/<pid>/exe`. It refuses unless that is a reviewed `wifi_app_server_grit` or `demo_rplidar` build. This is why the exact binary hashes in the firmware profile matter.
+Before sending, `zigma-area-arm`, `zigma-zones-arm`, `zigma-maps-arm` and manual driving check who is reading the target queue. They get the reader's PID from `msgctl(IPC_STAT)` (`msg_lrpid`) and hash `/proc/<pid>/exe`, and refuse unless that is a reviewed `wifi_app_server_grit` or `demo_rplidar` build. `zigmactl` (clean, pause, resume, dock, fan, goto) and `zigma-options-arm` send without this check; they rely on the installer, which installs the full stack only on recognised firmware. This is why the exact binary hashes in the firmware profile matter.
 
 ### 2. Replies, read from the factory queues
 
@@ -62,7 +62,7 @@ Before sending, every helper checks who is reading the target queue. It gets the
 
 Spark 980 firmware 4.5.56 uses the `zigma-issue04` profile for both.
 - **What it reads:** working state, battery, vendor error code, cleaning statistics, the map grid, robot pose, path, zones and the live LiDAR scan.
-- **Where it writes them:** `/tmp/zigma-free/observation/status.json` and `map.json`. The web API and `zigmactl status` read these files.
+- **Where it writes them:** `/tmp/zigma-free/observation/status.json`, `map.json` and, while the LiDAR view is open, `laser.json`. The web API and `zigmactl status` read these files.
 - **Inputs it combines:** `/tmp/app_server.log` and the `zigma-core-arm` cache.
 
 ## Factory programs
@@ -74,9 +74,9 @@ Spark 980 firmware 4.5.56 uses the `zigma-issue04` profile for both.
 | `/root/yg/ygclient` | Cloud client (vendor servers), linking the queues to the internet | **Stopped** by the `S70yg` wrapper; `zigma-core-arm` replaces it |
 | `/root/app_server/daemon` | Supervisor that restarts the programs above | **Stopped** by the `S99daemon` wrapper; `zigma-mode` supervises the local programs instead |
 | `/root/bin/wpa_supplicant`, `/root/bin/wpa_cli`, `/root/bin/hostapd`, `/usr/sbin/udhcpd`, `/sbin/udhcpc` | Wi-Fi | **Used**, but started by `zigma-network-arm` instead of the vendor scripts `S60wifi`, `S61network` and `S63ap` |
-| `/root/bin/hold380` | Vendor helper | Hash-checked by the firmware profile; Zigma doesn't use it |
+| `/root/bin/hold380` | Vendor helper that holds the AM380 in reset | Hash-checked by the firmware profile. `zigmactl reboot` runs `hold380 && reboot`, so both processors restart together |
 
-Motors and sensors are driven by the AM380 chassis microcontroller, which appears as `AM380` in `/tmp/app_server.log`. `demo_rplidar` opens the SPI link to it (`/dev/spidev0.1`) and the LiDAR port (`/dev/ttyS1`); `wifi_app_server_grit` opens the AM380 UART (`/dev/ttyS0`). Zigma never touches this hardware directly; everything goes through the two running factory programs. See [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) for the overall picture.
+Motors and sensors are driven by the AM380 chassis microcontroller, which appears as `AM380` in `/tmp/app_server.log`. `demo_rplidar` opens the SPI link to it (`/dev/spidev0.1`) and the LiDAR port (`/dev/ttyS1`); The AM380 UART (`/dev/ttyS0`) is its log and firmware-update port; in normal operation no program holds it open (`wifi_app_server_grit` opens it only in a factory AM380 upgrade test). Zigma never touches this hardware directly; everything goes through the two running factory programs. See [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) for the overall picture.
 
 ## What the web server does itself
 
@@ -109,7 +109,7 @@ Beyond that, it handles everything that needs no factory program:
 - the NOR backup download
 - hostname, timezone and NTP via `zigma-settings`
 
-Nothing goes to the internet except Telegram, and only if you set it up.
+The only internet traffic is NTP time sync (`time.google.com` by default, via `zigma-settings` and `S96ntpsync`) and, if you set it up, Telegram.
 
 ## Process tree in local mode
 

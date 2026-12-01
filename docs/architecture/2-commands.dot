@@ -16,6 +16,7 @@ digraph commands {
   sett  [label="zigma-settings\nhostname, time zone, NTP\n(no robot IPC)", fillcolor="#f1f5f9", color="#64748b"];
 
   idchk [label="identity check\nwho reads the queue?\nSHA-256 of /proc/<pid>/exe\nmust be a reviewed build", shape=diamond, fillcolor="#fef9c3", color="#ca8a04", fontsize=10];
+  nochk [label="no identity check\n(relies on the installer's\nfirmware check)", shape=note, fillcolor="#fee2e2", color="#dc2626", fontsize=10];
 
   q1  [label="queue 1\nJSON, same as the\nold phone app sent", shape=cylinder, fillcolor="#f1f5f9", color="#64748b"];
   q14 [label="queue 14\nshort binary frames", shape=cylinder, fillcolor="#f1f5f9", color="#64748b"];
@@ -26,9 +27,12 @@ digraph commands {
   ui -> agent [label="HTTP + Bearer token"];
   agent -> {ctl area zones maps opts sett} [label=""];
   cron -> ctl;
-  {ctl area zones maps opts} -> idchk;
-  idchk -> q1  [label="area, zones, maps,\noptions, goto"];
-  idchk -> q14 [label="clean, pause, dock, fan\n(+ zones/maps on some builds)"];
+  {area zones maps} -> idchk;
+  {ctl opts} -> nochk;
+  idchk -> q1  [label="area, zones, maps"];
+  idchk -> q14 [label="zones/maps\non some builds"];
+  nochk -> q1  [label="options, goto"];
+  nochk -> q14 [label="clean, pause, dock, fan"];
   q1 -> app; q14 -> nav;
   app -> nav [label="factory-internal", style=dashed];
   nav -> mcu [label="SPI"];

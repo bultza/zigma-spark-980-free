@@ -53,9 +53,9 @@ digraph overview {
   mode -> core      [label="starts, watches"];
   mode -> network   [label="starts, watches"];
   network -> wifi   [label="wpa_supplicant,\nudhcpc, hostapd"];
-  nav -> lidar      [label="UART /dev/ttyS1", dir=both];
+  nav -> lidar      [label="UART /dev/ttyS1\n(LiDAR → navigation)", dir=back];
   nav -> mcu        [label="SPI /dev/spidev0.1", dir=both];
-  app -> mcu        [label="UART /dev/ttyS0", dir=both, style=dashed];
+  app -> mcu        [label="UART /dev/ttyS0\n(factory test only)", dir=both, style=dashed];
   app -> spk        [label="madplay (voice prompts)"];
   remote -> mcu     [label="infrared", style=dashed, constraint=false];
   stopped -> app [style=invis];
