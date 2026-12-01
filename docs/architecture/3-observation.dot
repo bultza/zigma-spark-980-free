@@ -1,0 +1,36 @@
+// Read path: how status, map and LiDAR data reach the browser without disturbing the factory programs.
+digraph observation {
+  graph [fontname="Helvetica", fontsize=16, labelloc=t, nodesep=0.35, ranksep=0.45, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.15,0.07"];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555"];
+  graph [rankdir=LR, label="Status, map and LiDAR: three read-only paths"];
+  lidar [label="LiDAR", fillcolor="#dcfce7", color="#16a34a"];
+  mcu   [label="AM380\nbattery, sensors", fillcolor="#dcfce7", color="#16a34a"];
+  nav [label="demo_rplidar\nmemory: map grid, pose,\npath, zones, last scan", fillcolor="#fed7aa", color="#ea580c"];
+  app [label="wifi_app_server_grit\nmemory: work state, battery,\nerror, statistics, map ID", fillcolor="#fed7aa", color="#ea580c"];
+  log [label="/tmp/app_server.log\n(factory log, RAM)", shape=note, fillcolor="#fff7ed", color="#ea580c"];
+  q2  [label="queue 2 + shm 3\nstatus reports,\nmap frames", shape=cylinder, fillcolor="#f1f5f9", color="#64748b"];
+
+  obs  [label="zigma-observe-arm\nreads /proc/<pid>/mem\n(offsets chosen by\nexecutable SHA-256)", fillcolor="#dbeafe", color="#2563eb"];
+  core [label="zigma-core-arm\nonly reader of queue 2\n(ygclient's old seat)", fillcolor="#dbeafe", color="#2563eb"];
+
+  st  [label="status.json", shape=note, fillcolor="#eff6ff", color="#2563eb"];
+  mp  [label="map.json", shape=note, fillcolor="#eff6ff", color="#2563eb"];
+  ls  [label="laser.json\n360 ranges (mm)", shape=note, fillcolor="#eff6ff", color="#2563eb"];
+  dem [label="laser-demand\n6-second lease", shape=note, fillcolor="#eff6ff", color="#2563eb"];
+  rec [label="/tmp/zigma-core cache\ndata/core-records", shape=note, fillcolor="#eff6ff", color="#2563eb"];
+
+  agent [label="free-zigma-agent-arm\n/api/status, /api/map,\n/api/laser, /api/sessions", fillcolor="#bfdbfe", color="#2563eb"];
+  ui [label="Web UI\nstatus every 2.5 s,\nLiDAR every 0.2 s\n(only while visible)", fillcolor="#ede9fe", color="#7c3aed"];
+
+  lidar -> nav [label="UART"]; mcu -> nav [label="SPI"]; mcu -> app [label="UART", style=dashed];
+  nav -> obs [label="memory read", style=dotted];
+  app -> obs [label="memory read", style=dotted];
+  app -> log; log -> obs [label="tail"];
+  app -> q2; q2 -> core; core -> rec; rec -> obs; rec -> agent;
+  obs -> st; obs -> mp; obs -> ls;
+  st -> agent; mp -> agent; ls -> agent;
+  agent -> dem [label="renews on\nevery /api/laser"]; dem -> obs [label="scan only while\nlease is valid", style=dashed];
+  agent -> ui [label="JSON over HTTP"];
+  {rank=same; st; mp; ls; dem; rec}
+}

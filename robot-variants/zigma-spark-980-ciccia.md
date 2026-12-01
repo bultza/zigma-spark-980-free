@@ -156,7 +156,7 @@ The current CLI looks up, rather than creates, navigation queue `ftok("/", 14)`.
 | Zone replacement | Variant-specific contract below | Dispatch, cache readback, persistence and physical exclusion are separate results. |
 | Saved-map import / delete / reset | Variant-specific contracts and historical evidence below | A preview decoder does not establish a writer. |
 | Absolute heading | No verified public adapter (`setheadingblock` exits without dispatch) | Not implemented. |
-| Wake | Experimental timed clean/pause, documented in [wake research](../hack/WAKE.md) | No independent universally verified wake opcode. May initiate cleaning. |
+| Wake | Experimental timed clean/pause, documented in [wake research](../docs/notes/WAKE.md) | No independent universally verified wake opcode. May initiate cleaning. |
 | Manual directions | [Manual control contract](../src/robot/MANUAL_CONTROL.md) and [implementation](../src/robot/src/zigma_manual.h) | Timing, state and deadman behavior are part of the contract. |
 | Reboot | Local `/root/bin/hold380 && reboot` | Linux shell operation, not an ordinary navigation JSON request. |
 

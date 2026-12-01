@@ -63,7 +63,6 @@ board still require independent confirmation.
 
 ## Why `upgrade380` must not be used as a dumper
 
-See [MCU–Linux communication analysis](../../hack/MCU-Linux-Comms.md).
 The observed UART update flow is F1/F2 handshake, F3/F4 erase, F5/F6 erase
 status, F7/F8/F9 blocks/acknowledgements, FA/FB completion. With an image prepared,
 a valid handshake can lead automatically to erase. The program also stops
