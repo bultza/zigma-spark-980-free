@@ -234,3 +234,27 @@ test-cleanzone:
 	mkdir -p build/tests
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) tests/test_cleanzone.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-cleanzone
 	build/tests/test-cleanzone
+
+# Code formatting (style comes from the repository-root .clang-format).
+#   make format        - reformat all project C sources and headers in place
+#   make format-check  - fail if any file is not clang-format clean (for CI)
+CLANG_FORMAT ?= $(shell command -v clang-format 2>/dev/null || echo $(HOME)/.local/bin/clang-format)
+
+# Tracked .c/.h files, excluding third-party vendored code and generated
+# files (a generator rewrites them, which would undo the formatting).
+FORMAT_FILES := $(shell git ls-files '*.c' '*.h' | grep -Ev '(^|/)vendor/|_generated\.[ch]$$')
+
+.PHONY: format format-check
+
+format:
+	@$(CLANG_FORMAT) -i --style=file $(FORMAT_FILES)
+	@echo "Formatted $(words $(FORMAT_FILES)) files."
+
+format-check:
+	@$(CLANG_FORMAT) --dry-run --Werror --style=file $(FORMAT_FILES)
+
+# Run clang-format on staged C files at every commit (see .githooks/pre-commit).
+.PHONY: install-hooks
+install-hooks:
+	git config core.hooksPath .githooks
+	@echo "Installed pre-commit hook from .githooks/."

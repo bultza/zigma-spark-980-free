@@ -16,6 +16,31 @@ sh src/install-build-deps.sh
 
 The script installs Make, the host build tools, Python 3, curl, CA certificates, and archive utilities. On another x86-64 Linux distribution, install the equivalent packages.
 
+### Optional development tools
+
+Contributors who change C code also need `clang-format`. To install it with the build tools, run:
+
+```sh
+sh src/install-build-deps.sh --dev
+```
+
+Without root access, `pipx install clang-format` also works. Then format the code or check it before committing (from the repository root):
+
+```sh
+make -C src/robot format         # reformat C sources and headers in place
+make -C src/robot format-check   # fail if any file needs formatting
+```
+
+To reformat staged C files automatically on every commit, enable the pre-commit hook once per clone:
+
+```sh
+make -C src/robot install-hooks  # sets core.hooksPath to .githooks
+```
+
+The hook formats only the staged version of each file, so unstaged edits stay out of the commit. Use `git commit --no-verify` to skip it once.
+
+The style is defined in `.clang-format` at the repository root. Vendored code under `src/robot/vendor/` and generated `*_generated.[ch]` files are not formatted.
+
 The first build downloads the pinned Bootlin ARMv5 EABI musl SDK, verifies its SHA-256, and extracts it under `src/robot/build/toolchain/`. The SDK builds statically linked, 32-bit, soft-float ARM Linux executables. This toolchain is also used for the Telegram transport.
 
 ## Compile the robot programs
