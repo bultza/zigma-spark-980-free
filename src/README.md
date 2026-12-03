@@ -18,13 +18,20 @@ The script installs Make, the host build tools, Python 3, curl, CA certificates,
 
 ### Optional development tools
 
-Contributors who change C code also need `clang-format`. To install it with the build tools, run:
+Contributors who change C code use **clang-format 23.1.5**, pinned in
+`.clang-format-version` to match the initial reformat. To install it with the build tools, run:
 
 ```sh
 sh src/install-build-deps.sh --dev
 ```
 
-Without root access, `pipx install clang-format` also works. Then format the code or check it before committing (from the repository root):
+The development installer uses `python3-venv` and installs the pinned package into
+`src/robot/build/clang-format-venv`, without changing system Python. With Python's
+venv support already installed, run `sh src/install-clang-format.sh` without root.
+Alternatively, `pipx install 'clang-format==23.1.5'` works. The local environment
+takes priority over PATH; `CLANG_FORMAT=/path/to/clang-format` overrides it.
+The hook and both Make targets reject a different version before modifying files.
+Then format the code or check it before committing (from the repository root):
 
 ```sh
 make -C src/robot format         # reformat C sources and headers in place
@@ -37,7 +44,13 @@ To reformat staged C files automatically on every commit, enable the pre-commit 
 make -C src/robot install-hooks  # sets core.hooksPath to .githooks
 ```
 
-The hook formats only the staged version of each file, so unstaged edits stay out of the commit. Use `git commit --no-verify` to skip it once.
+The hook formats the staged version of each file, so unstaged edits stay out of
+the commit. It finishes all formatting successfully before updating Git's index.
+A formatter failure leaves the index and working files unchanged. Fully staged
+working files are updated to match; partially staged files are left untouched.
+The hook uses Python 3 (already a build dependency), Git and the pinned formatter.
+Use `git commit --no-verify` to skip it once. Run `make -C src/robot test-format-tools`
+for the isolated formatting-tool regression tests.
 
 The style is defined in `.clang-format` at the repository root. Vendored code under `src/robot/vendor/` and generated `*_generated.[ch]` files are not formatted.
 

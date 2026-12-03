@@ -238,20 +238,20 @@ test-cleanzone:
 # Code formatting (style comes from the repository-root .clang-format).
 #   make format        - reformat all project C sources and headers in place
 #   make format-check  - fail if any file is not clang-format clean (for CI)
-CLANG_FORMAT ?= $(shell command -v clang-format 2>/dev/null || echo $(HOME)/.local/bin/clang-format)
-
-# Tracked .c/.h files, excluding third-party vendored code and generated
-# files (a generator rewrites them, which would undo the formatting).
-FORMAT_FILES := $(shell git ls-files '*.c' '*.h' | grep -Ev '(^|/)vendor/|_generated\.[ch]$$')
+# Optional override; the helper still requires .clang-format-version exactly.
+export CLANG_FORMAT
 
 .PHONY: format format-check
 
 format:
-	@$(CLANG_FORMAT) -i --style=file $(FORMAT_FILES)
-	@echo "Formatted $(words $(FORMAT_FILES)) files."
+	@python3 tools/format-c.py format
 
 format-check:
-	@$(CLANG_FORMAT) --dry-run --Werror --style=file $(FORMAT_FILES)
+	@python3 tools/format-c.py check
+
+.PHONY: test-format-tools
+test-format-tools:
+	python3 tests/test_format_tools.py
 
 # Run clang-format on staged C files at every commit (see .githooks/pre-commit).
 .PHONY: install-hooks
