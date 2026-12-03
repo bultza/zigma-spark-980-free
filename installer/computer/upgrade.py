@@ -187,7 +187,7 @@ def api(robot, endpoint):
 
 def idle(robot):
     status = api(robot, 'status')
-    if status.get('working_status') not in ('Standby', 'PileCharging', 'DirCharging', 'Hibernating') or status.get('error') != 'NoError':
+    if status.get('working_status') not in ('Standby', 'PileCharging', 'DirCharging', 'Hibernating', 'CleanDone', 'FullCharge', 'ChargeDone', 'charging', 'idle') or status.get('error') != 'NoError':
         raise ValueError('Robot must be idle or charging without an error before upgrading; '
                          f"status={status.get('working_status', 'unknown')}, error={status.get('error', 'unknown')}")
 
