@@ -12,166 +12,424 @@
 #include <sys/ipc.h>
 #include <sys/msg.h>
 #include "cJSON.h"
+
 /* Exact running-image profiles. Queue receivers may be thread IDs. */
-static int zones_profile_hash(const char *hash){
- if(!strcmp(hash,"c825795178830ba5097d40c26d9ca0cea37b4b5f3a4b11b582fbb6b4058bb1b6"))return 5;
- if(!strcmp(hash,"2431bc88d36cd71cb673be997706b5ca9cc0ed1ebd7b49b0d8e4546a93903034"))return 4;
- if(!strcmp(hash,"8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c"))return 3;
- if(!strcmp(hash,"784fbcda505db72675bf01a82f5b02f6eca8cb313a7916176ed7bbf10d7dd912"))return 2;
- if(!strcmp(hash,"4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a")||!strcmp(hash,"8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c"))return 1;
- return 0;
+static int zones_profile_hash(const char *hash) {
+    if (!strcmp(hash, "c825795178830ba5097d40c26d9ca0cea37b4b5f3a4b11b582fbb6b4058bb1b6"))
+        return 5;
+    if (!strcmp(hash, "2431bc88d36cd71cb673be997706b5ca9cc0ed1ebd7b49b0d8e4546a93903034"))
+        return 4;
+    if (!strcmp(hash, "8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c"))
+        return 3;
+    if (!strcmp(hash, "784fbcda505db72675bf01a82f5b02f6eca8cb313a7916176ed7bbf10d7dd912"))
+        return 2;
+    if (!strcmp(hash, "4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a") ||
+        !strcmp(hash, "8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c"))
+        return 1;
+    return 0;
 }
+
 /* Exact reviewed images. Issue04 type16 dispatcher 0x76faa -> 0x77e20
  * replies with type17 at 0x77e60; physical validation remains pending. */
-static bool zones_navigation_hash(const char *hash){
- return !strcmp(hash,"b10fc7b48d1bdb990a2c37b82f7d45fa4fd7358f428f42d58ae885aca2970255")||
-        !strcmp(hash,"6b7b11091132e75d9787abd59a8ac4f758da3732cccf86dc5702e99bd772a5d8")||
-        !strcmp(hash,"1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664");
+static bool zones_navigation_hash(const char *hash) {
+    return !strcmp(hash, "b10fc7b48d1bdb990a2c37b82f7d45fa4fd7358f428f42d58ae885aca2970255") ||
+           !strcmp(hash, "6b7b11091132e75d9787abd59a8ac4f758da3732cccf86dc5702e99bd772a5d8") ||
+           !strcmp(hash, "1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664");
 }
-static bool zones_refresh_pair(const char *app,const char *nav){
- int profile=zones_profile_hash(app);
- if(profile==5)return !strcmp(nav,"dc9fb51d8858cdd83856faf0ab889edb588c0ded3a39f6b70b27aafbe4fcfade");
- if(profile==4)return !strcmp(nav,"74781c54f9f95f30a2783d3a156fd47aaa5e40a16840ddd9281071e0c03317c6");
- return profile==3?!strcmp(nav,"f793e93abb85a1a7b1cbe8cec1f53b2c6d9aac7c21c8fb3b956f460fe693f88c"):(profile&&zones_navigation_hash(nav));
+
+static bool zones_refresh_pair(const char *app, const char *nav) {
+    int profile = zones_profile_hash(app);
+    if (profile == 5)
+        return !strcmp(nav, "dc9fb51d8858cdd83856faf0ab889edb588c0ded3a39f6b70b27aafbe4fcfade");
+    if (profile == 4)
+        return !strcmp(nav, "74781c54f9f95f30a2783d3a156fd47aaa5e40a16840ddd9281071e0c03317c6");
+    return profile == 3
+               ? !strcmp(nav, "f793e93abb85a1a7b1cbe8cec1f53b2c6d9aac7c21c8fb3b956f460fe693f88c")
+               : (profile && zones_navigation_hash(nav));
 }
+
 #include "zigma_queue_identity.h"
+
 /* Puron lacks forbidden_zone_info and its legacy parser truncates the cache
  * allocation/copy to 4*(count+1). Use the classified-quads protocol directly.
  * This route was verified with original navigation; the exact Puron image is
  * also enabled at the owner's request, pending user hardware feedback. No IPC reads. */
-static void zones_native_message(cJSON *zones,unsigned char text[4096]){
- uint32_t count=(uint32_t)cJSON_GetArraySize(zones),size=8+36*count;
- memset(text,0,4096);memcpy(text,&size,4);memcpy(text+4,&count,4);
- for(uint32_t i=0;i<count;i++){
-  cJSON *z=cJSON_GetArrayItem(zones,(int)i);
-  uint32_t type=(!cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(z,"can_clean"))?2u:0u)|(!cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(z,"can_mop"))?1u:0u);
-  memcpy(text+8+36*i,&type,4);
-  for(int j=0;j<4;j++){
-   float x=(float)cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(z,"x"),j)->valuedouble;
-   float y=-(float)cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(z,"y"),j)->valuedouble;
-   memcpy(text+12+36*i+8*j,&x,4);memcpy(text+16+36*i+8*j,&y,4);
-  }
- }
+static void zones_native_message(cJSON *zones, unsigned char text[4096]) {
+    uint32_t count = (uint32_t)cJSON_GetArraySize(zones), size = 8 + 36 * count;
+    memset(text, 0, 4096);
+    memcpy(text, &size, 4);
+    memcpy(text + 4, &count, 4);
+    for (uint32_t i = 0; i < count; i++) {
+        cJSON *z = cJSON_GetArrayItem(zones, (int)i);
+        uint32_t type =
+            (!cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(z, "can_clean")) ? 2u : 0u) |
+            (!cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(z, "can_mop")) ? 1u : 0u);
+        memcpy(text + 8 + 36 * i, &type, 4);
+        for (int j = 0; j < 4; j++) {
+            float x =
+                (float)cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(z, "x"), j)->valuedouble;
+            float y = -(float)cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(z, "y"), j)
+                           ->valuedouble;
+            memcpy(text + 12 + 36 * i + 8 * j, &x, 4);
+            memcpy(text + 16 + 36 * i + 8 * j, &y, 4);
+        }
+    }
 }
+
 /* RoboJet's JSON parser uses flat arrays and preserves walls when their keys
  * are absent. Native 0x1d4de uses 32 bytes/quad, 0x1d588 negates Y, and
  * 0x1d506 sends type6; the parser requests type16 readback at 0x1cd3e.
  * Never send classified 36-byte records to this navigation build. */
-static char *zones_robojet_payload(cJSON *zones){
- cJSON *o=cJSON_CreateObject();cJSON_AddStringToObject(o,"ProtocolVersion","1.0");cJSON_AddStringToObject(o,"cmd_origin","app");
- cJSON *xs=cJSON_AddArrayToObject(o,"forbidden_zone_x"),*ys=cJSON_AddArrayToObject(o,"forbidden_zone_y"),*z;
- cJSON_ArrayForEach(z,zones){
-  if(!cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(z,"can_clean"))||!cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(z,"can_mop"))){cJSON_Delete(o);return NULL;}
-  for(int j=0;j<4;j++){cJSON_AddItemToArray(xs,cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(z,"x"),j),1));cJSON_AddItemToArray(ys,cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(z,"y"),j),1));}
- }
- char *payload=cJSON_PrintUnformatted(o);cJSON_Delete(o);return payload;
+static char *zones_robojet_payload(cJSON *zones) {
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "ProtocolVersion", "1.0");
+    cJSON_AddStringToObject(o, "cmd_origin", "app");
+    cJSON *xs = cJSON_AddArrayToObject(o, "forbidden_zone_x"),
+          *ys = cJSON_AddArrayToObject(o, "forbidden_zone_y"), *z;
+    cJSON_ArrayForEach(z, zones) {
+        if (!cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(z, "can_clean")) ||
+            !cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(z, "can_mop"))) {
+            cJSON_Delete(o);
+            return NULL;
+        }
+        for (int j = 0; j < 4; j++) {
+            cJSON_AddItemToArray(
+                xs, cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(z, "x"), j),
+                                    1));
+            cJSON_AddItemToArray(
+                ys, cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(z, "y"), j),
+                                    1));
+        }
+    }
+    char *payload = cJSON_PrintUnformatted(o);
+    cJSON_Delete(o);
+    return payload;
 }
+
 /* Optional walls are an explicit replacement set. Absence preserves native walls. */
-static bool walls_valid_units(cJSON *walls,bool fractional){
- if(!cJSON_IsArray(walls)||cJSON_GetArraySize(walls)>12)return false;
- cJSON *w;cJSON_ArrayForEach(w,walls){
-  cJSON *x=cJSON_GetObjectItemCaseSensitive(w,"x"),*y=cJSON_GetObjectItemCaseSensitive(w,"y");
-  if(!cJSON_IsObject(w)||cJSON_GetArraySize(w)!=2||!cJSON_IsArray(x)||!cJSON_IsArray(y)||cJSON_GetArraySize(x)!=2||cJSON_GetArraySize(y)!=2)return false;
-  for(int i=0;i<2;i++){cJSON *a=cJSON_GetArrayItem(x,i),*b=cJSON_GetArrayItem(y,i);if(!cJSON_IsNumber(a)||!cJSON_IsNumber(b)||!isfinite(a->valuedouble)||!isfinite(b->valuedouble)||(!fractional&&(floor(a->valuedouble)!=a->valuedouble||floor(b->valuedouble)!=b->valuedouble))||fabs(a->valuedouble)>20000||fabs(b->valuedouble)>20000)return false;}
-  if(cJSON_Compare(cJSON_GetArrayItem(x,0),cJSON_GetArrayItem(x,1),1)&&cJSON_Compare(cJSON_GetArrayItem(y,0),cJSON_GetArrayItem(y,1),1))return false;
- }return true;
+static bool walls_valid_units(cJSON *walls, bool fractional) {
+    if (!cJSON_IsArray(walls) || cJSON_GetArraySize(walls) > 12)
+        return false;
+    cJSON *w;
+    cJSON_ArrayForEach(w, walls) {
+        cJSON *x = cJSON_GetObjectItemCaseSensitive(w, "x"),
+              *y = cJSON_GetObjectItemCaseSensitive(w, "y");
+        if (!cJSON_IsObject(w) || cJSON_GetArraySize(w) != 2 || !cJSON_IsArray(x) ||
+            !cJSON_IsArray(y) || cJSON_GetArraySize(x) != 2 || cJSON_GetArraySize(y) != 2)
+            return false;
+        for (int i = 0; i < 2; i++) {
+            cJSON *a = cJSON_GetArrayItem(x, i), *b = cJSON_GetArrayItem(y, i);
+            if (!cJSON_IsNumber(a) || !cJSON_IsNumber(b) || !isfinite(a->valuedouble) ||
+                !isfinite(b->valuedouble) ||
+                (!fractional && (floor(a->valuedouble) != a->valuedouble ||
+                                 floor(b->valuedouble) != b->valuedouble)) ||
+                fabs(a->valuedouble) > 20000 || fabs(b->valuedouble) > 20000)
+                return false;
+        }
+        if (cJSON_Compare(cJSON_GetArrayItem(x, 0), cJSON_GetArrayItem(x, 1), 1) &&
+            cJSON_Compare(cJSON_GetArrayItem(y, 0), cJSON_GetArrayItem(y, 1), 1))
+            return false;
+    }
+    return true;
 }
-static bool walls_valid(cJSON *walls){return walls_valid_units(walls,false);}
-static char *issue15_zone_payload(cJSON *zones,const char *payload){
- char *base=zones_robojet_payload(zones);if(!base)return NULL;
- cJSON *request=cJSON_Parse(payload),*walls=cJSON_GetObjectItemCaseSensitive(request,"virtual_wall_info");
- if(!walls){cJSON_Delete(request);return base;}
- if(!walls_valid(walls)){free(base);cJSON_Delete(request);return NULL;}
- cJSON *o=cJSON_Parse(base);free(base);cJSON *xs=cJSON_AddArrayToObject(o,"laser_wall_line_x"),*ys=cJSON_AddArrayToObject(o,"laser_wall_line_y"),*w;
- cJSON_ArrayForEach(w,walls)for(int i=0;i<2;i++){cJSON_AddItemToArray(xs,cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(w,"x"),i),1));cJSON_AddItemToArray(ys,cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(w,"y"),i),1));}
- char *out=cJSON_PrintUnformatted(o);cJSON_Delete(o);cJSON_Delete(request);return out;
+
+static bool walls_valid(cJSON *walls) {
+    return walls_valid_units(walls, false);
 }
+
+static char *issue15_zone_payload(cJSON *zones, const char *payload) {
+    char *base = zones_robojet_payload(zones);
+    if (!base)
+        return NULL;
+    cJSON *request = cJSON_Parse(payload),
+          *walls = cJSON_GetObjectItemCaseSensitive(request, "virtual_wall_info");
+    if (!walls) {
+        cJSON_Delete(request);
+        return base;
+    }
+    if (!walls_valid(walls)) {
+        free(base);
+        cJSON_Delete(request);
+        return NULL;
+    }
+    cJSON *o = cJSON_Parse(base);
+    free(base);
+    cJSON *xs = cJSON_AddArrayToObject(o, "laser_wall_line_x"),
+          *ys = cJSON_AddArrayToObject(o, "laser_wall_line_y"), *w;
+    cJSON_ArrayForEach(w, walls) for (int i = 0; i < 2; i++) {
+        cJSON_AddItemToArray(
+            xs,
+            cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(w, "x"), i), 1));
+        cJSON_AddItemToArray(
+            ys,
+            cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(w, "y"), i), 1));
+    }
+    char *out = cJSON_PrintUnformatted(o);
+    cJSON_Delete(o);
+    cJSON_Delete(request);
+    return out;
+}
+
 /* X-Style: app encoders 0x1cbb4/0x1cea0, navigation handlers 0x71240/
  * 0x710de. Unclassified float records, in 5cm units, with native Y inverted.
  * Bypass the app JSON writer: it changes its cache before navigation replies.
  * Match send_msg_to_hoslam_app 0x19aec: all sends use 4096 zero-padded bytes.
  * Type16 requests a real configuration reply; never consume the native queue. */
-static size_t xstyle_zone_message(cJSON *items,int vertices,unsigned char text[4096]){
- uint32_t count=(uint32_t)cJSON_GetArraySize(items),size=8+8*vertices*count;
- memset(text,0,4096);memcpy(text,&size,4);memcpy(text+4,&count,4);
- for(uint32_t i=0;i<count;i++)for(int j=0;j<vertices;j++){
-  cJSON *item=cJSON_GetArrayItem(items,i);
-  float x=(float)cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(item,"x"),j)->valuedouble;
-  float y=-(float)cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(item,"y"),j)->valuedouble;
-  memcpy(text+8+8*(vertices*i+j),&x,4);memcpy(text+12+8*(vertices*i+j),&y,4);
- }return size;
+static size_t xstyle_zone_message(cJSON *items, int vertices, unsigned char text[4096]) {
+    uint32_t count = (uint32_t)cJSON_GetArraySize(items), size = 8 + 8 * vertices * count;
+    memset(text, 0, 4096);
+    memcpy(text, &size, 4);
+    memcpy(text + 4, &count, 4);
+    for (uint32_t i = 0; i < count; i++)
+        for (int j = 0; j < vertices; j++) {
+            cJSON *item = cJSON_GetArrayItem(items, i);
+            float x = (float)cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(item, "x"), j)
+                          ->valuedouble;
+            float y = -(float)cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(item, "y"), j)
+                           ->valuedouble;
+            memcpy(text + 8 + 8 * (vertices * i + j), &x, 4);
+            memcpy(text + 12 + 8 * (vertices * i + j), &y, 4);
+        }
+    return size;
 }
-static int xstyle_zones_send(int q,cJSON *zones,const char *payload){
- cJSON *request=cJSON_Parse(payload),*walls=cJSON_GetObjectItemCaseSensitive(request,"virtual_wall_info"),*z;
- if(!request||q<0||(walls&&!walls_valid_units(walls,true))){cJSON_Delete(request);return 1;}
- cJSON_ArrayForEach(z,zones)if(!cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(z,"can_clean"))||!cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(z,"can_mop"))){cJSON_Delete(request);return 1;}
- struct {long type;unsigned char text[4096];} message={0,{0}};
- int rc=0,sent=0;
- for(int kind=0;kind<2;kind++){
-  if(!kind&&!walls)continue;
-  message.type=kind?6:5;xstyle_zone_message(kind?zones:walls,kind?4:2,message.text);
-  if(msgsnd(q,&message,sizeof message.text,IPC_NOWAIT)){perror(sent?"Partial zone update dispatched":"Zones not dispatched");rc=1;break;}
-  sent++;
- }
- if(sent){message.type=16;memset(message.text,0,sizeof message.text);if(msgsnd(q,&message,sizeof message.text,IPC_NOWAIT)){perror("Zone update sent but configuration readback not requested");rc=1;}}
- cJSON_Delete(request);return rc;
-}
-static int zones_send(int profile,int q,cJSON *zones,const char *payload){
- if(profile==5)return xstyle_zones_send(q,zones,payload);
- if(profile!=1&&profile!=2&&profile!=3&&profile!=4)return 1;
- struct {long type;unsigned char text[4096];} message={1,{0}};
- if(profile==2){message.type=6;zones_native_message(zones,message.text);}
- else if(profile==3||profile==4){char *legacy=profile==4?issue15_zone_payload(zones,payload):zones_robojet_payload(zones);if(!legacy)return 1;size_t n=strlen(legacy);if(n>=sizeof message.text){free(legacy);return 1;}memcpy(message.text,legacy,n);free(legacy);}
- else memcpy(message.text,payload,strlen(payload));
- if(q<0||msgsnd(q,&message,sizeof(message.text),IPC_NOWAIT)){perror("Zones not dispatched");return 1;}
 
- if(profile==2){
-  /* Same one-shot configuration readback as Puron handler at 0x20c7a.
-   * Original navigation type16 replies with type17; no periodic polling. */
-  memset(message.text,0,sizeof message.text);message.type=16;
-  if(msgsnd(q,&message,sizeof(message.text),IPC_NOWAIT)){perror("Zones sent but configuration readback not requested");return 1;}
- }return 0;
+static int xstyle_zones_send(int q, cJSON *zones, const char *payload) {
+    cJSON *request = cJSON_Parse(payload),
+          *walls = cJSON_GetObjectItemCaseSensitive(request, "virtual_wall_info"), *z;
+    if (!request || q < 0 || (walls && !walls_valid_units(walls, true))) {
+        cJSON_Delete(request);
+        return 1;
+    }
+    cJSON_ArrayForEach(
+        z, zones) if (!cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(z, "can_clean")) ||
+                      !cJSON_IsFalse(cJSON_GetObjectItemCaseSensitive(z, "can_mop"))) {
+        cJSON_Delete(request);
+        return 1;
+    }
+
+    struct {
+        long type;
+        unsigned char text[4096];
+    } message = {0, {0}};
+
+    int rc = 0, sent = 0;
+    for (int kind = 0; kind < 2; kind++) {
+        if (!kind && !walls)
+            continue;
+        message.type = kind ? 6 : 5;
+        xstyle_zone_message(kind ? zones : walls, kind ? 4 : 2, message.text);
+        if (msgsnd(q, &message, sizeof message.text, IPC_NOWAIT)) {
+            perror(sent ? "Partial zone update dispatched" : "Zones not dispatched");
+            rc = 1;
+            break;
+        }
+        sent++;
+    }
+    if (sent) {
+        message.type = 16;
+        memset(message.text, 0, sizeof message.text);
+        if (msgsnd(q, &message, sizeof message.text, IPC_NOWAIT)) {
+            perror("Zone update sent but configuration readback not requested");
+            rc = 1;
+        }
+    }
+    cJSON_Delete(request);
+    return rc;
+}
+
+static int zones_send(int profile, int q, cJSON *zones, const char *payload) {
+    if (profile == 5)
+        return xstyle_zones_send(q, zones, payload);
+    if (profile != 1 && profile != 2 && profile != 3 && profile != 4)
+        return 1;
+
+    struct {
+        long type;
+        unsigned char text[4096];
+    } message = {1, {0}};
+
+    if (profile == 2) {
+        message.type = 6;
+        zones_native_message(zones, message.text);
+    } else if (profile == 3 || profile == 4) {
+        char *legacy =
+            profile == 4 ? issue15_zone_payload(zones, payload) : zones_robojet_payload(zones);
+        if (!legacy)
+            return 1;
+        size_t n = strlen(legacy);
+        if (n >= sizeof message.text) {
+            free(legacy);
+            return 1;
+        }
+        memcpy(message.text, legacy, n);
+        free(legacy);
+    } else
+        memcpy(message.text, payload, strlen(payload));
+    if (q < 0 || msgsnd(q, &message, sizeof(message.text), IPC_NOWAIT)) {
+        perror("Zones not dispatched");
+        return 1;
+    }
+
+    if (profile == 2) {
+        /* Same one-shot configuration readback as Puron handler at 0x20c7a.
+         * Original navigation type16 replies with type17; no periodic polling. */
+        memset(message.text, 0, sizeof message.text);
+        message.type = 16;
+        if (msgsnd(q, &message, sizeof(message.text), IPC_NOWAIT)) {
+            perror("Zones sent but configuration readback not requested");
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* Read configuration once at startup. Type16 never replaces zones; original
  * navigation replies with type17, which initializes the native app cache. */
-static int zones_refresh_cache(void){
- key_t ak=ftok("/",1),nk=ftok("/",14);if(ak==(key_t)-1||nk==(key_t)-1)return 1;
- int aq=msgget(ak,0),nq=msgget(nk,0);char app[65],nav[65];
- if(aq<0||nq<0||!zones_receiver_hash(aq,"/root/app_server/wifi_app_server_grit",app)||!zones_profile_hash(app)||!zones_receiver_hash(nq,"/root/hoslam/demo_rplidar",nav)||!zones_refresh_pair(app,nav))return 1;
- struct {long type;unsigned char text[4096];} message={16,{0}};
- if(msgsnd(nq,&message,sizeof message.text,IPC_NOWAIT)){perror("Configuration read not dispatched");return 1;}
- return 0;
+static int zones_refresh_cache(void) {
+    key_t ak = ftok("/", 1), nk = ftok("/", 14);
+    if (ak == (key_t)-1 || nk == (key_t)-1)
+        return 1;
+    int aq = msgget(ak, 0), nq = msgget(nk, 0);
+    char app[65], nav[65];
+    if (aq < 0 || nq < 0 ||
+        !zones_receiver_hash(aq, "/root/app_server/wifi_app_server_grit", app) ||
+        !zones_profile_hash(app) || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", nav) ||
+        !zones_refresh_pair(app, nav))
+        return 1;
+
+    struct {
+        long type;
+        unsigned char text[4096];
+    } message = {16, {0}};
+
+    if (msgsnd(nq, &message, sizeof message.text, IPC_NOWAIT)) {
+        perror("Configuration read not dispatched");
+        return 1;
+    }
+    return 0;
 }
 
 /* An explicit JSON argument; never a shell command or an IPC consumer. */
-int main(int argc,char **argv){
- if(zigma_version_only(argc,argv,"zigma-zones-arm"))return 0;
- if(argc==2&&!strcmp(argv[1],"--refresh-cache"))return zones_refresh_cache();
- int dry=argc==3&&!strcmp(argv[1],"--dry-run");if(argc!=(dry?3:2))return 2;
- const char *end; cJSON *o=cJSON_ParseWithOpts(argv[dry?2:1],&end,1);if(!o)return 2;
- cJSON *zones=cJSON_GetObjectItemCaseSensitive(o,"forbidden_zone_info");int valid=cJSON_IsObject(o)&&(cJSON_GetArraySize(o)==3||cJSON_GetArraySize(o)==4)&&cJSON_IsArray(zones)&&cJSON_GetArraySize(zones)<=12;
- cJSON *version=cJSON_GetObjectItemCaseSensitive(o,"ProtocolVersion"),*origin=cJSON_GetObjectItemCaseSensitive(o,"cmd_origin");valid=valid&&cJSON_IsString(version)&&!strcmp(version->valuestring,"1.0")&&cJSON_IsString(origin)&&!strcmp(origin->valuestring,"app");
- cJSON *z;cJSON_ArrayForEach(z,zones){cJSON *x=cJSON_GetObjectItemCaseSensitive(z,"x"),*y=cJSON_GetObjectItemCaseSensitive(z,"y");valid=valid&&cJSON_IsObject(z)&&cJSON_GetArraySize(z)==4&&cJSON_IsArray(x)&&cJSON_IsArray(y)&&cJSON_GetArraySize(x)==4&&cJSON_GetArraySize(y)==4&&cJSON_IsBool(cJSON_GetObjectItemCaseSensitive(z,"can_clean"))&&cJSON_IsBool(cJSON_GetObjectItemCaseSensitive(z,"can_mop"));for(int i=0;i<4;i++){cJSON *a=cJSON_GetArrayItem(x,i),*b=cJSON_GetArrayItem(y,i);if(!cJSON_IsNumber(a)||!cJSON_IsNumber(b)||!isfinite(a->valuedouble)||!isfinite(b->valuedouble)||fabs(a->valuedouble)>20000||fabs(b->valuedouble)>20000)valid=0;}}
- cJSON *walls=cJSON_GetObjectItemCaseSensitive(o,"virtual_wall_info");
- valid=valid&&(walls?cJSON_GetArraySize(o)==4&&walls_valid_units(walls,true):cJSON_GetArraySize(o)==3);
- char *payload=valid?cJSON_PrintUnformatted(o):NULL;if(!payload||strlen(payload)>=4096){cJSON_Delete(o);free(payload);return 2;}
- if(dry){puts(payload);cJSON_Delete(o);free(payload);return 0;}
- key_t key=ftok("/",1);int q=key==(key_t)-1?-1:msgget(key,0);char hash[65];
- int profile=q>=0&&zones_receiver_hash(q,"/root/app_server/wifi_app_server_grit",hash)?zones_profile_hash(hash):0;
- if(!profile){fprintf(stderr,"Unsupported app-server identity; zones not dispatched\n");cJSON_Delete(o);free(payload);return 1;}
- if(profile!=5){
-  bool integral=true;for(int k=0;k<2;k++){cJSON *item;cJSON_ArrayForEach(item,(k?walls:zones))for(int axis=0;axis<2;axis++){cJSON *v;cJSON_ArrayForEach(v,cJSON_GetObjectItemCaseSensitive(item,axis?"y":"x"))if(floor(v->valuedouble)!=v->valuedouble)integral=false;}}
-  if(!integral){fprintf(stderr,"This adapter requires integer grid coordinates\n");cJSON_Delete(o);free(payload);return 2;}
- }
- if(walls&&profile!=4&&profile!=5){fprintf(stderr,"This adapter has no virtual-wall message format\n");cJSON_Delete(o);free(payload);return 1;}
- if(profile==2||profile==3||profile==4||profile==5){
-  key=ftok("/",14);q=key==(key_t)-1?-1:msgget(key,0);
-  int nq=q;
-  if(nq<0||!zones_receiver_hash(nq,"/root/hoslam/demo_rplidar",hash)||(profile==5?strcmp(hash,"dc9fb51d8858cdd83856faf0ab889edb588c0ded3a39f6b70b27aafbe4fcfade")!=0:profile==4?strcmp(hash,"74781c54f9f95f30a2783d3a156fd47aaa5e40a16840ddd9281071e0c03317c6")!=0:profile==3?strcmp(hash,"f793e93abb85a1a7b1cbe8cec1f53b2c6d9aac7c21c8fb3b956f460fe693f88c")!=0:!zones_navigation_hash(hash))){
-   fprintf(stderr,"Unsupported navigation identity; zones not dispatched\n");cJSON_Delete(o);free(payload);return 1;
-  }
- }
- if(profile==3||profile==4){key=ftok("/",1);q=key==(key_t)-1?-1:msgget(key,0);if(q<0||!zones_receiver_hash(q,"/root/app_server/wifi_app_server_grit",hash)||zones_profile_hash(hash)!=profile){cJSON_Delete(o);free(payload);return 1;}}
- int rc=zones_send(profile,q,zones,payload);cJSON_Delete(o);free(payload);return rc;
+int main(int argc, char **argv) {
+    if (zigma_version_only(argc, argv, "zigma-zones-arm"))
+        return 0;
+    if (argc == 2 && !strcmp(argv[1], "--refresh-cache"))
+        return zones_refresh_cache();
+    int dry = argc == 3 && !strcmp(argv[1], "--dry-run");
+    if (argc != (dry ? 3 : 2))
+        return 2;
+    const char *end;
+    cJSON *o = cJSON_ParseWithOpts(argv[dry ? 2 : 1], &end, 1);
+    if (!o)
+        return 2;
+    cJSON *zones = cJSON_GetObjectItemCaseSensitive(o, "forbidden_zone_info");
+    int valid = cJSON_IsObject(o) && (cJSON_GetArraySize(o) == 3 || cJSON_GetArraySize(o) == 4) &&
+                cJSON_IsArray(zones) && cJSON_GetArraySize(zones) <= 12;
+    cJSON *version = cJSON_GetObjectItemCaseSensitive(o, "ProtocolVersion"),
+          *origin = cJSON_GetObjectItemCaseSensitive(o, "cmd_origin");
+    valid = valid && cJSON_IsString(version) && !strcmp(version->valuestring, "1.0") &&
+            cJSON_IsString(origin) && !strcmp(origin->valuestring, "app");
+    cJSON *z;
+    cJSON_ArrayForEach(z, zones) {
+        cJSON *x = cJSON_GetObjectItemCaseSensitive(z, "x"),
+              *y = cJSON_GetObjectItemCaseSensitive(z, "y");
+        valid = valid && cJSON_IsObject(z) && cJSON_GetArraySize(z) == 4 && cJSON_IsArray(x) &&
+                cJSON_IsArray(y) && cJSON_GetArraySize(x) == 4 && cJSON_GetArraySize(y) == 4 &&
+                cJSON_IsBool(cJSON_GetObjectItemCaseSensitive(z, "can_clean")) &&
+                cJSON_IsBool(cJSON_GetObjectItemCaseSensitive(z, "can_mop"));
+        for (int i = 0; i < 4; i++) {
+            cJSON *a = cJSON_GetArrayItem(x, i), *b = cJSON_GetArrayItem(y, i);
+            if (!cJSON_IsNumber(a) || !cJSON_IsNumber(b) || !isfinite(a->valuedouble) ||
+                !isfinite(b->valuedouble) || fabs(a->valuedouble) > 20000 ||
+                fabs(b->valuedouble) > 20000)
+                valid = 0;
+        }
+    }
+    cJSON *walls = cJSON_GetObjectItemCaseSensitive(o, "virtual_wall_info");
+    valid = valid && (walls ? cJSON_GetArraySize(o) == 4 && walls_valid_units(walls, true)
+                            : cJSON_GetArraySize(o) == 3);
+    char *payload = valid ? cJSON_PrintUnformatted(o) : NULL;
+    if (!payload || strlen(payload) >= 4096) {
+        cJSON_Delete(o);
+        free(payload);
+        return 2;
+    }
+    if (dry) {
+        puts(payload);
+        cJSON_Delete(o);
+        free(payload);
+        return 0;
+    }
+    key_t key = ftok("/", 1);
+    int q = key == (key_t)-1 ? -1 : msgget(key, 0);
+    char hash[65];
+    int profile = q >= 0 && zones_receiver_hash(q, "/root/app_server/wifi_app_server_grit", hash)
+                      ? zones_profile_hash(hash)
+                      : 0;
+    if (!profile) {
+        fprintf(stderr, "Unsupported app-server identity; zones not dispatched\n");
+        cJSON_Delete(o);
+        free(payload);
+        return 1;
+    }
+    if (profile != 5) {
+        bool integral = true;
+        for (int k = 0; k < 2; k++) {
+            cJSON *item;
+            cJSON_ArrayForEach(item, (k ? walls : zones)) for (int axis = 0; axis < 2; axis++) {
+                cJSON *v;
+                cJSON_ArrayForEach(v, cJSON_GetObjectItemCaseSensitive(
+                                          item, axis ? "y" : "x")) if (floor(v->valuedouble) !=
+                                                                       v->valuedouble) integral =
+                    false;
+            }
+        }
+        if (!integral) {
+            fprintf(stderr, "This adapter requires integer grid coordinates\n");
+            cJSON_Delete(o);
+            free(payload);
+            return 2;
+        }
+    }
+    if (walls && profile != 4 && profile != 5) {
+        fprintf(stderr, "This adapter has no virtual-wall message format\n");
+        cJSON_Delete(o);
+        free(payload);
+        return 1;
+    }
+    if (profile == 2 || profile == 3 || profile == 4 || profile == 5) {
+        key = ftok("/", 14);
+        q = key == (key_t)-1 ? -1 : msgget(key, 0);
+        int nq = q;
+        if (nq < 0 || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", hash) ||
+            (profile == 5
+                 ? strcmp(hash,
+                          "dc9fb51d8858cdd83856faf0ab889edb588c0ded3a39f6b70b27aafbe4fcfade") != 0
+             : profile == 4
+                 ? strcmp(hash,
+                          "74781c54f9f95f30a2783d3a156fd47aaa5e40a16840ddd9281071e0c03317c6") != 0
+             : profile == 3
+                 ? strcmp(hash,
+                          "f793e93abb85a1a7b1cbe8cec1f53b2c6d9aac7c21c8fb3b956f460fe693f88c") != 0
+                 : !zones_navigation_hash(hash))) {
+            fprintf(stderr, "Unsupported navigation identity; zones not dispatched\n");
+            cJSON_Delete(o);
+            free(payload);
+            return 1;
+        }
+    }
+    if (profile == 3 || profile == 4) {
+        key = ftok("/", 1);
+        q = key == (key_t)-1 ? -1 : msgget(key, 0);
+        if (q < 0 || !zones_receiver_hash(q, "/root/app_server/wifi_app_server_grit", hash) ||
+            zones_profile_hash(hash) != profile) {
+            cJSON_Delete(o);
+            free(payload);
+            return 1;
+        }
+    }
+    int rc = zones_send(profile, q, zones, payload);
+    cJSON_Delete(o);
+    free(payload);
+    return rc;
 }

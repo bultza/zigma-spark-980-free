@@ -1,12 +1,13 @@
 #!/bin/sh
 # Reformat staged C sources and headers with clang-format before each commit.
-# Style comes from the repository-root .clang-format; vendored code is skipped.
+# Style comes from the repository-root .clang-format; vendored code and
+# generated *_generated.[ch] files are skipped.
 #
 # Enable once per clone:  make -C src/robot install-hooks
 # Bypass for one commit:  git commit --no-verify
 set -eu
 
-files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.c' '*.h' | grep -Ev '(^|/)vendor/' || true)
+files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.c' '*.h' | grep -Ev '(^|/)vendor/|_generated\.[ch]$' || true)
 [ -n "$files" ] || exit 0
 
 CLANG_FORMAT=${CLANG_FORMAT:-$(command -v clang-format 2>/dev/null || echo "$HOME/.local/bin/clang-format")}

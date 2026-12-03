@@ -39,7 +39,7 @@ make -C src/robot install-hooks  # sets core.hooksPath to .githooks
 
 The hook formats only the staged version of each file, so unstaged edits stay out of the commit. Use `git commit --no-verify` to skip it once.
 
-The style is defined in `.clang-format` at the repository root. Vendored code under `src/robot/vendor/` is not formatted.
+The style is defined in `.clang-format` at the repository root. Vendored code under `src/robot/vendor/` and generated `*_generated.[ch]` files are not formatted.
 
 The first build downloads the pinned Bootlin ARMv5 EABI musl SDK, verifies its SHA-256, and extracts it under `src/robot/build/toolchain/`. The SDK builds statically linked, 32-bit, soft-float ARM Linux executables. This toolchain is also used for the Telegram transport.
 

@@ -240,8 +240,9 @@ test-cleanzone:
 #   make format-check  - fail if any file is not clang-format clean (for CI)
 CLANG_FORMAT ?= $(shell command -v clang-format 2>/dev/null || echo $(HOME)/.local/bin/clang-format)
 
-# Tracked .c/.h files, excluding third-party vendored code.
-FORMAT_FILES := $(shell git ls-files '*.c' '*.h' | grep -Ev '(^|/)vendor/')
+# Tracked .c/.h files, excluding third-party vendored code and generated
+# files (a generator rewrites them, which would undo the formatting).
+FORMAT_FILES := $(shell git ls-files '*.c' '*.h' | grep -Ev '(^|/)vendor/|_generated\.[ch]$$')
 
 .PHONY: format format-check
 

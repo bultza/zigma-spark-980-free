@@ -10,4 +10,6 @@ AllowShortFunctionsOnASingleLine: Empty
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
 PointerAlignment: Right
+# Put an empty line between consecutive function, struct and enum definitions.
+SeparateDefinitionBlocks: Always
 ...
