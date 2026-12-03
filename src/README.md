@@ -18,13 +18,13 @@ The script installs Make, the host build tools, Python 3, curl, CA certificates,
 
 ### Optional development tools
 
-Contributors who change C code also need `clang-format`. To install it with the build tools, run:
+Contributors who change C code also need `clang-format`, at exactly the version in `.clang-format-version` (currently 23.1.5): other versions format the same code differently, so `make format`, `make format-check` and the pre-commit hook refuse them. To install it with the build tools, run:
 
 ```sh
 sh src/install-build-deps.sh --dev
 ```
 
-Without root access, `pipx install clang-format` also works. Then format the code or check it before committing (from the repository root):
+This installs it with `pipx` into `~/.local/bin`. Without root access, run `pipx install clang-format==23.1.5` yourself. Then format the code or check it before committing (from the repository root):
 
 ```sh
 make -C src/robot format         # reformat C sources and headers in place

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Reformat staged C sources and headers with clang-format before each commit.
-# Style comes from the repository-root .clang-format; vendored code and
+# Style comes from the repository-root .clang-format and the required
+# clang-format version from .clang-format-version; vendored code and
 # generated *_generated.[ch] files are skipped.
 #
 # Enable once per clone:  make -C src/robot install-hooks
@@ -10,6 +11,7 @@ set -eu
 files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.c' '*.h' | grep -Ev '(^|/)vendor/|_generated\.[ch]$' || true)
 [ -n "$files" ] || exit 0
 
+top=$(git rev-parse --show-toplevel)
 CLANG_FORMAT=${CLANG_FORMAT:-$(command -v clang-format 2>/dev/null || echo "$HOME/.local/bin/clang-format")}
 if [ ! -x "$CLANG_FORMAT" ]; then
     echo "pre-commit: clang-format not found; install it (sh src/install-build-deps.sh --dev)" >&2
@@ -17,23 +19,48 @@ if [ ! -x "$CLANG_FORMAT" ]; then
     exit 1
 fi
 
+# Different clang-format versions format the same code differently, so
+# insist on the pinned one.
+want=$(cat "$top/.clang-format-version")
+have=$("$CLANG_FORMAT" --version 2>/dev/null | sed -n 's/.*clang-format version \([0-9][0-9.]*\).*/\1/p')
+if [ "$have" != "$want" ]; then
+    echo "pre-commit: $CLANG_FORMAT is version ${have:-unknown}, but clang-format $want is required" >&2
+    echo "pre-commit: install it with: pipx install --force clang-format==$want" >&2
+    exit 1
+fi
+
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+
 changed=0
-printf '%s\n' "$files" | {
-    while IFS= read -r f; do
-        # Format the staged blob, not the working file, so unstaged edits
-        # in a partially staged file never leak into the commit.
-        mode=$(git ls-files -s -- "$f" | cut -d' ' -f1)
-        old=$(git rev-parse ":$f")
-        new=$(git cat-file blob "$old" |
-            "$CLANG_FORMAT" --style=file --assume-filename="$f" |
-            git hash-object -w --stdin)
-        if [ "$old" != "$new" ]; then
-            git update-index --cacheinfo "$mode,$new,$f"
-            # Keep the working copy in step so the reformat is not shown as undone.
-            "$CLANG_FORMAT" -i --style=file "$f"
-            echo "pre-commit: reformatted $f"
-            changed=1
-        fi
-    done
-    [ "$changed" -eq 0 ] || echo "pre-commit: staged C files were reformatted with clang-format"
-}
+# A here-document rather than a pipe keeps the loop in this shell, so `exit`
+# and `changed` behave as written.
+while IFS= read -r f; do
+    # Format the staged blob, not the working file, so unstaged edits
+    # in a partially staged file never leak into the commit.
+    mode=$(git ls-files -s -- "$f" | cut -d' ' -f1)
+    old=$(git rev-parse ":$f")
+    # Write the result to a file instead of piping it into git hash-object:
+    # a pipeline's status is that of its last command, so a clang-format
+    # failure would otherwise hash (and stage) empty output.
+    if ! git cat-file blob "$old" |
+        "$CLANG_FORMAT" --style=file --assume-filename="$f" >"$tmp"; then
+        echo "pre-commit: clang-format failed on $f; index left unchanged" >&2
+        exit 1
+    fi
+    new=$(git hash-object -w -- "$tmp")
+    [ "$old" != "$new" ] || continue
+    # Keep the working copy in step so the reformat is not shown as undone.
+    if ! "$CLANG_FORMAT" -i --style=file "$f"; then
+        echo "pre-commit: clang-format failed on working copy of $f; index left unchanged" >&2
+        exit 1
+    fi
+    # Update the index last, after everything that can fail has succeeded.
+    git update-index --cacheinfo "$mode,$new,$f"
+    echo "pre-commit: reformatted $f"
+    changed=1
+done <<EOF
+$files
+EOF
+[ "$changed" -eq 0 ] || echo "pre-commit: staged C files were reformatted with clang-format"
