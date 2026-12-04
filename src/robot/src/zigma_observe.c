@@ -411,6 +411,37 @@ static void status_fan(cJSON *status, int raw, int percent) {
     cJSON_AddItemToObject(status, "fan", fan);
 }
 
+/* Accessory and water flow from the MCU status bytes mirrored by the app server
+ * (100-byte layouts: word 1 fan, word 2 water). Both tables use 11 for "None":
+ * fan 11 = water tank fitted (no suction), water 11 = dustbin fitted.
+ * Native water table: Low=2, Default=0, High=1, Max=3 (refused by MCU 4.05.56).
+ * The MCU refreshes these bytes on a run start or a water command, not
+ * necessarily when the accessory is swapped while docked. */
+static void status_accessory(cJSON *status, int fan_raw, int water_raw, bool known) {
+    cJSON_DeleteItemFromObjectCaseSensitive(status, "accessory");
+    cJSON_DeleteItemFromObjectCaseSensitive(status, "water");
+    const char *accessory = !known            ? "unknown"
+                            : fan_raw == 11   ? "water_tank"
+                            : water_raw == 11 ? "dustbin"
+                                              : "unknown";
+    cJSON_AddStringToObject(status, "accessory", accessory);
+    cJSON *water = cJSON_CreateObject();
+    if (known)
+        cJSON_AddNumberToObject(water, "raw", water_raw);
+    else
+        cJSON_AddNullToObject(water, "raw");
+    const int levels[] = {2, 3, 1, 4};
+    const char *names[] = {"medium", "high", "low", "maximum"};
+    if (known && fan_raw == 11 && water_raw >= 0 && water_raw <= 3) {
+        cJSON_AddNumberToObject(water, "level", levels[water_raw]);
+        cJSON_AddStringToObject(water, "name", names[water_raw]);
+    } else {
+        cJSON_AddNullToObject(water, "level");
+        cJSON_AddStringToObject(water, "name", known && water_raw == 11 ? "none" : "unknown");
+    }
+    cJSON_AddItemToObject(status, "water", water);
+}
+
 /* Read the profile's verified state source, not a model-specific UI exception.
  * Zigma/Issue04 can rewrite system-info state to CleanDone; work_state retains
  * the received state. Other layouts select their reviewed source in the table.
@@ -475,6 +506,8 @@ static bool cached_status_profile(cJSON *status, int fd, const struct zigma_app_
     replace_value(status, "vendor_clean_area_raw", cJSON_CreateNumber(area));
     replace_value(status, "vendor_clean_time_raw", cJSON_CreateNumber(minutes));
     status_fan(status, a[1], profile == &zigma_app_profiles[0] ? a[24] : -1);
+    /* Water word verified live on the 100-byte zigma-issue04 layout only. */
+    status_accessory(status, a[1], a[2], size == 100);
     replace_value(status, "clean_area_m2", cJSON_CreateNumber(area));
     replace_value(status, "clean_time_s", cJSON_CreateNumber((double)minutes * 60));
     /* recv_packet report format: con_clean=a[4], obstacles_cross=a[7]. */
@@ -549,6 +582,7 @@ static bool cached_app_status(cJSON *status, int fd, const struct zigma_app_prof
         replace_value(status, "working_status", cJSON_CreateString("unknown"));
         replace_value(status, "working_state_code", cJSON_CreateNull());
         replace_value(status, "working_status_source", cJSON_CreateString("unavailable"));
+        status_accessory(status, -1, -1, false);
         replace_value(status, "observed_at", cJSON_CreateNumber(0));
     }
     return ok;

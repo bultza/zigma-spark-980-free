@@ -27,6 +27,9 @@ On the robot now you have a new tool to command your robot. Run these commands i
 | `zigmactl check-control` | Checks that the local control queue is available without sending a command. |
 | `zigmactl clean [1-3]` | Starts cleaning. The optional suction level is 1 for Quiet, 2 for Normal, or 3 for Strong. The default is 3. |
 | `zigmactl resume [1-3]` | Resumes cleaning using the same suction levels and default. |
+| `zigmactl mop [1-3]` | Starts mopping with the water tank fitted. The optional water flow is 1 for Low, 2 for Medium, or 3 for High. The default is 2. |
+| `zigmactl setfan 1-3` | Sets the suction level without starting or resuming cleaning. |
+| `zigmactl setwater 1-3` | Sets the water flow without starting or resuming cleaning. With the dustbin fitted, the robot accepts the command and does nothing. Either way, it makes the robot check again whether the dustbin or the water tank is fitted. |
 | `zigmactl cleanzone [--dry-run] x,y,w,h` | Starts cleaning one rectangle in the current map. `--dry-run` prints the request without sending it. |
 | `zigmactl pause` | Pauses the current activity. |
 | `zigmactl dock` | Sends the return-to-dock command and returns after dispatch. |
@@ -40,6 +43,12 @@ On the robot now you have a new tool to command your robot. Run these commands i
 `getvolume` and `setvolume` require a recent observation from Zigma Free. A standalone copy of `zigmactl` on an SSH-only installation can find the control queue while reporting `Current volume unavailable; no change sent`.
 
 The blocking navigation commands default to a 300-second timeout and accept 10 to 3,600 seconds. A successful nonblocking command confirms dispatch. For `goto` and `dock`, check the robot's status to see whether it arrived. The experimental `setheadingblock` command reports that absolute heading control is unsupported and sends no movement.
+
+### Vacuuming and mopping
+
+The robot reports which accessory is fitted, and Zigma Free shows it above the start button: **Dustbin · vacuuming** or **Water tank · mopping**. With the dustbin, the button reads **Start vacuuming** and you choose the fan power. With the water tank, it reads **Start mopping** and you choose the water flow (Low, Medium or High). A new water flow is sent to the robot as soon as you pick it. `zigmactl status` prints the same information on the `Accessory:` line.
+
+The robot does not always notice a swap while it sits on the dock. If the badge still shows the old accessory, press **Check again**: it sends the selected water flow, and the robot then reports the accessory that is fitted. The status reports the accessory on the Zigma Spark-980 profiles with the 100-byte app-server status (`zigma`, `zigma-issue04`); on other variants it shows **Accessory unknown** and the start button keeps vacuuming. Scheduled cleans run `zigmactl clean`: with the water tank fitted, the robot mops with the water flow last set.
 
 ### Clean a rectangle
 

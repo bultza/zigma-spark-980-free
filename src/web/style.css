@@ -125,3 +125,4 @@
 .robot-card .secondary-controls:has(#manual-wake.hidden){grid-template-columns:repeat(2,minmax(0,1fr))}
 
 .map-toolbar{flex-wrap:wrap}
+.accessory-row{display:flex;align-items:center;justify-content:center;gap:10px;margin:-8px 0 16px;flex-wrap:wrap}.accessory-badge{font-size:10px;font-weight:550;border-radius:20px;padding:4px 10px;background:#f2f3eb;color:#7f8a75;border:1px solid #e3e6da}.accessory-badge[data-accessory=dustbin]{background:#eef2e7;color:#4f6b45;border-color:#d8e2cf}.accessory-badge[data-accessory=water_tank]{background:#e6eff3;color:#3f6577;border-color:#cddde5}.accessory-row .text-link{font-size:9px}

@@ -190,8 +190,15 @@ function renderStatus() {
  $('clock').textContent=timeFormat.format(new Date(s.server_time*1000));
  document.querySelector('.schedule-banner strong').textContent=`Robot local time · ${robotTimezone}`;document.querySelector('.schedule-time-row strong').textContent=robotTimezone;
  const paused=['paused','Pause'].includes(s.working_status),cleaning=['cleaning','AutoClean','PlanningRect'].includes(s.working_status),docked=['charging','PileCharging'].includes(s.working_status);
- $('primary-command-label').textContent=paused?'Resume cleaning':'Start cleaning';
+ const mopping=s.accessory==='water_tank';
+ $('accessory-badge').dataset.accessory=s.accessory||'unknown';
+ $('accessory-badge').textContent=mopping?'Water tank · mopping':s.accessory==='dustbin'?'Dustbin · vacuuming':'Accessory unknown';
+ $('accessory-badge').title=mopping?`Water tank detected${s.water?.name&&s.water.name!=='unknown'?` · water flow ${s.water.name}`:''}`:s.accessory==='dustbin'?'Dustbin detected':'The robot has not reported which accessory is fitted';
+ $('clean-fan-field').classList.toggle('hidden',mopping);$('clean-water-field').classList.toggle('hidden',!mopping);
+ if(mopping&&[1,2,3].includes(s.water?.level)&&s.water.level!==app.reportedWater){app.reportedWater=s.water.level;$('clean-water-level').value=String(s.water.level);}
+ $('primary-command-label').textContent=paused?(mopping?'Resume mopping':'Resume cleaning'):mopping?'Start mopping':s.accessory==='dustbin'?'Start vacuuming':'Start cleaning';
  $('clean-fan-power').disabled=app.busy||!app.connected||!s.capabilities.basic_control;
+ $('clean-water-level').disabled=$('accessory-recheck').disabled=app.busy||!app.connected||!s.capabilities.basic_control;
  $('primary-command').disabled=app.busy || !app.connected || !s.capabilities.basic_control;
  $('pause-command').disabled=app.busy || !app.connected || !s.capabilities.basic_control;
  $('dock-command').disabled=app.busy || !app.connected || !s.capabilities.basic_control;
@@ -204,9 +211,9 @@ function unit(text) { const el=document.createElement('small');el.textContent=te
 async function sendCommand(action,extra={}) {
  if(app.busy)return;app.busy=true;renderStatus();
  try { const result=await api('/api/commands',{method:'POST',body:JSON.stringify({action,...extra}),timeoutMs:['dock','goto'].includes(action)?25000:6500});
-  if(action!=='setfan')app.pending=result.result==='simulated'||['set_forbidden'].includes(action)?null:{action,at:result.dispatched_at || sTime()};
+  if(!['setfan','setwater'].includes(action))app.pending=result.result==='simulated'||['set_forbidden'].includes(action)?null:{action,at:result.dispatched_at || sTime()};
   if(action==='area_clean'){app.activeArea={rect:{...extra.rect},context:extra.map_context,at:result.dispatched_at||sTime(),started:result.result==='simulated',locked:true};saveArea();setTool('pan');}
-  const message=result.result==='simulated'?'Done · simulated action':action==='setfan'?'Fan power sent. Cleaning mode unchanged.':action==='goto'?'Destination dispatched. Arrival has not been confirmed.':'Command dispatched. Waiting for robot feedback.';
+  const message=result.result==='simulated'?'Done · simulated action':action==='setfan'?'Fan power sent. Cleaning mode unchanged.':action==='setwater'?(extra.recheck?'Water flow sent. The robot will report the fitted accessory shortly.':'Water flow sent. Cleaning mode unchanged.'):action==='goto'?'Destination dispatched. Arrival has not been confirmed.':'Command dispatched. Waiting for robot feedback.';
   $('command-result').textContent=message;$('command-result').classList.remove('hidden');toast(message);
   await refresh();await loadEvents();return true;
  } catch(error) { $('command-result').textContent=error.message;$('command-result').classList.remove('hidden');showError(error);return false; } finally { app.busy=false;renderStatus(); }
@@ -514,7 +521,9 @@ $('map-view').addEventListener('change',()=>{$('map-coordinates').textContent='X
 $('reset-map').addEventListener('click',()=>{app.view={zoom:1,panX:0,panY:0};drawMap();});
 $('zoom-in').addEventListener('click',()=>{app.view.zoom=Math.min(4,app.view.zoom*1.2);drawMap();});$('zoom-out').addEventListener('click',()=>{app.view.zoom=Math.max(.65,app.view.zoom/1.2);drawMap();});
 $('clean-fan-power').addEventListener('change',()=>sendCommand('setfan',{fan_power:Number($('clean-fan-power').value)}));
-$('primary-command').addEventListener('click',()=>sendCommand(['paused','Pause'].includes(app.status?.working_status)?'resume':'clean',{fan_power:Number($('clean-fan-power').value)}));
+$('clean-water-level').addEventListener('change',()=>sendCommand('setwater',{water_level:Number($('clean-water-level').value)}));
+$('accessory-recheck').addEventListener('click',()=>sendCommand('setwater',{water_level:Number($('clean-water-level').value),recheck:true}));
+$('primary-command').addEventListener('click',()=>sendCommand(['paused','Pause'].includes(app.status?.working_status)?'resume':'clean',app.status?.accessory==='water_tank'?{clean_mode:'mop',water_level:Number($('clean-water-level').value)}:{fan_power:Number($('clean-fan-power').value)}));
 $('pause-command').addEventListener('click',()=>sendCommand('pause'));$('dock-command').addEventListener('click',()=>sendCommand('dock'));
 $('go-schedules').addEventListener('click',()=>changePage('schedules'));$('go-activity').addEventListener('click',()=>changePage('activity'));
 document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>changePage(el.dataset.page)));

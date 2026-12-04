@@ -309,6 +309,17 @@ static int fan_power(cJSON *body) {
                : 0;
 }
 
+/* Water flow 1..3 (low, medium, high); missing means medium, the MCU default. */
+static int water_level(cJSON *body) {
+    cJSON *v = get(body, "water_level");
+    if (!v)
+        return 2;
+    return cJSON_IsNumber(v) && v->valuedouble == v->valueint && v->valueint >= 1 &&
+                   v->valueint <= 3
+               ? v->valueint
+               : 0;
+}
+
 static cJSON *schedule_master(const char *uid) {
     cJSON *request = cJSON_CreateObject(), *library = map_library("list", request), *found = NULL,
           *entry;
@@ -685,6 +696,21 @@ static cJSON *status_json(void) {
         setnum(o, "clean_time_s", elapsed);
         setnum(o, "clean_area_m2", elapsed / 18.0);
         setstr(o, "source", "synthetic");
+        const char *accessory = str(state, "demo_accessory", "dustbin");
+        bool tank = !strcmp(accessory, "water_tank");
+        setstr(o, "accessory", accessory);
+        cJSON *water = cJSON_CreateObject();
+        int level = num(state, "demo_water_level", 2);
+        const char *water_names[] = {"unknown", "low", "medium", "high"};
+        if (tank && level >= 1 && level <= 3) {
+            cJSON_AddNumberToObject(water, "level", level);
+            cJSON_AddStringToObject(water, "name", water_names[level]);
+        } else {
+            cJSON_AddNullToObject(water, "level");
+            cJSON_AddStringToObject(water, "name", tank ? "unknown" : "none");
+        }
+        cJSON_DeleteItemFromObjectCaseSensitive(o, "water");
+        cJSON_AddItemToObject(o, "water", water);
         setnum(o, "observed_at", time(NULL));
     } else {
         double ts = cJSON_IsNumber(get(o, "observed_at")) ? get(o, "observed_at")->valuedouble : 0;
@@ -1284,10 +1310,47 @@ static bool issue(const char *action, cJSON *body, char *err, size_t cap) {
         event("command", "Fan power dispatched without starting or resuming cleaning");
         return true;
     }
+    /* Water-only requests also never start cleaning. With the dustbin fitted the
+     * MCU accepts and ignores them; either way they make it re-detect the accessory. */
+    if (!strcmp(action, "setwater")) {
+        int water = water_level(body);
+        if (!get(body, "water_level") || !water) {
+            snprintf(err, cap, "Water flow must be 1, 2 or 3");
+            return false;
+        }
+        if (strcmp(mode, "demo")) {
+            if (!control_bin) {
+                snprintf(err, cap, "Water control is unavailable");
+                return false;
+            }
+            char level[2] = {(char)('0' + water), 0};
+            char *args[] = {(char *)control_bin, "setwater", level, NULL};
+            if (run_process(args, NULL, 0)) {
+                snprintf(err, cap, "Water command failed or timed out; not retried");
+                return false;
+            }
+        } else {
+            setnum(state, "demo_water_level", water);
+            /* Simulate a swap noticed on the water command. */
+            if (cJSON_IsTrue(get(body, "recheck")))
+                setstr(state, "demo_accessory",
+                       strcmp(str(state, "demo_accessory", "dustbin"), "dustbin") ? "dustbin"
+                                                                                  : "water_tank");
+        }
+        event("command", "Water flow dispatched without starting or resuming cleaning");
+        return true;
+    }
     bool cleaning = !strcmp(action, "clean") || !strcmp(action, "resume");
-    int power = fan_power(body);
+    const char *clean_mode = str(body, "clean_mode", "vacuum");
+    if (cleaning && ((get(body, "clean_mode") && !cJSON_IsString(get(body, "clean_mode"))) ||
+                     (strcmp(clean_mode, "vacuum") && strcmp(clean_mode, "mop")))) {
+        snprintf(err, cap, "Cleaning mode must be vacuum or mop");
+        return false;
+    }
+    bool mop = cleaning && !strcmp(clean_mode, "mop");
+    int power = mop ? water_level(body) : fan_power(body);
     if (cleaning && !power) {
-        snprintf(err, cap, "Fan power must be 1, 2 or 3");
+        snprintf(err, cap, mop ? "Water flow must be 1, 2 or 3" : "Fan power must be 1, 2 or 3");
         return false;
     }
     if (reset_waiting() && (!strcmp(action, "area_clean") || !strcmp(action, "set_forbidden"))) {
@@ -1312,7 +1375,9 @@ static bool issue(const char *action, cJSON *body, char *err, size_t cap) {
         }
         cJSON *baseline = status_json();
         char level[2] = {(char)('0' + power), 0};
-        char *argv[] = {(char *)control_bin, (char *)action, cleaning ? level : NULL,
+        /* Mopping starts with the water command (02 25), which also refreshes the
+         * MCU's accessory detection; vacuuming starts with the fan command (02 24). */
+        char *argv[] = {(char *)control_bin, mop ? "mop" : (char *)action, cleaning ? level : NULL,
                         NULL}; /* Dock can include the guarded wake sequence (up to 13.5 s). */
         if (run_process_timed(argv, NULL, 0, !strcmp(action, "dock") ? 20 : 4)) {
             cJSON_Delete(baseline);

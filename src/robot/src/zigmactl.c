@@ -251,51 +251,60 @@ static int ctl_dispatch(int argc, char **argv) {
         fprintf(stderr, "Absolute heading control is not verified; no movement sent\n");
         return 7;
     }
-    if (argc < 2 || argc > 3 ||
-        (argc == 3 && strcmp(argv[1], "clean") && strcmp(argv[1], "resume") &&
-         strcmp(argv[1], "setfan"))) {
+    bool level_command = argc >= 2 && (!strcmp(argv[1], "clean") || !strcmp(argv[1], "resume") ||
+                                       !strcmp(argv[1], "setfan") || !strcmp(argv[1], "mop") ||
+                                       !strcmp(argv[1], "setwater"));
+    if (argc < 2 || argc > 3 || (argc == 3 && !level_command)) {
         fprintf(
             stderr,
             "Usage: %s {status [--json]|check-control|wake [--check]|clean [1-3]|resume "
-            "[1-3]|cleanzone [--dry-run] x,y,w,h|setfan 1-3|pause|dock|reboot|goto x y|gotoblock x "
-            "y [timeout_s]|dockblock [timeout_s]|drive forward/backward/left/right "
-            "[duration]|drive stop|hold direction|manual-check|stop|getvolume|setvolume 0-100}\n",
+            "[1-3]|mop [1-3]|cleanzone [--dry-run] x,y,w,h|setfan 1-3|setwater 1-3|pause|dock|"
+            "reboot|goto x y|gotoblock x y [timeout_s]|dockblock [timeout_s]|drive "
+            "forward/backward/left/right [duration]|drive stop|hold direction|manual-check|stop|"
+            "getvolume|setvolume 0-100}\n",
             argv[0]);
         return 1;
     }
 
-    if (!strcmp(argv[1], "clean") || !strcmp(argv[1], "resume") || !strcmp(argv[1], "setfan")) {
-        const int fan_only = !strcmp(argv[1], "setfan");
-        if (fan_only && argc != 3) {
-            fprintf(stderr, "Usage: zigmactl setfan {1|2|3}\n");
+    if (level_command) {
+        const bool water = !strcmp(argv[1], "mop") || !strcmp(argv[1], "setwater");
+        const bool level_only = !strcmp(argv[1], "setfan") || !strcmp(argv[1], "setwater");
+        const char *what = water ? "Water flow" : "Fan power";
+        if (level_only && argc != 3) {
+            fprintf(stderr, "Usage: zigmactl %s {1|2|3}\n", argv[1]);
             return 1;
         }
-        /* Native fan table: Quiet=2, Normal=0, Strong=1. */
-        static const unsigned char fan[] = {2, 0, 1};
-        int level = 3;
+        /* Native fan table: Quiet=2, Normal=0, Strong=1 (sub-opcode 0x24).
+         * Native water table: Low=2, Default=0, High=1 (sub-opcode 0x25); Max=3
+         * is refused by the MCU. Both map levels 1..3 to the same bytes. A water
+         * command also makes the MCU re-detect the dustbin or the water tank, and
+         * changes nothing while the dustbin is fitted. */
+        static const unsigned char native[] = {2, 0, 1};
+        const unsigned char sub = water ? 0x25 : 0x24;
+        int level = water ? 2 : 3;
         if (argc == 3) {
             if (strlen(argv[2]) != 1 || argv[2][0] < '1' || argv[2][0] > '3') {
-                fprintf(stderr, "Fan power must be 1, 2 or 3\n");
+                fprintf(stderr, "%s must be 1, 2 or 3\n", what);
                 return 1;
             }
             level = argv[2][0] - '0';
         }
-        if (send_command(0x02, 0x24, fan[level - 1]))
+        if (send_command(0x02, sub, native[level - 1]))
             return 1;
-        if (fan_only)
+        if (level_only)
             return 0;
         if (send_command(0x02, 0x22, 0x02))
             return 1;
         /* Some controllers ignore a fan selection made before cleaning.
-         * Repeat only the selected power after start; never repeat start. */
+         * Repeat only the selected level after start; never repeat start. */
         struct timespec delay = {0, 500000000L};
         while (nanosleep(&delay, &delay) < 0) {
             if (errno == EINTR)
                 continue;
-            perror("fan delay");
+            perror(water ? "water delay" : "fan delay");
             return 1;
         }
-        return send_command(0x02, 0x24, fan[level - 1]);
+        return send_command(0x02, sub, native[level - 1]);
     }
 
     if (!strcmp(argv[1], "pause"))
@@ -324,8 +333,9 @@ static int ctl_dispatch(int argc, char **argv) {
 /* Share the navigation lock with wake. Emergency pause remains available. */
 int main(int argc, char **argv) {
     int lock = -1;
-    if (argc >= 2 && (!strcmp(argv[1], "clean") || !strcmp(argv[1], "resume") ||
-                      !strcmp(argv[1], "setfan") || !strcmp(argv[1], "reboot"))) {
+    if (argc >= 2 &&
+        (!strcmp(argv[1], "clean") || !strcmp(argv[1], "resume") || !strcmp(argv[1], "setfan") ||
+         !strcmp(argv[1], "mop") || !strcmp(argv[1], "setwater") || !strcmp(argv[1], "reboot"))) {
         lock = wake_lock();
         if (lock < 0) {
             fprintf(stderr, "Another control operation is running\n");

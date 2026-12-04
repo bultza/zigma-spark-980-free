@@ -77,6 +77,28 @@ class Status(unittest.TestCase):
         _,result=self.run_status(dict(working_status='unknown',fan=dict(level=2,percent=50)))
         self.assertIsNone(result['fan']['level'])
 
+    def test_accessory_and_water(self):
+        for level,name in [(1,'low'),(2,'medium'),(3,'high')]:
+            value=dict(working_status='PileCharging',accessory='water_tank',water=dict(raw=0,level=level,name=name))
+            _,result=self.run_status(value)
+            self.assertEqual(result['accessory'],'water_tank')
+            self.assertEqual(result['water'],dict(level=level,name=name))
+            _,text=self.run_status(value,True)
+            self.assertIn('Accessory: water tank (mopping) · water flow '+name,text)
+        _,result=self.run_status(dict(working_status='PileCharging',accessory='dustbin',water=dict(raw=11,level=None,name='none')))
+        self.assertEqual(result['accessory'],'dustbin')
+        self.assertEqual(result['water'],dict(level=None,name='none'))
+        _,text=self.run_status(dict(working_status='PileCharging',accessory='dustbin'),True)
+        self.assertIn('Accessory: dustbin (vacuuming)\n',text)
+        # A water level reported without the tank, or a bad value, is not shown.
+        for value in [dict(accessory='dustbin',water=dict(level=2)),dict(accessory='water_tank',water=dict(level=4)),
+                      dict(accessory='water_tank',water=dict(level=1.5)),dict(accessory='mop',water=dict(level=2)),{}]:
+            _,result=self.run_status(dict(working_status='Standby',**value))
+            self.assertIsNone(result['water']['level'])
+            self.assertIn(result['accessory'],['dustbin','water_tank','unknown'])
+        _,result=self.run_status(dict(working_status='Standby',accessory=3))
+        self.assertEqual(result['accessory'],'unknown')
+
     def test_stale_and_future(self):
         for delta,quality in [(-120,'stale'),(120,'clock_mismatch')]:
             r,s=self.run_status(dict(working_status='Standby',observed_at=time.time()+delta))
