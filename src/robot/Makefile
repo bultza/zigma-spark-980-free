@@ -258,3 +258,9 @@ test-format-tools:
 install-hooks:
 	git config core.hooksPath .githooks
 	@echo "Installed pre-commit hook from .githooks/."
+
+.PHONY: test-map-delete-dispatch
+test-map-delete-dispatch:
+	mkdir -p build/tests
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) tests/test_map_delete_dispatch.c $(CJSON) -lm -o build/tests/test-map-delete-dispatch
+	build/tests/test-map-delete-dispatch

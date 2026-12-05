@@ -221,12 +221,12 @@ int main(void) {
     assert(item(o, "error"));
     cJSON_Delete(o);
     unsigned char payload[4096];
-    assert(!puron_delete_message(0, 21, payload));
-    assert(!puron_delete_message(21, 21, payload));
-    assert(puron_delete_message(16, 0, payload));
+    assert(!navigation_delete_message(0, 21, payload));
+    assert(!navigation_delete_message(21, 21, payload));
+    assert(navigation_delete_message(16, 0, payload));
     assert(u32(payload + 4) == 16);
-    assert(!puron_delete_message(0xffffffff, 21, payload));
-    assert(puron_delete_message(16, 21, payload));
+    assert(!navigation_delete_message(0xffffffff, 21, payload));
+    assert(navigation_delete_message(16, 21, payload));
     assert(u32(payload) == 8 && u32(payload + 4) == 16);
     for (size_t i = 8; i < sizeof payload; i++)
         assert(payload[i] == 0);
@@ -240,7 +240,30 @@ int main(void) {
     assert(u32(payload) == 8 && u32(payload + 4) == 21);
     assert(!puron_clear_message(0, 0, payload));
     assert(!puron_clear_message(18, 21, payload));
-    assert(!puron_delete_message(21, 21, payload));
+    assert(!navigation_delete_message(21, 21, payload));
+    /* Issue04 navigation reads the type-27 ID at payload+4, exactly like Puron;
+     * the app's own working ClearMap frame is {4, id}, so the length is unread. */
+    assert(!strcmp(issue04_map_pair.family, "Issue04"));
+    assert(!strcmp(issue04_map_pair.app_sha256,
+                   "8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c"));
+    assert(!strcmp(issue04_map_pair.navigation_sha256,
+                   "1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664"));
+    assert(strcmp(issue04_map_pair.app_sha256, puron_map_pair.app_sha256));
+    /* Unrecognized processes never reach the direct navigation route. */
+    assert(!native_is_issue04("1") && !native_is_issue04("not-a-pid"));
+    unsigned char issue04[4100] = {0};
+    put32(issue04, 27);
+    assert(navigation_delete_message(7, 21, issue04 + 4));
+    assert(u32(issue04) == 27 && u32(issue04 + 8) == 7);
+    assert(!navigation_delete_message(0, 21, issue04 + 4) &&
+           !navigation_delete_message(21, 21, issue04 + 4));
+    assert(!strcmp(zigma_map_pair.app_sha256, zigma_app_profiles[0].sha256));
+    assert(!strcmp(zigma_map_pair.navigation_sha256,
+                   "b10fc7b48d1bdb990a2c37b82f7d45fa4fd7358f428f42d58ae885aca2970255"));
+    assert(!native_is_zigma("1") && !native_is_zigma("not-a-pid"));
+    assert(navigation_delete_message(INT32_MAX, 21, payload));
+    assert(u32(payload + 4) == INT32_MAX);
+    assert(!navigation_delete_message((uint32_t)INT32_MAX + 1, 21, payload));
     unsigned char rj[4096];
     assert(!robojet_delete_message(0, 0, true, rj));
     assert(!robojet_delete_message(11, 11, false, rj));
