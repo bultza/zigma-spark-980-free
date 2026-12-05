@@ -39,6 +39,33 @@ class Status(unittest.TestCase):
         result = subprocess.run([str(self.binary), 'status']+([] if human else ['--json']), capture_output=True, text=True)
         return result, result.stdout if human else json.loads(result.stdout)
 
+    def test_help_aliases(self):
+        outputs = []
+        for args in [[], ['help'], ['--help'], ['-h']]:
+            result = subprocess.run([str(self.binary), *args], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stderr, '')
+            for text in ['STATUS', 'VACUUMING & MOPPING', 'NAVIGATION', 'MANUAL CONTROL',
+                         'WAKE & SETTINGS', 'EXAMPLES', 'mop [1-3]', 'setwater <1-3>',
+                         'water default: 2', 'fan default: 3']:
+                self.assertIn(text, result.stdout)
+            outputs.append(result.stdout)
+        self.assertTrue(all(value == outputs[0] for value in outputs))
+
+    def test_help_drive(self):
+        result = subprocess.run([str(self.binary), 'help', 'drive'], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, '')
+        for text in ['100..10000', '0.1s..10s', 'Ctrl+C', '250 ms', 'EOF']:
+            self.assertIn(text, result.stdout)
+
+    def test_invalid_help_and_command(self):
+        for args in [['help', 'unknown'], ['help', 'drive', 'extra'], ['unknown']]:
+            result = subprocess.run([str(self.binary), *args], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, '')
+            self.assertIn('zigmactl help', result.stderr)
+
     def test_fresh_and_human(self):
         value=dict(working_status='PileCharging', battery_level=95, error='NoError', observed_at=time.time())
         r,s=self.run_status(value)

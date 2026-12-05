@@ -24,6 +24,8 @@ On the robot now you have a new tool to command your robot. Run these commands i
 | Command | What it does |
 | --- | --- |
 | `zigmactl --version` | Prints the installed version. |
+| `zigmactl`, `zigmactl help`, `zigmactl --help` | Shows grouped commands, levels and examples without sending commands to the robot. |
+| `zigmactl help drive` | Explains manual movement durations and stop controls. |
 | `zigmactl check-control` | Checks that the local control queue is available without sending a command. |
 | `zigmactl clean [1-3]` | Starts cleaning. The optional suction level is 1 for Quiet, 2 for Normal, or 3 for Strong. The default is 3. |
 | `zigmactl resume [1-3]` | Resumes cleaning using the same suction levels and default. |

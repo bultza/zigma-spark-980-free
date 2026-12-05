@@ -200,7 +200,90 @@ usage:
     return 2;
 }
 
+static void ctl_help(FILE *out) {
+    fputs("zigmactl — Local robot control\n"
+          "\n"
+          "Usage: zigmactl <command> [options]\n"
+          "\n"
+          "STATUS\n"
+          "  status [--json]          Show robot status\n"
+          "  check-control           Check the local control queue\n"
+          "  --version               Show installed version\n"
+          "\n"
+          "VACUUMING & MOPPING\n"
+          "  clean [1-3]             Start cleaning (fan default: 3)\n"
+          "  resume [1-3]            Resume cleaning (fan default: 3)\n"
+          "  mop [1-3]               Start mopping (water default: 2)\n"
+          "  setfan <1-3>            Set fan power without starting cleaning\n"
+          "  setwater <1-3>          Set water flow without starting cleaning\n"
+          "  pause                   Pause the current activity\n"
+          "  dock                    Return to the charging dock\n"
+          "\n"
+          "  Fan power:   1 Quiet  ·  2 Normal  ·  3 Strong\n"
+          "  Water flow:  1 Low    ·  2 Medium  ·  3 High\n"
+          "  The fitted accessory determines vacuuming or mopping.\n"
+          "\n"
+          "NAVIGATION\n"
+          "  cleanzone [--dry-run] x,y,w,h\n"
+          "                          Clean a rectangle in native control-grid units\n"
+          "  goto <x> <y>            Send the robot to a map position\n"
+          "  gotoblock <x> <y> [timeout_s]\n"
+          "                          Go to a position and wait for arrival\n"
+          "  dockblock [timeout_s]   Return to the dock and wait for arrival\n"
+          "\n"
+          "  Waiting timeout: 300 seconds by default; range 10–3600.\n"
+          "\n"
+          "MANUAL CONTROL\n"
+          "  drive <direction> [duration]\n"
+          "                          Move forward, backward, left or right\n"
+          "  drive stop              Stop manual movement\n"
+          "  stop                    Stop manual movement\n"
+          "  hold <direction>        Move while receiving renewal input\n"
+          "  manual-check            Check manual control availability\n"
+          "\n"
+          "  Drive duration: 100–10000 ms or 0.1s–10s.\n"
+          "  Omit duration to run until Ctrl+C or drive stop.\n"
+          "  Run 'zigmactl help drive' for details.\n"
+          "\n"
+          "WAKE & SETTINGS\n"
+          "  wake [--check]          Wake the robot, or check wake availability\n"
+          "  getvolume               Show speaker volume\n"
+          "  setvolume <0-100>        Set speaker volume\n"
+          "  reboot                  Restart the robot\n"
+          "\n"
+          "EXAMPLES\n"
+          "  zigmactl status\n"
+          "  zigmactl clean 2\n"
+          "  zigmactl mop 1\n"
+          "  zigmactl setwater 3\n"
+          "  zigmactl cleanzone --dry-run 0,0,100,100\n"
+          "\n"
+          "Commands normally confirm dispatch, not physical completion.\n"
+          "Check robot status afterwards.\n",
+          out);
+}
+
 static int ctl_dispatch(int argc, char **argv) {
+    if (argc == 1 || (argc == 2 && (!strcmp(argv[1], "help") || !strcmp(argv[1], "--help") ||
+                                    !strcmp(argv[1], "-h")))) {
+        ctl_help(stdout);
+        return 0;
+    }
+    if (argc >= 2 && !strcmp(argv[1], "help")) {
+        if (argc == 3 && !strcmp(argv[2], "drive")) {
+            fputs("Usage: zigmactl drive <forward|backward|left|right> [duration]\n"
+                  "Duration: 100..10000 milliseconds or 0.1s..10s.\n"
+                  "Omit duration to run until Ctrl+C or 'zigmactl drive stop'.\n"
+                  "Examples: zigmactl drive forward 500\n"
+                  "          zigmactl drive left 0.5s\n"
+                  "For streamed control: zigmactl hold <direction> < renewal-pipe\n"
+                  "Send '.' at least every 250 ms; '!' or EOF stops movement.\n",
+                  stdout);
+            return 0;
+        }
+        fprintf(stderr, "Unknown help topic. Use 'zigmactl help' or 'zigmactl help drive'.\n");
+        return 2;
+    }
     if (argc >= 2 && !strcmp(argv[1], "cleanzone"))
         return ctl_cleanzone(argc, argv);
     if (argc >= 2 && !strcmp(argv[1], "wake")) {
@@ -255,14 +338,7 @@ static int ctl_dispatch(int argc, char **argv) {
                                        !strcmp(argv[1], "setfan") || !strcmp(argv[1], "mop") ||
                                        !strcmp(argv[1], "setwater"));
     if (argc < 2 || argc > 3 || (argc == 3 && !level_command)) {
-        fprintf(
-            stderr,
-            "Usage: %s {status [--json]|check-control|wake [--check]|clean [1-3]|resume "
-            "[1-3]|mop [1-3]|cleanzone [--dry-run] x,y,w,h|setfan 1-3|setwater 1-3|pause|dock|"
-            "reboot|goto x y|gotoblock x y [timeout_s]|dockblock [timeout_s]|drive "
-            "forward/backward/left/right [duration]|drive stop|hold direction|manual-check|stop|"
-            "getvolume|setvolume 0-100}\n",
-            argv[0]);
+        ctl_help(stderr);
         return 1;
     }
 
@@ -326,7 +402,7 @@ static int ctl_dispatch(int argc, char **argv) {
     if (!strcmp(argv[1], "reboot"))
         return reboot_robot();
 
-    fprintf(stderr, "Unknown command: %s\n", argv[1]);
+    fprintf(stderr, "Unknown command: %s\nRun 'zigmactl help' for available commands.\n", argv[1]);
     return 1;
 }
 
