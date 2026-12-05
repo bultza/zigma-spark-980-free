@@ -20,6 +20,7 @@ One technical dossier per received firmware case, with the same numbered structu
 | [robojet-x-style/issue-16](robojet-x-style-issue16.md) | overlay / #23 | xstyle | `robojet-x-style-issue16-kernel23` |
 | [abir-x8/issue-12](abir-x8-issue12.md) | direct / #20 | robojet | `abir-x8-issue12-kernel20` |
 | [zigma-spark-980/fw-4.5.56](zigma-spark-980-fw-4.5.56.md) | overlay / #34 | russian | `spark980-fw4556-overlay20` |
+| [zigma-spark-980/issue-34 — firmware 4.5.58](zigma-spark-980-issue34.md) | overlay / #33 | russian | `spark980-fw4558-issue34-overlay20` |
 
 ## Flash geometry quick comparison
 
@@ -27,9 +28,9 @@ One technical dossier per received firmware case, with the same numbered structu
 | --- | --- | --- |
 | Direct five-partition | 0, 100000, 110000, 410000, a10000 | 6 MiB / none |
 | Original overlay six-partition | 0, 50000, 60000, 360000, b60000, 1000000 | 8 MiB / 16 MiB |
-| Firmware 4.5.56 overlay | 0, 50000, 60000, 360000, 760000, c00000 | 4 MiB / 20 MiB |
+| Firmware 4.5.56 / 4.5.58 overlay | 0, 50000, 60000, 360000, 760000, c00000 | 4 MiB / 20 MiB |
 
-All three total 32 MiB. Each dossier records exact partition sizes and image-specific hashes. The profile name `spark980-fw4556-overlay20` refers to the 20-MiB firmware geometry; its Linux build is #34.
+All three total 32 MiB. Each dossier records exact partition sizes and image-specific hashes. The profile name `spark980-fw4556-overlay20` refers to the 20-MiB firmware geometry; its Linux build is #34. Issue34 uses the same geometry with Linux build #33 and its own exact profile.
 
 ## Reading the dossiers
 
