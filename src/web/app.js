@@ -210,13 +210,20 @@ function sTime(){return app.status?.server_time || Math.floor(Date.now()/1000);}
 function unit(text) { const el=document.createElement('small');el.textContent=text;return el; }
 async function sendCommand(action,extra={}) {
  if(app.busy)return;app.busy=true;renderStatus();
+ let dispatched=false;
  try { const result=await api('/api/commands',{method:'POST',body:JSON.stringify({action,...extra}),timeoutMs:['dock','goto'].includes(action)?25000:6500});
+  dispatched=true;
   if(!['setfan','setwater'].includes(action))app.pending=result.result==='simulated'||['set_forbidden'].includes(action)?null:{action,at:result.dispatched_at || sTime()};
   if(action==='area_clean'){app.activeArea={rect:{...extra.rect},context:extra.map_context,at:result.dispatched_at||sTime(),started:result.result==='simulated',locked:true};saveArea();setTool('pan');}
   const message=result.result==='simulated'?'Done · simulated action':action==='setfan'?'Fan power sent. Cleaning mode unchanged.':action==='setwater'?(extra.recheck?'Water flow sent. The robot will report the fitted accessory shortly.':'Water flow sent. Cleaning mode unchanged.'):action==='goto'?'Destination dispatched. Arrival has not been confirmed.':'Command dispatched. Waiting for robot feedback.';
   $('command-result').textContent=message;$('command-result').classList.remove('hidden');toast(message);
   await refresh();await loadEvents();return true;
- } catch(error) { $('command-result').textContent=error.message;$('command-result').classList.remove('hidden');showError(error);return false; } finally { app.busy=false;renderStatus(); }
+ } catch(error) {
+  // Dispatch failure (including an uncertain timeout): show the last reported flow.
+  // A later telemetry update can still confirm a command that reached the robot.
+  if(action==='setwater'&&!dispatched&&[1,2,3].includes(app.reportedWater))$('clean-water-level').value=String(app.reportedWater);
+  $('command-result').textContent=error.message;$('command-result').classList.remove('hidden');showError(error);return false;
+ } finally { app.busy=false;renderStatus(); }
 }
 async function refresh() {
  if(manualHolding||app.apiBusy)return;app.apiBusy=true;
