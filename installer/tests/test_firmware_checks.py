@@ -578,6 +578,48 @@ class FirmwareChecks(unittest.TestCase):
         mixed = {path: value for path, value in variant['files'].items() if not path.startswith('/dev/')}
         self.assertTrue(self.run_checks(OVERLAY, changed=mixed)[0].startswith('RESULT:ssh:1:'))
 
+    def test_issue34_exact_base_and_strict_components(self):
+        name = 'spark980-fw4558-issue34-overlay20'
+        variant = CATALOG['variants'][name]
+        self.assertEqual(variant['layout'], 'overlay')
+        self.assertTrue(variant['strict'])
+        for requested in ('ssh', 'tools', 'full'):
+            result, output = self.run_checks(name, requested=requested)
+            self.assertEqual(result, 'RESULT:' + requested + ':0:/root/bin:/root/lib:/lib:/usr/lib')
+            self.assertIn('Firmware recognized: ' + name, output)
+        for path in variant['files']:
+            for value in (None, 'a'*64):
+                with self.subTest(path=path, value=value):
+                    result, _ = self.run_checks(name, changed={path: value})
+                    self.assertTrue(result.startswith('RESULT:ssh:1:'))
+        previous = CATALOG['variants']['spark980-fw4556-overlay20']['files']
+        for path in ('/dev/mtd1', '/dev/mtd2', '/dev/mtd3', '/root/app_server/daemon'):
+            with self.subTest(mixed_previous_component=path):
+                self.assertTrue(self.run_checks(name, changed={path: previous[path]})[0].startswith('RESULT:ssh:1:'))
+
+    def test_issue34_preserves_existing_decisions(self):
+        old = copy.deepcopy(CATALOG)
+        old['variants'].pop('spark980-fw4558-issue34-overlay20')
+        for name, variant in old['variants'].items():
+            cases = [{}] + [p['files'] for p in variant.get('native_pairs', [])]
+            cases += [p['files'] for p in variant.get('component_profiles', [])]
+            for case in cases:
+                for mutation in ({}, {APP: 'a'*64}, {NAV: None}):
+                    changed = dict(case); changed.update(mutation)
+                    with self.subTest(name=name, mutation=mutation):
+                        self.assertEqual(self.run_checks(name, changed=changed, catalog=old)[0],
+                                         self.run_checks(name, changed=changed)[0])
+
+    def test_issue34_calibration_template_scoped_to_base(self):
+        name = 'spark980-fw4558-issue34-overlay20'
+        template = CATALOG['variants'][name]['navigation_calibration_template_sha256']
+        self.assertEqual(template, CATALOG['variants']['spark980-fw4556-overlay20']['navigation_calibration_template_sha256'])
+        script = installer.firmware_checks(CATALOG)
+        start = script.index(' firmware_variant=' + name)
+        branch = script[start:script.index(' ;;', start)]
+        self.assertIn('firmware_calibration_template=' + template, branch)
+        self.assertTrue(branch.rstrip().endswith('firmware_calibration_template='))
+
     def test_base_navigation_calibration_template(self):
         name = 'spark980-fw4556-overlay20'
         template = CATALOG['variants'][name]['navigation_calibration_template_sha256']

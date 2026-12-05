@@ -339,6 +339,18 @@ Physical validation (2026-11-24): on Ciccia with the reviewed OKAMI adaptation, 
 
 The app/navigation pair (`8084000b…`/`1b2751ef…`), ygclient, RTL8723DS module, wpa_supplicant and S35prepare/S60wifi match `issue04-russian-original` (issues #4/#6). The daemon, libnl, S50app, S70yg, S99daemon and S51hoslam differ, and every file is pinned to the exact hash read from a verified NOR dump. Base profiles can now carry `navigation_calibration_template_sha256`, so S51hoslam accepts device-specific numeric calibration only. The original Ciccia profiles are unchanged.
 
+## Spark 980 firmware 4.5.58 (Issue34)
+
+`spark980-fw4558-issue34-overlay20` recognizes the verified Issue34 NOR with
+Linux 4.14.14 #33, 4 MiB rootfs and 20 MiB firmware. It retains the existing
+overlay storage scheme and exact fw4556 native app/navigation pair, RTL8723DS
+driver and Wi-Fi tools. DTB, kernel, rootfs and the original Zigma daemon have
+separately pinned hashes. All 21 components are checked strictly, including
+ygclient; only the existing numeric S51hoslam calibration template is allowed.
+No vendor executable is replaced. Offline catalogue tests do not establish
+successful Full installation, cold boot or physical operation on this robot;
+owner validation remains pending. Existing profiles are unchanged.
+
 ## RC20: managed runtime updates
 
 The updater now copies an explicit allowlist of package-owned scripts alongside
