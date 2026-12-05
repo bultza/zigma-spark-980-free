@@ -12,6 +12,7 @@ One technical dossier per received firmware case, with the same numbered structu
 | [zigma-spark-980/issue-01b](zigma-spark-980-issue01b.md) | direct / #16 | zigma | `direct-kernel16` |
 | [zigma-spark-980/issue-04](zigma-spark-980-issue04.md) | overlay / #23 | russian | `issue04-russian-original` |
 | [zigma-spark-980/issue-10](zigma-spark-980-issue10.md) | direct / #16 | zigma | `ciccio-issue10-kernel16` |
+| [zigma-spark-980/issue-20](zigma-spark-980-issue20.md) | direct / #20 | zigma | `zigma-spark-980-issue20-kernel20` |
 | [puron/issue-01a](puron-issue01a.md) | overlay / #23 | puron | `puron` |
 | [puron/issue-03](puron-issue03.md) | direct / #20 | puron | `puron` |
 | [robojet-x-one/issue-08](robojet-x-one-issue08.md) | direct / #16 | robojet | `robojet-issue08-kernel16` |
