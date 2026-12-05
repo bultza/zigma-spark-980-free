@@ -1,4 +1,4 @@
-# Manual control (experimental, Caccamora only)
+# Manual control (experimental, original Zigma firmware)
 
 V1.12 integrates the native release/exit sequence into **zigmactl itself**.
 No separate helper executable, permanent daemon, SPI interceptor or boot change
@@ -35,7 +35,7 @@ any failure or cancellation aborts drive. All manual admission checks run again
 after wake, and the requested movement duration starts only afterward.
 `hold`, `stop` and `manual-check` do not automatically wake the robot.
 
-Drive requires Caccamora's identity, exact executable hashes, fresh observer
+Drive requires the supported original Zigma executable pair, fresh observer
 communication (15 seconds), NoError and idle state. The native app must report
 Standby (2) or CleanDone (70), with its direction timer off, wheel commands neutral, and the native
 queue empty. Process identity is rechecked during the session. Directions use
@@ -107,10 +107,10 @@ A release initiates verified cleanup; it does not promise instantaneous braking.
 
 | Image / robot | App SHA prefix | Navigation SHA prefix | Result |
 | --- | --- | --- | --- |
-| Caccamora original | 4cf0709919f0 | b10fc7b48d1b | Only enabled target; prototype physical exit succeeded |
-| Ciccio original snapshot | 4cf0709919f0 | b10fc7b48d1b | Same native binaries; physical validation pending |
-| Ciccia original | 4cf0709919f0 | b10fc7b48d1b | Same native binaries; physical validation pending |
-| German issue01b original | 4cf0709919f0 | b10fc7b48d1b | Same native binaries; physical validation pending |
+| Caccamora original | 4cf0709919f0 | b10fc7b48d1b | Enabled; prototype physical exit succeeded |
+| Ciccio original snapshot | 4cf0709919f0 | b10fc7b48d1b | Enabled for this native pair; physical validation pending |
+| Ciccia original | 4cf0709919f0 | b10fc7b48d1b | Enabled for this native pair; physical validation pending |
+| German issue01b original | 4cf0709919f0 | b10fc7b48d1b | Enabled for this native pair; physical validation pending |
 | Puron issue01a / issue03 | 784fbcda505d | 6b7b11091132 | Different app and navigation; requires an exit-profile port |
 | Russian issue04 original | 8084000b686d | 1b2751efd2a4 | Different app and navigation; requires an exit-profile port |
 | Russian issue04 hybrid | 8084000b686d | b10fc7b48d1b | Same navigation, different app; timer/status addresses need research |
@@ -119,7 +119,7 @@ Image files were read offline and app/navigation binaries reconstructed from
 JFFS2 with CRC checks. No other robot was contacted. Identical binaries support
 reusing code/addresses, but do not establish live firmware identity, MCU behavior
 or physical timing on a different robot. Models and flash layouts alone are not
-compatibility evidence. All non-Caccamora identities remain rejected.
+compatibility evidence. The device MAC is not an admission criterion. Other executable pairs remain rejected.
 
 Exact supported hashes:
 

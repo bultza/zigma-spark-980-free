@@ -37,13 +37,7 @@ static bool manual_nav_hash(int pid) {
 }
 
 static bool manual_native_profile(void) {
-    char mac[32] = {0};
-    FILE *mf = fopen("/sys/class/net/wlan0/address", "r");
-    if (!mf)
-        return false;
-    bool target = fgets(mac, sizeof mac, mf) && !strncmp(mac, "34:20:03:44:61:d1", 17);
-    fclose(mf);
-    if (!target || geteuid() != 0)
+    if (geteuid() != 0)
         return false;
     DIR *d = opendir("/proc");
     if (!d)

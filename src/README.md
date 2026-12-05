@@ -311,7 +311,7 @@ has ClearMap but no del_local_map JSON handler. See [protocol review](../robot-v
 Offline tests and ARM build cover this update; no robot deletion/reset was tested
 and the update is included in the regenerated RC17 archives.
 
-### Shared Zigma saved-map deletion (Maps V1.25)
+### Shared Zigma saved-map deletion (Maps V1.26)
 
 Individual deletion now uses the checked navigation type-27 sender for both
 original Zigma (`4cf07099` app / `b10fc7b4` navigation) and Issue04-family
