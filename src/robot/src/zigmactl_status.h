@@ -88,6 +88,30 @@ static int ctl_status(bool json) {
     cJSON_AddStringToObject(fan, "source", "state_estimate");
     cJSON_AddBoolToObject(fan, "estimated", true);
     cJSON_AddItemToObject(out, "fan", fan);
+    /* Accessory detected by the MCU (observer: fan 11 = tank, water 11 = dustbin). */
+    cJSON *input_accessory = cJSON_GetObjectItemCaseSensitive(in, "accessory");
+    const char *accessory =
+        cJSON_IsString(input_accessory) && (!strcmp(input_accessory->valuestring, "dustbin") ||
+                                            !strcmp(input_accessory->valuestring, "water_tank"))
+            ? input_accessory->valuestring
+            : "unknown";
+    cJSON_AddStringToObject(out, "accessory", accessory);
+    cJSON *water = cJSON_CreateObject(),
+          *water_level = cJSON_GetObjectItemCaseSensitive(
+              cJSON_GetObjectItemCaseSensitive(in, "water"), "level");
+    bool valid_water = !strcmp(accessory, "water_tank") && cJSON_IsNumber(water_level) &&
+                       water_level->valuedouble >= 1 && water_level->valuedouble <= 3 &&
+                       floor(water_level->valuedouble) == water_level->valuedouble;
+    const char *water_names[] = {"unknown", "low", "medium", "high"};
+    if (valid_water)
+        cJSON_AddNumberToObject(water, "level", water_level->valuedouble);
+    else
+        cJSON_AddNullToObject(water, "level");
+    cJSON_AddStringToObject(water, "name",
+                            valid_water                     ? water_names[water_level->valueint]
+                            : !strcmp(accessory, "dustbin") ? "none"
+                                                            : "unknown");
+    cJSON_AddItemToObject(out, "water", water);
     struct timespec now;
     clock_gettime(CLOCK_REALTIME, &now);
     double epoch = now.tv_sec + now.tv_nsec / 1e9;
@@ -141,6 +165,12 @@ static int ctl_status(bool json) {
         if (cJSON_IsNumber(nv(fan, "percent")))
             printf(" · %.0f%%", nn(fan, "percent"));
         puts(" (estimated from state)");
+        printf("Accessory: %s", !strcmp(accessory, "water_tank") ? "water tank (mopping)"
+                                : !strcmp(accessory, "dustbin")  ? "dustbin (vacuuming)"
+                                                                 : "unknown");
+        if (cJSON_IsNumber(nv(water, "level")))
+            printf(" · water flow %s (level %.0f/3)", ns(water, "name"), nn(water, "level"));
+        puts("");
         printf("Error: %s\nTelemetry: %s\n",
                cJSON_GetObjectItemCaseSensitive(out, "error")->valuestring, quality);
         if (ts > 0 && age >= 0)

@@ -155,6 +155,8 @@ The current CLI looks up, rather than creates, navigation queue `ftok("/", 14)`.
 | Pause | `AA 03 02 26 00 28` | Confirm state separately; early pause can precede a pending start. |
 | Dock | `AA 03 02 22 03 27` | Charging/arrival requires subsequent evidence. |
 | Fan Quiet / Normal / Strong | group `02`, opcode `24`, value `02` / `00` / `01`; checksum `28` / `26` / `27` | CLI levels 1/2/3 differ from native values. `setfan` does not send clean. |
+| Water Low / Default / High | group `02`, opcode `25`, value `02` / `00` / `01`; checksum `29` / `27` / `28` | Captured live with the app server's `WaterLevel` (MCU 4.05.56). CLI levels 1/2/3 (`setwater`, `mop`) use the same mapping as the fan. With the tank the MCU applies them; value `03` (Max) is refused. With the dustbin they change nothing. Each one makes the MCU re-detect the accessory. `mop` sends water, start once, then water again after 500 ms. |
+| Accessory | app-server status cache (100 bytes): word 1 fan, word 2 water | Fan `11` = water tank, water `11` = dustbin. The observer reports `accessory` and `water {raw, level, name}`. |
 | Go to | app JSON `{"ProtocolVersion":"1.0","FanStatus":"0","goto_point":[x,y],"cmd_origin":"app"}` | Coordinate conversion is variant-specific; cached pose cannot establish measured arrival. |
 | Volume | app mtype4 JSON `{"ProtocolVersion":"1.0","Volume":n,"cmd_origin":"app"}`, integer 0–100 | Current CLI checks subsequent volume readback. |
 | Configuration readback | navigation mtype 16; zeroed 4096-byte payload; native reply mtype 17 | Reads native configuration into the app cache; do not consume the firmware's queue. |
