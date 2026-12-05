@@ -318,22 +318,10 @@ original Zigma (`4cf07099` app / `b10fc7b4` navigation) and Issue04-family
 (`8084000b` / `1b2751ef`) firmware. The original pair covers Ciccia, Ciccio,
 Caccamora, Issue01b and Issue10; firmware 4.5.56 shares the Issue04 executable
 pair. This extends isabekov's [PR #35](https://github.com/bultza/zigma-spark-980-free/pull/35),
-which identified the Issue04 JSON-handler failure and reported a physical
-single-map deletion on that variant.
+which identified the Issue04 JSON-handler failure.
 
 The shared builder places the ID after the length word, rejects zero and the
 active ID, and retains revision, idle-state, backup and exact receiver checks.
 The sender rechecks the queue receiver before sending. Zigma active-map clearing
 and RoboJet's existing adapter are unchanged; Puron shares the same transport.
-A successful send means queue delivery, not confirmed deletion. Host tests and
-ARM compilation cover the implementation. A physical Ciccia test on 5 December
-2026 deleted one registered, inactive map copy through this sender: all five
-original map files retained identical SHA-256 hashes, the active map and native
-processes were unchanged, and the saved catalog retained its original entries.
-The test did not cover persistence after another boot or other physical variants.
-
-QEMU deletion remains unconfirmed: navigation was blocked waiting for an MCU
-response to an earlier command. The same wait occurred on physical Ciccia after
-a software reboot; a physical power cycle restored command consumption and
-allowed the deletion test to pass. This change does not fix that startup problem.
-QEMU startup and queue delivery alone do not validate native deletion.
+A successful send means queue delivery, not confirmed deletion.
