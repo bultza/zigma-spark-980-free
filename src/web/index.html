@@ -103,21 +103,6 @@
           <p id="options-status" class="settings-hint" role="status"></p>
           <button type="submit" class="primary-button fit" id="general-save">Save</button><p id="general-result" role="status"></p>
         </form>
-        <section class="settings-card"><h2>Experimental features</h2>
-        <form id="experimental-form">
-          <label class="option-row"><input type="checkbox" id="experimental-auto-wakeup"><span>Automatic wakeup<small>Wake before navigation commands and show the Wake button.</small></span></label>
-          <label class="option-row"><input type="checkbox" id="experimental-manual-control"><span>Enable manual control<small>Show the directional controls. Requires an awake robot in Standby.</small></span></label>
-          <p class="settings-hint">Defaults are on for Zigma robots and off for other variants. Your saved choices are kept across updates.</p>
-          <button type="submit" class="primary-button fit" id="experimental-save">Save</button><p id="experimental-result" role="status"></p>
-        </form>
-        <section class="experimental-backup"><h3>NOR backup</h3>
-          <p class="settings-hint">Download all 32 MiB of flash. A second complete read must match before saving. Keep the robot idle and powered. Live reads are not an atomic filesystem snapshot.</p>
-          <p class="settings-hint">Contains private Wi-Fi credentials, keys and maps. Keep the backup private.</p>
-          <button type="button" class="primary-button fit" id="nor-start">Read and verify NOR</button>
-          <button type="button" id="nor-cancel" hidden>Cancel</button>
-          <p id="nor-status" role="status"></p><div id="nor-files"></div>
-        </section>
-        </section>
         <form id="audio-form" class="settings-card audio-settings"><h2>Audio</h2>
           <div class="setting-row"><label class="field">Voice volume <output id="volume-value">—</output><input id="settings-volume" type="range" min="0" max="100" step="1"></label></div>
           <p class="settings-hint">MP3 · up to 512 KB. First originals are kept.</p>
@@ -143,7 +128,8 @@
           <button type="submit" id="ssh-submit" class="primary-button fit">Save</button><p id="ssh-result" role="status"></p>
         </form>
           </div>
-        <form class="access-form access-telegram" id="telegram-form"><h3>Telegram</h3>
+        </section>
+        <form class="settings-card" id="telegram-form"><h2>Telegram</h2>
           <label class="field">Bot token<input type="password" id="telegram-token" autocomplete="off" maxlength="122" placeholder="Paste token from BotFather"></label>
           <label class="option-row"><input type="checkbox" id="telegram-finished"><span>Cleaning reports (finished or dock)</span></label>
           <label class="option-row"><input type="checkbox" id="telegram-map"><span>Include map</span></label>
@@ -168,6 +154,20 @@ start2clean - Start cleaning (optional power 1-3, default 3)
 dock - Return to the dock
 reboot - Restart the robot</textarea></label><button type="button" id="telegram-select-commands" class="secondary">Select command list</button><p class="settings-hint">Copy the selected text with your device’s Copy action, then paste it into BotFather.</p></details>
         </form>
+        <section class="settings-card experimental-card"><h2>Experimental features</h2>
+        <form id="experimental-form">
+          <label class="option-row"><input type="checkbox" id="experimental-auto-wakeup"><span>Automatic wakeup<small>Wake before navigation commands and show the Wake button.</small></span></label>
+          <label class="option-row"><input type="checkbox" id="experimental-manual-control"><span>Enable manual control<small>Show the directional controls. Requires an awake robot in Standby.</small></span></label>
+          <p class="settings-hint">Defaults are on for Zigma robots and off for other variants. Your saved choices are kept across updates.</p>
+          <button type="submit" class="primary-button fit" id="experimental-save">Save</button><p id="experimental-result" role="status"></p>
+        </form>
+        <section class="experimental-backup"><h3>NOR backup</h3>
+          <p class="settings-hint">Download all 32 MiB of flash. A second complete read must match before saving. Keep the robot idle and powered. Live reads are not an atomic filesystem snapshot.</p>
+          <p class="settings-hint">Contains private Wi-Fi credentials, keys and maps. Keep the backup private.</p>
+          <button type="button" class="primary-button fit" id="nor-start">Read and verify NOR</button>
+          <button type="button" id="nor-cancel" hidden>Cancel</button>
+          <p id="nor-status" role="status"></p><div id="nor-files"></div>
+        </section>
         </section>
       </div><div class="notice hidden" id="settings-result" role="status"></div>
     </section>
