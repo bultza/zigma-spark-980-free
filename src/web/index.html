@@ -126,13 +126,24 @@
           <div id="voices-list" class="voices-list" role="list"></div>
           <button type="submit" class="primary-button fit" id="audio-save">Save</button><p id="audio-result" role="status"></p>
         </form>
-        <form class="settings-card" id="password-form"><h2>Web password</h2>
+        <section class="settings-card access-card" aria-labelledby="access-settings-heading">
+          <h2 id="access-settings-heading">Access &amp; connections</h2>
+          <div class="access-fields">
+        <form class="access-form" id="password-form"><h3>Web password</h3>
           <label class="field">Current password<input type="password" id="password-current" autocomplete="current-password" required></label>
           <label class="field">New password<input type="password" id="password-new" autocomplete="new-password" minlength="12" maxlength="128" required></label>
           <label class="field">Repeat password<input type="password" id="password-repeat" autocomplete="new-password" minlength="12" maxlength="128" required></label>
           <p class="settings-hint">12–128 characters, without spaces.</p><button class="primary-button fit" type="submit">Save</button>
         </form>
-        <form class="settings-card" id="telegram-form"><h2>Telegram</h2>
+        <form class="access-form" id="ssh-form">
+          <div class="access-heading"><h3>SSH public key</h3>
+            <details class="field-help"><summary aria-label="Help with SSH public keys">?</summary><p class="settings-hint">Upload the .pub file to add a public key. Existing keys and access are kept.</p></details>
+          </div>
+          <label class="field">Public key file<input id="ssh-public-key" type="file" accept=".pub,text/plain" required></label>
+          <button type="submit" id="ssh-submit" class="primary-button fit">Save</button><p id="ssh-result" role="status"></p>
+        </form>
+          </div>
+        <form class="access-form access-telegram" id="telegram-form"><h3>Telegram</h3>
           <label class="field">Bot token<input type="password" id="telegram-token" autocomplete="off" maxlength="122" placeholder="Paste token from BotFather"></label>
           <label class="option-row"><input type="checkbox" id="telegram-finished"><span>Cleaning reports (finished or dock)</span></label>
           <label class="option-row"><input type="checkbox" id="telegram-map"><span>Include map</span></label>
@@ -157,7 +168,7 @@ start2clean - Start cleaning (optional power 1-3, default 3)
 dock - Return to the dock
 reboot - Restart the robot</textarea></label><button type="button" id="telegram-select-commands" class="secondary">Select command list</button><p class="settings-hint">Copy the selected text with your device’s Copy action, then paste it into BotFather.</p></details>
         </form>
-        <form class="settings-card" id="ssh-form"><h2>SSH public key</h2><label class="field">Public key file<input id="ssh-public-key" type="file" accept=".pub,text/plain" required></label><p class="settings-hint">Adds a key and keeps existing access. Upload the .pub file.</p><button type="submit" id="ssh-submit" class="primary-button fit">Save</button><p id="ssh-result" role="status"></p></form>
+        </section>
       </div><div class="notice hidden" id="settings-result" role="status"></div>
     </section>
     <section class="page hidden" id="page-about">
