@@ -48,8 +48,88 @@ static void planner_test(void) {
     puts("PASS: queue planner positions, wrap and refusal guards");
 }
 
+/* Issue04: offsets in a sparse file stand in for /proc/<pid>/mem addresses. */
+static void issue04_test(void) {
+    const struct manual_profile *saved = manual_fw;
+    manual_fw = &manual_profiles[1];
+    assert(!strcmp(manual_fw->app_profile, "zigma-issue04"));
+    assert(manual_fw->nav_slots == manual_fw->nav_queue + 0x12c);
+    const uint32_t first = manual_fw->nav_slots, end = first + 50;
+
+    unsigned char q[20] = {0}, j[12] = {0};
+    uint32_t slot, next;
+    mq_put32(q, first);
+    mq_put32(q + 4, end);
+    mq_put32(q + 8, first + 25);
+    mq_put32(q + 12, first + 25);
+    q[16] = 10;
+    q[18] = 5;
+    j[8] = 1;
+    for (unsigned k = 0x9d; k <= 0xa2; k++) {
+        j[9] = (unsigned char)k;
+        mq_release_request = 0;
+        assert(!mq_plan(q, j, 7, 0, &slot, &next) && slot == first + 25 && next == first + 30);
+    }
+    j[9] = 0x9c;
+    assert(mq_plan(q, j, 7, 0, &slot, &next));
+    j[9] = 0xa3;
+    assert(mq_plan(q, j, 7, 0, &slot, &next));
+    j[9] = 0xa1;
+    assert(mq_plan(q, j, 26, 0, &slot, &next));
+    /* Issue04 may sit in mode 7 before tangent_follow sets active. */
+    j[8] = 0;
+    assert(!mq_plan(q, j, 7, 0, &slot, &next));
+    j[8] = 1;
+    /* Zigma's queue address must not satisfy the issue04 bounds. */
+    mq_put32(q, 0x4a9130);
+    assert(mq_plan(q, j, 7, 0, &slot, &next));
+    mq_put32(q, first);
+
+    char path[] = "/tmp/zigma-issue04-XXXXXX";
+    int fd = mkstemp(path);
+    assert(fd >= 0);
+    unlink(path);
+    mq_put32(q + 8, end - 5);
+    mq_put32(q + 12, end - 5);
+    for (int release = 1; release >= 0; release--) {
+        unsigned char state[4], got[5], ptr[4];
+        mq_put32(state, 7);
+        j[9] = release ? 0xa1 : manual_fw->release_key;
+        assert(!mq_write_at(fd, manual_fw->nav_queue, q, 20));
+        assert(!mq_write_at(fd, manual_fw->nav_joy, j, 12));
+        assert(!mq_write_at(fd, manual_fw->nav_mode, state, 4));
+        mq_release_request = release;
+        assert(!mq_publish(fd, 0));
+        assert(!mq_read_at(fd, end - 5, got, 5) &&
+               !mq_read_at(fd, manual_fw->nav_queue + 8, ptr, 4));
+        /* 0xa1 drives right in issue04 joy_event; release must be neutral 0xa2. */
+        assert(!memcmp(got, release ? "\x14\xa2\0\0\0" : "\x1b\0\0\0\0", 5));
+        assert(mq_le32(ptr) == first);
+        assert(mq_publish(fd, 1) == 4); /* active app timer refuses */
+    }
+    close(fd);
+
+    struct manual_sample s = {.app_state = 2, .neutral = true, .empty = true, .state = 1};
+    assert(!manual_initial_reason(&s));
+    s.app_state = 1;
+    assert(!manual_initial_reason(&s));
+    s.state = 26;
+    assert(!manual_initial_reason(&s));
+    s.state = 2; /* on dock */
+    assert(manual_initial_reason(&s));
+    s.state = 0;
+    assert(manual_initial_reason(&s));
+    manual_fw = saved;
+    s.state = 0;
+    s.app_state = 1;
+    assert(manual_initial_reason(&s)); /* Zigma keeps Standby 2 only */
+    mq_release_request = 0;
+    puts("PASS: issue04 profile planner, release/pause bytes and idle/standby guards");
+}
+
 int main(int argc, char **argv) {
     planner_test();
+    issue04_test();
 
     mq_release_request = argc == 2 && !strcmp(argv[1], "release");
     int ready[2], go[2];
