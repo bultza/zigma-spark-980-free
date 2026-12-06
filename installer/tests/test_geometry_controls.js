@@ -23,7 +23,7 @@ ctx.app.mapView='detailed';ctx.app.map={...map,zones_read_only:true};assert(!ctx
 console.log('Detailed/live coordinate transforms, frame mismatch, reset, relocation, hibernation and read-only guards: PASS');
 
 // Use the observer catalogue so every supported app profile is covered.
-const profiles=[...fs.readFileSync(path.join(__dirname,'../../src/robot/src/zigma_app_profile.h'),'utf8').matchAll(/\{"([^"\n]+)","[0-9a-f]{64}"/g)].map(m=>m[1]);
+const profiles=[...fs.readFileSync(path.join(__dirname,'../../src/robot/src/zigma_app_profile.h'),'utf8').matchAll(/\{\s*"([^"\n]+)"\s*,\s*"[0-9a-f]{64}"/g)].map(m=>m[1]);
 assert(profiles.length>=6);
 ctx.app.map=map;
 for(const app_server_profile of profiles){
