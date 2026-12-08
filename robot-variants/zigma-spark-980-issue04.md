@@ -25,7 +25,7 @@ Linux 4.14.14 **#23**, **overlay** flash layout, **russian** native protocol fam
 | Active pose / heading | Implemented cache reader | Cached coordinates do not establish fresh physical localization. |
 | Go-to / rectangle cleaning | Implemented dispatch | Frame, units and actual completion require independent evidence. |
 | Measured arrival confirmation | Pending | Fresh sensor time required; cached match is not arrival. |
-| Manual drive / held directions | Not enabled for this target | No independently enabled manual-drive target established for this case; the current manual adapter is restricted to Caccamora. Basic clean/pause/dock are separate. |
+| Manual drive / held directions | Implemented (experimental) | `zigma-issue04` exit profile ported offline from the decompiled pair; live web UI trial (6 December 2026) entered manual mode and exited to Standby in six held sessions; very short taps still need a supervised check. Basic clean/pause/dock are separate. |
 | Absolute heading command | Not implemented | No verified public adapter. |
 | Cold boot / original hardware | See section 9 | See the outstanding limitations for this variant. |
 
