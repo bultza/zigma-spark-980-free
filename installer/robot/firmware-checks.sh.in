@@ -1,0 +1,55 @@
+firmware_bad=0
+firmware_variant=unreviewed
+firmware_digest() {
+ value=$(sha256sum "$1" 2>/dev/null) || return 1
+ printf '%s' "${value%% *}"
+}
+firmware_calibration_digest() {
+ test -f "$1" || return 1
+ value=$(sed 's/^\([ \t]*export HOSLAM_\(LASER_ANGLE\|GYRO_KGTG\|TOF_OFFSET\|TOF_XTALK\|GYRO_[XYZ]_OFFSET\|ACC_[XYZ]_OFFSET\)=\)[+-]\{0,1\}[0-9][0-9]*\(\.[0-9][0-9]*\)\{0,1\}$/\1CALIBRATION/' "$1" | sha256sum) || return 1
+ printf '%s' "${value%% *}"
+}
+verify_firmware_files() {
+ while read -r expected path; do
+  case "$path" in
+   /dev/mtd2) actual=$kernel_sha;;
+   /dev/mtd3) actual=$rootfs_sha;;
+   *) actual=$(firmware_digest "$path") || actual=;;
+  esac
+  if test "$actual" = "$expected"; then
+   echo "Firmware PASS: $path SHA256=$actual"
+  elif test "$path" = /root/etc/init.d/S51hoslam && test -n "${firmware_startup_alternative:-}" &&
+       test "$actual" = "$firmware_startup_alternative"; then
+   echo "Firmware PASS: $path exact reviewed hardware adaptation"
+  elif test "$path" = /root/etc/init.d/S51hoslam && test -n "${firmware_calibration_template:-}" &&
+       test "$(firmware_calibration_digest "$path")" = "$firmware_calibration_template"; then
+   echo "Firmware PASS: $path reviewed template with device-specific calibration preserved"
+  elif test "${firmware_strict:-0}" = 0 && test "$path" = /root/yg/ygclient && test "${#actual}" -eq 64 &&
+       case "$actual" in *[!0-9a-f]*) false;; *) true;; esac; then
+   echo "Firmware WARNING: $path has unknown SHA-256 $actual (expected $expected)" >&2
+  else
+   echo "Firmware UNKNOWN: $path actual=${actual:-UNREADABLE} expected=$expected" >&2
+   firmware_bad=1
+  fi
+ done
+}
+if test "$layout" != unknown; then
+ kernel_sha=$(firmware_digest /dev/mtd2) || kernel_sha=
+ rootfs_sha=$(firmware_digest /dev/mtd3) || rootfs_sha=
+fi
+case "$layout:${kernel_sha:-}:${rootfs_sha:-}" in
+@@FIRMWARE_CASES@@
+*)
+ firmware_bad=1
+ echo "Firmware base unreviewed: layout=$layout kernel=${kernel_sha:-UNREADABLE} rootfs=${rootfs_sha:-UNREADABLE}" >&2
+ ;;
+esac
+if test "$firmware_bad" = 0; then
+ echo "Firmware recognized: $firmware_variant"
+else
+ echo "Unreviewed firmware: tools/full blocked, compatible persistent SSH remains allowed"
+ if test "$profile" != ssh; then
+  profile=ssh
+  echo "Requested $requested_profile; installing SSH ONLY for investigation"
+ fi
+fi

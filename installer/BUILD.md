@@ -26,6 +26,7 @@ Source paths are relative to [robot/](robot/). Entries in `bundle.tar.gz` are re
 | Source script | Source package or transfer | Target on the robot | What it does |
 | --- | --- | --- | --- |
 | `install.sh.in` | Generated as `install.sh` for SSH bootstrap, then as `full-install.sh` on the computer for the full stage | The factory downloader runs the bootstrap script. The wizard uploads the full script as `/tmp/zigma-full.*/install.sh`. | Checks firmware and storage, enables SSH, and stages the full installation on compatible firmware. |
+| `firmware-checks.sh.in` | Embedded by `installer.py` into `install.sh.in` at `@@FIRMWARE_CASES@@`; `installer.py` renders one case arm per variant in `known-firmware.json`. `upgrade.py` reuses the same text. | Runs inside the generated install script | Identifies reviewed firmware by SHA-256 and drops tools/full to SSH only on unreviewed firmware. |
 | `activate.sh` | `bundle.tar.gz` → `stack/activate` | `/root/zigma-free/activate` | Starts and checks the local-mode trial and handles acceptance or rollback. |
 | `storage.sh` | `bundle.tar.gz` → `init/S02zigma-storage` | `/root/etc/init.d/S02zigma-storage` on the overlay layout | Sets up the storage paths used by Zigma Free. |
 | `configure-support.sh` | `bundle.tar.gz` → `support/configure-support.sh` | Sourced from `/tmp/zigma-install.*/payload/support/` during installation | Installs supporting startup hooks and tools from the payload. |
