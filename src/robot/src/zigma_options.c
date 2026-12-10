@@ -22,6 +22,10 @@ int main(int argc, char **argv) {
         if (!*value || *end || n < 0 || n > 100)
             return 2;
         native = "Volume";
+    } else if (!strcmp(key, "y_mop") || !strcmp(key, "dnd")) {
+        if (strcmp(value, "true") && strcmp(value, "false"))
+            return 2;
+        native = !strcmp(key, "y_mop") ? "SetYMopMode" : "UndisturbMode";
     } else if (!strcmp(key, "over_ridge") || !strcmp(key, "continue_clean")) {
         if (strcmp(value, "true") && strcmp(value, "false"))
             return 2;

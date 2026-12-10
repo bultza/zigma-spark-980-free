@@ -2,7 +2,7 @@
 #include <dirent.h>
 #include <stdint.h>
 #include <sys/statvfs.h>
-static const char *voices_dir = NULL, *ssh_keys_file = NULL, *options_bin = NULL;
+static const char *voices_dir = NULL, *ssh_keys_file = NULL;
 #define VOICE_MAX (512 * 1024)
 
 static unsigned char *binary_read(const char *file, size_t max, size_t *len) {

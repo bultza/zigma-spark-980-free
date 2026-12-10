@@ -36,6 +36,7 @@ static char data_dir[512], web_dir[512], token[129], executable[512];
 static bool legacy_spatial = false;
 static const char *bind_ip = "127.0.0.1", *robot = "Caccamora", *mode = "demo";
 static const char *settings_bin = NULL, *area_bin = NULL, *zones_bin = NULL;
+static const char *options_bin = NULL;
 static const char *maps_bin = NULL, *maps_dir = NULL, *map_library_dir = NULL, *maps_app_pid = NULL;
 static char current_zone[128] = "Europe/Madrid";
 static const char *control_bin = NULL, *status_file = NULL, *map_file = NULL;
@@ -664,6 +665,18 @@ static void experimental_view(cJSON *out, bool settings) {
 
 static void issue15_progress_current(cJSON *status, double now);
 
+static void normalize_mop_options(cJSON *o) {
+    double options_age = difftime(time(NULL), (time_t)num(o, "options_read_at", 0));
+    for (const char **key = (const char *[]){"y_mop", "dnd", NULL}; *key; key++) {
+        if (!strcmp(mode, "demo"))
+            setbool(o, *key, cJSON_IsTrue(get(state, *key)));
+        else if (!cJSON_IsBool(get(o, *key)) || options_age < 0 || options_age > 15) {
+            cJSON_DeleteItemFromObjectCaseSensitive(o, *key);
+            cJSON_AddNullToObject(o, *key);
+        }
+    }
+}
+
 static cJSON *status_json(void) {
     update_map_reset();
     demo_tick();
@@ -679,6 +692,8 @@ static cJSON *status_json(void) {
         cJSON_Delete(o);
         o = cJSON_CreateObject();
     }
+    normalize_mop_options(o);
+    setbool(o, "options_editable", !strcmp(mode, "demo") || options_bin != NULL);
     experimental_view(o, false);
     setstr(o, "firmware_brand", !strcmp(mode, "demo") ? "zigma" : firmware_brand());
     cJSON_AddStringToObject(o, "mode", mode);
@@ -1284,7 +1299,48 @@ done:
     return ok;
 }
 
+/* One option per request; dispatch never claims MCU confirmation. */
+static bool issue_option(cJSON *body, char *err, size_t cap) {
+    cJSON *y = get(body, "y_mop"), *d = get(body, "dnd");
+    if (!cJSON_IsObject(body) || (y != NULL) == (d != NULL) || !cJSON_IsBool(y ? y : d) ||
+        cJSON_GetArraySize(body) != (get(body, "action") ? 2 : 1)) {
+        snprintf(err, cap, "Provide exactly one boolean: y_mop or dnd");
+        return false;
+    }
+    cJSON *field;
+    cJSON_ArrayForEach(field, body) {
+        if (!field->string ||
+            (strcmp(field->string, "action") && strcmp(field->string, y ? "y_mop" : "dnd"))) {
+            snprintf(err, cap, "Unknown option field");
+            return false;
+        }
+    }
+    const char *key = y ? "y_mop" : "dnd";
+    bool value = cJSON_IsTrue(y ? y : d);
+    if (!strcmp(mode, "demo")) {
+        setbool(state, key, value);
+    } else {
+        if (!options_bin) {
+            snprintf(err, cap, "Settings adapter unavailable");
+            return false;
+        }
+        char *args[] = {(char *)options_bin, (char *)key, value ? "true" : "false", NULL};
+        if (run_process(args, NULL, 0)) {
+            snprintf(err, cap, "Setting dispatch failed or timed out; not retried");
+            return false;
+        }
+    }
+    event("settings", "Robot option dispatched; confirmation pending");
+    if (!save_state()) {
+        snprintf(err, cap, "Setting processed but not saved; check before retrying");
+        return false;
+    }
+    return true;
+}
+
 static bool issue(const char *action, cJSON *body, char *err, size_t cap) {
+    if (!strcmp(action, "setoption"))
+        return issue_option(body, err, cap);
 
     if (!strcmp(action, "goto"))
         return issue_goto(body, err, cap);
@@ -1996,6 +2052,17 @@ static cJSON *settings_json(void) {
         if (v)
             cJSON_AddItemToObject(o, *k, cJSON_Duplicate(v, 1));
     }
+    cJSON *options =
+        cJSON_IsObject(telemetry) ? cJSON_Duplicate(telemetry, 1) : cJSON_CreateObject();
+    normalize_mop_options(options);
+    for (const char **key =
+             (const char *[]){"y_mop", "dnd", "options_read_at", "options_source", NULL};
+         *key; key++) {
+        cJSON *v = get(options, *key);
+        if (v)
+            cJSON_AddItemToObject(o, *key, cJSON_Duplicate(v, 1));
+    }
+    cJSON_Delete(options);
     setbool(o, "options_editable", (!strcmp(mode, "demo") || options_bin != NULL));
     cJSON_Delete(telemetry);
     if (!strcmp(mode, "demo")) {
@@ -2016,6 +2083,17 @@ static bool settings_apply(cJSON *input, char *error, size_t cap) {
     const char *action = str(input, "action", ""), *value = str(input, "value", "");
     char host[64] = {0};
     const char *arg = value;
+    if (!strcmp(action, "y_mop") || !strcmp(action, "dnd")) {
+        if (strcmp(value, "true") && strcmp(value, "false")) {
+            snprintf(error, cap, "Invalid setting value");
+            return false;
+        }
+        cJSON *request = cJSON_CreateObject();
+        cJSON_AddBoolToObject(request, action, !strcmp(value, "true"));
+        bool ok = issue_option(request, error, cap);
+        cJSON_Delete(request);
+        return ok;
+    }
     if (!strcmp(action, "experimental_auto_wakeup") ||
         !strcmp(action, "experimental_manual_control")) {
         if (strcmp(value, "true") && strcmp(value, "false")) {

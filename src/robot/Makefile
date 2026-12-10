@@ -272,3 +272,13 @@ test-observer-startup:
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) src/zigma_observe.c $(CJSON) $(CRYPTO) -lm -o build/tests/observer-fixed-host
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) src/zigma_core.c src/zigma_local_ipc.c $(CJSON) $(CRYPTO) -lm -o build/tests/core-host
 	python3 tests/test_observer_startup.py
+
+.PHONY: test-mop-options
+test-mop-options:
+	mkdir -p build/tests
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) tests/test_mop_options.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-mop-options
+	build/tests/test-mop-options
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) -DNOR_EMBED tests/test_mop_options_api.c src/zigma_nor_backup.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-mop-options-api
+	build/tests/test-mop-options-api
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) src/zigma_options.c -o build/tests/options-host
+	python3 tests/test_mop_options_cli.py

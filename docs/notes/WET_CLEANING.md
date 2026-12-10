@@ -56,3 +56,63 @@ same byte mapping as the fan (sub-opcode `0x24`).
   `test_geometry_controls.js` fails, but it fails on `main` too. 14 Python tests could not
   run because `paramiko` is not installed.
 - **Builds:** host and ARM (musl) builds without warnings; clang-format 23.1.5 applied.
+
+## Y-pattern mopping and Do not disturb (Issue 36)
+
+The Home card exposes **Y-pattern mopping** and **Do not disturb** only when
+`accessory` is `water_tank`, alongside water flow. Both controls disappear for a
+reported dustbin or unknown accessory. Hiding them does not send a command or
+reset the stored settings: DND can remain enabled outside a mopping run.
+
+`POST /api/commands` accepts one boolean option per request:
+
+```json
+{"action":"setoption","y_mop":true}
+```
+
+```json
+{"action":"setoption","dnd":false}
+```
+
+The existing settings interface also accepts
+`PUT /api/settings` with `{"action":"y_mop","value":"true"}` (or `dnd`).
+The helper accepts `zigma-options-arm y_mop true|false` and
+`zigma-options-arm dnd true|false`; `--dry-run` prints the native message.
+These settings do not start or resume cleaning. API/CLI access is independent
+of the Home card's visibility.
+
+The helper sends `SetYMopMode` / `UndisturbMode` JSON booleans through the native
+settings queue (queue key `ftok("/",1)`, message type 4). Native handlers map them
+to MCU commands `0x28` / `0x2a`. A successful send means queued, not physically
+confirmed. The UI waits for matching reported state and does not retry commands.
+
+`/api/status` and `/api/settings` expose `y_mop` and `dnd` as booleans or `null`.
+The observer reads words 5 and 6 from the initialized, hash-selected app-server
+cache with two consistent reads. `options_source: "app_server_cache"` and
+`options_read_at` describe that read; they do not claim a new sensor timestamp.
+Invalid values, failed reads, unknown profiles, or API snapshots older than
+15 seconds (including future timestamps) produce `null`, never an assumed off.
+
+Offline inspection verified the same command handlers, queue type, and field
+positions in all six currently supported app-server binaries:
+
+| App profile | SHA-256 prefix | Cached Y / DND offsets |
+| --- | --- | --- |
+| Zigma | `4cf07099` | `+20` / `+24` |
+| Zigma Issue04 | `8084000b` | `+20` / `+24` |
+| Puron (also matching ABIR variants) | `784fbcda` | `+20` / `+24` |
+| RoboJet X-One / ABIR | `8e323cfe` | `+20` / `+24` |
+| OKAMI Issue15 | `2431bc88` | `+20` / `+24` |
+| RoboJet X-Style | `c8257951` | `+20` / `+24` |
+
+The fan/water report words used for accessory detection are also shared by these
+profiles. Readers now expose that detection for the 88-, 92- and 96-byte layouts
+as well as the existing 100-byte layouts. This establishes software support,
+not physical mopping capability on every model.
+
+[Issue 36](https://github.com/bultza/zigma-spark-980-free/issues/36) reports both
+settings changing on Issue04 with RC28/RC30 and a visible Y-pattern while mopping.
+No physical tests on the other variants were performed for this change; detailed
+DND behavior remains firmware-dependent. Regression coverage:
+`make -C src/robot test-mop-options` and
+`node installer/tests/test_web_mop_options.js`.

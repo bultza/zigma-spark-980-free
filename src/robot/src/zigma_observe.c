@@ -295,6 +295,7 @@ static bool publish_observer_starting(const char *dir) {
     cJSON_Delete(status);
     return ok;
 }
+
 #include "zigma_navigation_profile.h"
 #include "zigma_issue15_spatial.h"
 #include "zigma_issue15_progress.h"
@@ -438,7 +439,7 @@ static void status_fan(cJSON *status, int raw, int percent) {
 }
 
 /* Accessory and water flow from the MCU status bytes mirrored by the app server
- * (100-byte layouts: word 1 fan, word 2 water). Both tables use 11 for "None":
+ * (all six reviewed layouts: word 1 fan, word 2 water). Both tables use 11 for "None":
  * fan 11 = water tank fitted (no suction), water 11 = dustbin fitted.
  * Native water table: Low=2, Default=0, High=1, Max=3 (refused by MCU 4.05.56).
  * The MCU refreshes these bytes on a run start or a water command, not
@@ -496,6 +497,20 @@ static void cached_work_state(cJSON *status, int fd, const struct zigma_app_prof
         replace_value(status, "observed_at", cJSON_CreateNumber(0));
 }
 
+/* Verified recv_packet/log correspondence in all six app profiles: words 5/6.
+ * These are cached MCU reports, not the last requested values. */
+static void status_mop_options(cJSON *status, const int32_t *words) {
+    const char *keys[] = {"y_mop", "dnd"};
+    for (unsigned i = 0; i < 2; i++) {
+        int value = words ? words[5 + i] : -1;
+        replace_value(status, keys[i],
+                      value == 0 || value == 1 ? cJSON_CreateBool(value) : cJSON_CreateNull());
+    }
+    replace_value(status, "options_source",
+                  cJSON_CreateString(words ? "app_server_cache" : "unavailable"));
+    replace_value(status, "options_read_at", cJSON_CreateNumber(words ? time(NULL) : 0));
+}
+
 static bool cached_status_profile(cJSON *status, int fd, const struct zigma_app_profile *profile) {
     if (!profile ||
         (profile->status_size != 100 && profile->status_size != 92 && profile->status_size != 88))
@@ -532,8 +547,10 @@ static bool cached_status_profile(cJSON *status, int fd, const struct zigma_app_
     replace_value(status, "vendor_clean_area_raw", cJSON_CreateNumber(area));
     replace_value(status, "vendor_clean_time_raw", cJSON_CreateNumber(minutes));
     status_fan(status, a[1], profile == &zigma_app_profiles[0] ? a[24] : -1);
-    /* Water word verified live on the 100-byte zigma-issue04 layout only. */
-    status_accessory(status, a[1], a[2], size == 100);
+    /* Same fan/water report words in all reviewed layouts; physical tank
+     * detection has been reported on Issue04. */
+    status_accessory(status, a[1], a[2], true);
+    status_mop_options(status, a);
     replace_value(status, "clean_area_m2", cJSON_CreateNumber(area));
     replace_value(status, "clean_time_s", cJSON_CreateNumber((double)minutes * 60));
     /* recv_packet report format: con_clean=a[4], obstacles_cross=a[7]. */
@@ -591,6 +608,7 @@ static int open_cache(void) {
 
 /* All variant-specific reads end here; consumers receive one state contract. */
 static bool cached_app_status(cJSON *status, int fd, const struct zigma_app_profile *profile) {
+    status_mop_options(status, NULL);
     if (!profile)
         return false;
     replace_value(status, "app_server_profile", cJSON_CreateString(profile->name));
@@ -615,6 +633,7 @@ static bool cached_app_status(cJSON *status, int fd, const struct zigma_app_prof
 }
 
 static void enrich_status(cJSON *status) {
+    status_mop_options(status, NULL);
     const struct zigma_app_profile *profile = zigma_app_profile_process(cache_pid);
     if (!profile)
         return;
