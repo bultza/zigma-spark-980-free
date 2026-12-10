@@ -133,3 +133,4 @@
 @media(max-width:600px){.access-fields{grid-template-columns:1fr;gap:20px}.access-fields #ssh-form{border-top:1px solid #e1e4db;padding-top:20px}}
 
 #mopping-options{margin:0 0 16px;text-align:left}#mopping-options .option-row{margin:8px 0}#mopping-options-result{font-size:11px;min-height:1em;margin:8px 0;color:var(--muted)}
+.area-list .area-chip{background:#e6f0fa;color:#2f6fae}.area-list .area-chip>span{padding:0 2px}#add-area{color:#2f6fae}.laser-view .area-list{display:none!important}
