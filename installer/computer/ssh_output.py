@@ -36,13 +36,26 @@ def collect(channel, timeout):
     return bytes(chunks[0]), bytes(chunks[1]), code, timed_out, counts
 
 
-def report(directory, command, out, error, code, timed_out, counts, phase=None):
+def firmware_context(info):
+    """Include only bounded identification fields, never a raw vendor response."""
+    result = {}
+    for field in ('firmware_version', 'firmware_type'):
+        value = info.get(field)
+        result[field] = redact(value) if isinstance(value, str) and 0 < len(value) <= 128 else None
+    status = info.get('status')
+    result['status'] = status if status in ('identified', 'unavailable', 'query_failed') else 'unavailable'
+    return result
+
+
+def report(directory, command, out, error, code, timed_out, counts, phase=None, *, robot_firmware=None):
     now = datetime.datetime.now().astimezone()
     record = dict(at=now.isoformat(), phase=phase or 'ssh-command', command=redact(command),
                   exit_code=code, timed_out=timed_out, received_bytes=counts,
                   truncated=[n > LIMIT for n in counts],
                   stdout=redact(out.decode('utf-8', 'replace')) if phase else '[withheld: command may return credentials]',
                   stderr=redact(error.decode('utf-8', 'replace')))
+    if robot_firmware is not None:
+        record['robot_firmware'] = firmware_context(robot_firmware)
     name = directory/('diagnostic-' + now.strftime('%Y%m%d-%H%M%S-%f') + '.json')
     with name.open('x', encoding='utf-8') as f:
         name.chmod(0o600)
@@ -51,7 +64,7 @@ def report(directory, command, out, error, code, timed_out, counts, phase=None):
     return name, record
 
 
-def report_exception(exc, directory=None):
+def report_exception(exc, directory=None, *, robot_firmware=None):
     """Always show the exception type; retain stack locations without secrets/locals."""
     from pathlib import Path
     import sys
@@ -71,6 +84,8 @@ def report_exception(exc, directory=None):
         frames = [{'file': frame.filename, 'line': frame.lineno, 'function': frame.name}
                   for frame in traceback.extract_tb(exc.__traceback__)]
         record = {'at': now.isoformat(), 'type': kind, 'message': detail, 'stack': frames}
+        if robot_firmware is not None:
+            record['robot_firmware'] = firmware_context(robot_firmware)
         with name.open('x', encoding='utf-8') as output:
             name.chmod(0o600)
             json.dump(record, output, indent=2)

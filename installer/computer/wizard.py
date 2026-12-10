@@ -26,6 +26,7 @@ import send_pairing
 
 
 TRACE_STATE = threading.local()
+FIRMWARE_IDENTIFICATION = None
 
 
 def trace(message):
@@ -408,6 +409,34 @@ def restored(network):
         return False
 
 
+def log_pairing_firmware():
+    """Best-effort identification without submitting pairing configuration."""
+    result = {'status': 'unavailable', 'firmware_version': None, 'firmware_type': None}
+    trace('[FIRMWARE] Querying robot identification before pairing (GET; timeout=3s).')
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open('http://192.168.99.1/', timeout=3) as response:
+            body = response.read(4097)
+        if len(body) > 4096:
+            raise ValueError('Identification response too large')
+        info = json.loads(body)
+        if not isinstance(info, dict):
+            raise ValueError('Identification response is not an object')
+        # Never log the full vendor response: it may contain private fields.
+        for field in ('firmware_version', 'firmware_type'):
+            value = info.get(field)
+            if isinstance(value, str) and value and len(value) <= 128:
+                result[field] = value
+                result['status'] = 'identified'
+                trace(f'[FIRMWARE] {field}={json.dumps(value, ensure_ascii=True)}')
+            else:
+                trace(f'[FIRMWARE] {field}=unavailable')
+    except (OSError, ValueError) as exc:
+        result['status'] = 'query_failed'
+        trace(f'[FIRMWARE] Identification unavailable ({type(exc).__name__}); continuing pairing.')
+    return result
+
+
 def post_pairing(config):
     trace(f'[PAIRING] POST http://192.168.99.1/; App_Type=Redmond; script_url={config["script_url"]}; MD5={config["script_md5"]}; timeout=6s. Password/body withheld.')
     request = urllib.request.Request('http://192.168.99.1/',
@@ -479,7 +508,8 @@ class Robot:
             if diagnostic or code != 0 or timed_out:
                 saved = None
                 try:
-                    saved, details = report(self.directory, command, out, error, code, timed_out, counts, diagnostic)
+                    saved, details = report(self.directory, command, out, error, code, timed_out, counts, diagnostic,
+                                            robot_firmware=getattr(self, 'firmware_identification', None))
                     print('[DIAGNOSTIC] Saved: ' + str(saved))
                 except OSError as exc:
                     print('[DIAGNOSTIC] Cannot save report: ' + type(exc).__name__)
@@ -660,6 +690,8 @@ def verify_release(root):
 
 
 def main():
+    global FIRMWARE_IDENTIFICATION
+    FIRMWARE_IDENTIFICATION = None
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--upgrade', action='store_true', help='Upgrade an existing installation over SSH')
     parser.add_argument('--check', action='store_true', help='Check prerequisites/network/package only; no robot access')
@@ -766,6 +798,7 @@ def main():
             print('Robot setup AP found. Do not change Wi-Fi now; the wizard returns to home Wi-Fi by itself.', flush=True)
             from hosts_guard import before_pairing
             before_pairing(directory)
+            FIRMWARE_IDENTIFICATION = log_pairing_firmware()
             config = send_pairing.build_config(robot_ssid, password, 'Redmond', '0086',
                 'http://127.0.0.1/', base + '/install.sh', hashlib.md5(script).hexdigest())
             started = time.monotonic()
@@ -806,6 +839,7 @@ def main():
                 'No robot script download. Check firewall/client isolation and original PC IP. Do not resend blindly.', label='Robot entry-script download', quiet=True)
             print('Robot downloaded the entry script from IP ' + host + '. Waiting for SSH and the actual installation result ...')
             robot = Robot(host, key, directory)
+            robot.firmware_identification = FIRMWARE_IDENTIFICATION
             effective = wait_until(lambda: robot.completed_profile(ssh_plan['bundle_sha256']), 240,
                        'Installation completion not verified. Local mode was NOT activated; retain session for diagnosis.', label='Session installation completion', quiet=True)
             fingerprint = base64.b64encode(hashlib.sha256(robot.host_key.asbytes()).digest()).decode().rstrip('=')
@@ -859,5 +893,5 @@ if __name__ == '__main__':
         raise SystemExit(130)
     except Exception as exc:
         from ssh_output import report_exception
-        report_exception(exc)
+        report_exception(exc, robot_firmware=FIRMWARE_IDENTIFICATION)
         raise SystemExit(1)

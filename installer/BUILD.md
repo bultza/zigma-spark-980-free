@@ -123,6 +123,10 @@ For a new installation, the wizard asks for a robot name, Wi-Fi network, and pas
 
 ### 2. Start the local server and pair the robot
 
+Before submitting pairing configuration, the wizard makes a best-effort GET to `http://192.168.99.1/` and logs only `firmware_version` and `firmware_type`. Missing fields are marked unavailable. An unsupported response or failed query does not stop pairing; the query uses a three-second socket timeout and reads at most 4097 bytes. These reported strings identify the client family, not an exact binary hash.
+
+After this query, error diagnostics (`error-*.json`) and subsequent SSH command diagnostics include a `robot_firmware` object with `firmware_version`, `firmware_type` and `status` (`identified`, `unavailable` or `query_failed`). Missing values are JSON `null`. Reports produced before the query, or by flows that do not query pairing identification, omit this object. Only these allowlisted fields are retained, never the full vendor response.
+
 The wizard serves the SSH entry script and the full payload on TCP port 8000 by default. It supports HTTP and HTTPS on that port and checks that both return the expected entry script locally. The server stays available while the computer switches Wi-Fi networks.
 
 When the computer joins the robot's pairing access point, the wizard checks whether SSH is already available at `192.168.99.1`. If a saved session has a matching pinned host key and can authenticate, the wizard applies the vendor hostname overrides before pairing. Otherwise, it reports that those overrides will be applied after SSH is set up. A first home Wi-Fi connection can therefore happen before the overrides are in place.
