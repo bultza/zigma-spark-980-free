@@ -41,6 +41,7 @@ The web interface and control software run on the robot itself. The original nav
 - Start, pause, or resume cleaning, or send the robot back to its dock from SSH, web or Telegram.
 - View the current map, manage protected saved-map copies, and see live LiDAR readings where the firmware profile supports them.
 - Adjust voice volume and manage voice prompts.
+- In current source, control [Y-pattern mopping and Do not disturb](docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) from the Home card when a water tank is detected; see the linked component requirements and variant validation.
 - Access the robot over SSH or control it remotely through Telegram.
 - Make it play music :-D
 

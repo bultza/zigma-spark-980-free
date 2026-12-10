@@ -59,6 +59,12 @@ same byte mapping as the fan (sub-opcode `0x24`).
 
 ## Y-pattern mopping and Do not disturb (Issue 36)
 
+**Source availability:** added in commit `043a0a6`, with agent **V1.58**,
+observer **V1.39** and options helper **V1.2**, together with the matching web
+assets. Use these versions or later versions retaining this support. The RC28/RC30
+owner report below used an external helper; it does not mean those packages
+included these Zigma Free controls. See the [per-variant compatibility tables](../../robot-variants/README.md).
+
 The Home card exposes **Y-pattern mopping** and **Do not disturb** only when
 `accessory` is `water_tank`, alongside water flow. Both controls disappear for a
 reported dustbin or unknown accessory. Hiding them does not send a command or

@@ -17,6 +17,8 @@ results supplied in the issue, not an independent hardware test by this project.
 | SSH / Tools / Full | Catalogued | Exact 20-file inventory; Full acceptance reported by the owner. |
 | Basic controls | Existing Puron adapters | Cleaning and docking owner-reported; pause and fan not separately established here. |
 | Status / settings / statistics | Existing exact-hash adapters | Live status owner-reported; individual statistics and freshness not independently measured. |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical Y-pattern on this case pending. |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical DND behavior on this case pending. |
 | Active map | Existing Puron support | New map creation owner-reported. |
 | Saved preview / restore / delete | See existing Puron adapters | Not verified on this device. |
 | No-go / walls / restriction classes | See existing Puron adapters | Physical avoidance and persistence not verified on this device. |

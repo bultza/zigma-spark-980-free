@@ -13,6 +13,8 @@ Linux 4.14.14 **#11**, **direct** flash layout, **issue15** native protocol fami
 | SSH / Tools / Full | Catalogued | Exact base and complete required component checks must pass. |
 | Basic clean / pause / dock / fan | Implemented | Dispatch enabled; physical completion is not implied by queue success. |
 | Status / battery / settings | Implemented | Exact app cache; cache read time is not measurement time. |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical Y-pattern on this case pending. |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical DND behavior on this case pending. |
 | Area / cleaning time | Implemented | See the statistics fields and units for this firmware; cache availability does not establish measurement freshness. |
 | Active map | Implemented | Unavailable if the native cache is absent; no saved-map substitution. |
 | Saved-map preview | Implemented | Legacy relo v0/v1 saved maps can be previewed; protected relo1 copies support native import through the exact Issue15 profile. Active raster/trajectory/pose have a separate passive cache adapter. Individual native saved-map deletion and saved-to-active raster registration are not implemented. |

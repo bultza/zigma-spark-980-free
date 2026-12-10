@@ -24,6 +24,22 @@ One technical dossier per received firmware case, with the same numbered structu
 | [zigma-spark-980/fw-4.5.56](zigma-spark-980-fw-4.5.56.md) | overlay / #34 | russian | `spark980-fw4556-overlay20` |
 | [zigma-spark-980/issue-34 — firmware 4.5.58](zigma-spark-980-issue34.md) | overlay / #33 | russian | `spark980-fw4558-issue34-overlay20` |
 
+## Y-pattern mopping and Do not disturb
+
+Source support was added on 10 December 2026 for all six exact app-server hashes
+used by the 17 dossiers above. Each compatibility table records the evidence for
+its own case. Shared executable hashes establish software contracts; they do not
+transfer physical validation between robots. The Issue36 owner reports native
+setting changes and visible Y-pattern mopping on Issue04; the new UI has been
+tested in a local demo, not on all of these devices.
+
+Both Home-card controls appear only when the robot reports a water tank.
+Hiding the controls does not reset either setting. The shared
+[wet-cleaning guide](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36)
+is the canonical description of the UI, API, cache semantics and required
+component versions. These are source capabilities, not a claim that an older
+release package contains them. Partial cases below retain their unknowns.
+
 ## Flash geometry quick comparison
 
 | Family | Partition starts (hex) | Rootfs / separate firmware |
@@ -38,7 +54,7 @@ All three total 32 MiB. Each dossier records exact partition sizes and image-spe
 
 Start with the compatibility table. **Implemented** refers to source support, **verified** must name the device and observation, **pending** is not established, and **not implemented** means the adapter is missing. Compatibility refers to the original device and its firmware. A shared Linux build or native pair does not imply shared flash offsets, MCU, Wi-Fi, LiDAR or calibration.
 
-All hashes are full SHA-256 unless explicitly described otherwise. Partition hashes include padding. Addresses are labelled by address space; unknown values remain explicit. Firmware files, owner maps and credentials stay private. This directory describes current working-tree source as of 2026-11-29, Software support may depend on the installed version.
+All hashes are full SHA-256 unless explicitly described otherwise. Partition hashes include padding. Addresses are labelled by address space; unknown values remain explicit. Firmware files, owner maps and credentials stay private. Dossiers retain their original evidence dates; dated capability updates describe newer source support. Software support depends on the installed component versions.
 
 ## Partial cases and naming
 

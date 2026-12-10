@@ -13,6 +13,8 @@ Zigma Spark 980 with the **direct, Linux 4.14.14 #20** base identified by partit
 | SSH / Tools / Full | Catalogued | Exact 17-file component checks; earlier diagnostic records SSH-only completion. Latest fresh attempt times out awaiting SSH installation confirmation. |
 | Basic clean / pause / dock / fan | Implemented for the native pair | Physical operation on this device unverified. |
 | Status / settings / statistics | Implemented for the app hash | Cached telemetry is not proof of fresh sensor measurements. |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical Y-pattern on this case pending. |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical DND behavior on this case pending. |
 | Active map | Implemented native-family support | No Issue20 map capture supplied. |
 | Saved preview / restore / delete | Existing exact-hash adapters | File format, import result and persistence require device evidence. |
 | No-go / restriction classes | Classified polygon support | Readback and physical exclusion on this device unverified. |

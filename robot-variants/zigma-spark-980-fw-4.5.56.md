@@ -13,6 +13,8 @@ Linux 4.14.14 **#34**, **overlay** flash layout, **russian** native protocol fam
 | SSH / Tools / Full | Catalogued | Exact base and complete required component checks must pass. |
 | Basic clean / pause / dock / fan | Implemented | Dispatch enabled; physical completion is not implied by queue success. |
 | Status / battery / settings | Implemented | Exact app cache; cache read time is not measurement time. |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical Y-pattern on this case pending. |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical DND behavior on this case pending. |
 | Area / cleaning time | Implemented | See the statistics fields and units for this firmware; cache availability does not establish measurement freshness. |
 | Active map | Implemented | Unavailable if the native cache is absent; no saved-map substitution. |
 | Saved-map preview | Implemented | Modern saved-map reader; navigation pose block is shifted by +12 bytes relative to the original Zigma build. Do not reuse its pose offset. |

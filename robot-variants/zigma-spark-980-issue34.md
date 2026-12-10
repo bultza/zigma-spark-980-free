@@ -14,6 +14,8 @@ This identifies executable contracts, not the owner's language or hardware revis
 | SSH / Tools / Full | Catalogued | Owner reported SSH success; backup contains completed SSH transaction. Tools/Full acceptance tested offline; installation pending. |
 | Basic controls | Implemented for exact native pair | Physical execution on Issue34 pending. |
 | Status / settings / statistics | Implemented for exact app profile | Runtime cache, values and freshness on this robot unverified. |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical Y-pattern on this case pending. |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical DND behavior on this case pending. |
 | Active map | Implemented for exact native pair | No live Issue34 map observation. |
 | Saved preview / restore / delete | Existing format/profile adapters | Preview, native completion and persistence on Issue34 pending. |
 | No-go / walls / restriction classes | Existing classified-zone adapter | Wall writing must follow the actual adapter; readback does not establish physical avoidance. |
