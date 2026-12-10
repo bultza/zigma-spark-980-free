@@ -112,7 +112,7 @@ A release initiates verified cleanup; it does not promise instantaneous braking.
 | Ciccia original | 4cf0709919f0 | b10fc7b48d1b | Enabled for this native pair; physical validation pending |
 | German issue01b original | 4cf0709919f0 | b10fc7b48d1b | Enabled for this native pair; physical validation pending |
 | Puron issue01a / issue03 | 784fbcda505d | 6b7b11091132 | Different app and navigation; requires an exit-profile port |
-| Russian issue04 original | 8084000b686d | 1b2751efd2a4 | Different app and navigation; requires an exit-profile port |
+| Russian issue04 original | 8084000b686d | 1b2751efd2a4 | Enabled with the `zigma-issue04` exit profile (offline port, see below); physical validation pending |
 | Russian issue04 hybrid | 8084000b686d | b10fc7b48d1b | Same navigation, different app; timer/status addresses need research |
 
 Image files were read offline and app/navigation binaries reconstructed from
@@ -324,3 +324,40 @@ establish physical compatibility on other robot variants.
 ### Map Go-to
 
 The Go-to map tool dispatches `zigmactl goto X Y` on a click or tap release. Dragging, cancelled pointers and changed map contexts do not dispatch. Live grid coordinates (including aligned Detailed view selections) are converted using the current map origin. The agent checks the map identity, dimensions, origin and destination bounds; the CLI retains its status, navigation and configurable automatic-wake checks. The UI reports dispatch, not confirmed arrival, and returns to Explore after a selection. Path-only and Laser views do not offer destination selection.
+
+## Issue04 exit profile (offline port, 6 December 2026)
+
+The native constants live per firmware in `src/zigma_manual_profile.h`; the
+navigation hash selects the profile and the app profile name must match it.
+Issue04 values come from the `zigma-spark-980-rev-eng` decompilation of the
+exact pair (app `8084000b…`, navigation `1b2751ef…`) and a read-only memory
+sample of a live issue04 robot:
+
+| Item | Zigma | Issue04 | Issue04 evidence |
+| --- | --- | --- | --- |
+| App direction timer | 0x48c08 | 0x49a28 | `g_remote_control_active`, 0x21c before the status cache as on Zigma |
+| Event queue / slots | 0x4a9004 / 0x4a9130 | 0x4d18dc / 0x4d1a08 | "hoslam event" ring, initialised by 0x1d0020 (5 B × 10) |
+| Current mode | 0x4a8c48 | 0x4d1518 | `hoslam_set_mode` 0x1c8420; 0x4d151c/0x4d1520 are history |
+| Joystick block | 0x4a9668 | 0x4d1f40 | `joy_event` 0x1d3dec, `tangent_follow` 0x1d400c |
+| Queue code PCs | 0x1bc580–0x1bc800 | 0x1cff2c–0x1d01fc | wrappers, init, push and pop |
+| Release key | 0xa1 | 0xa2 | issue04 `joy_event` drives on 0x9e–0xa1; other keys zero the wheels |
+| Idle modes | 0, 26 | 1, 26 | `enter_idle_mode` sets 1; event 0x10 sets 2 (on dock) |
+| App Standby | 2 | 1, 2 | app enum maps both to `Standby` |
+
+Event 0x14 in mode 7 changes no mode and runs no action; it only calls
+`joy_event`. Event 0x1b from mode 7 goes through `cleanup_stop` to mode 26.
+
+Unlike Zigma, issue04 enters mode 7 before the joystick loop runs:
+`clean_start(7)` calls `undock()` and `relocation_if_needed()` before
+`tangent_follow` sets the active flag. The issue04 profile therefore publishes
+release and pause in mode 7 even while the flag is clear (`release_inactive`).
+`joy_event` only writes the wheel block, so a later loop start reads neutral
+wheels. Without this, a short session ended in exit 8 and the loop later
+replayed the last turn key, spinning the robot until a manual `zigmactl stop`.
+
+Live issue04 trial, 6 December 2026 (web UI arrow keys, six held sessions of
+2–5 s): each session entered DirectionControl (21) and the app returned to
+Standby (2) about one second after release; navigation history showed the
+final exit in mode 26. Very short taps and turn directions still need a
+supervised check. An unconfirmed exit now reports the failing step, the event
+result and the sampled state.

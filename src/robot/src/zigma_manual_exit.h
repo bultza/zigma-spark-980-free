@@ -1,12 +1,13 @@
-/* Caccamora-only native queue transaction, integrated into zigmactl.
- * Proven event sequence: release14/a1 then pause1b/0. No raw SPI injection.
- * The child is a transient part of zigmactl, not a separate installed program.
+/* Native queue transaction for the profiles in zigma_manual_profile.h,
+ * integrated into zigmactl. Event sequence: release (0x14, profile release key)
+ * then pause (0x1b, 0). No raw SPI injection. The child is a transient part of
+ * zigmactl, not a separate installed program.
  */
 #include <sys/ptrace.h>
 #include <sys/wait.h>
 #include <poll.h>
-#define Q 0x4a9004u
-#define FIRST 0x4a9130u
+#define Q (manual_fw->nav_queue)
+#define FIRST (manual_fw->nav_slots)
 #define END (FIRST + 50u)
 
 struct task {
@@ -45,7 +46,8 @@ static inline void mq_put32(unsigned char *p, uint32_t v) {
 static inline int mq_plan(const unsigned char q[20], const unsigned char joy[12], uint32_t state,
                           uint32_t timer, uint32_t *slot, uint32_t *next) {
     uint32_t w = mq_le32(q + 8), r = mq_le32(q + 12);
-    if (state != 7 || timer || joy[8] != 1 || joy[9] < 0x9d || joy[9] > 0xa1)
+    if (state != 7 || timer || (joy[8] != 1 && !manual_fw->release_inactive) ||
+        joy[9] < manual_fw->key_min || joy[9] > manual_fw->key_max)
         return -1;
     if (!mq_release_request)
         for (int i = 0; i < 8; i++)
@@ -158,7 +160,7 @@ static inline int mq_freeze(pid_t pid) {
 
 static inline int mq_in_queue(uint32_t pc) {
     pc &= ~1u;
-    return pc >= 0x1bc580 && pc < 0x1bc800;
+    return pc >= manual_fw->queue_code_start && pc < manual_fw->queue_code_end;
 }
 
 static inline int mq_quiescent(void) {
@@ -180,12 +182,13 @@ static inline int mq_quiescent(void) {
 static inline int mq_publish(int fd, uint32_t timer_value) {
     unsigned char q[20], j[12], state[4];
     uint32_t slot, next;
-    if (mq_read_at(fd, Q, q, 20) || mq_read_at(fd, 0x4a9668, j, 12) ||
-        mq_read_at(fd, 0x4a8c48, state, 4) ||
+    if (mq_read_at(fd, Q, q, 20) || mq_read_at(fd, manual_fw->nav_joy, j, 12) ||
+        mq_read_at(fd, manual_fw->nav_mode, state, 4) ||
         mq_plan(q, j, mq_le32(state), timer_value, &slot, &next))
         return 4;
     unsigned char original[5],
-        event[5] = {mq_release_request ? 0x14 : 0x1b, mq_release_request ? 0xa1 : 0, 0, 0, 0},
+        event[5] = {mq_release_request ? 0x14 : 0x1b,
+                    mq_release_request ? manual_fw->release_key : 0, 0, 0, 0},
         check[5], ptr[4];
     if (mq_read_at(fd, slot, original, 5))
         return 4;
@@ -229,20 +232,23 @@ static bool manual_sample_native(struct manual_sample *s) {
             close(a);
         return false;
     }
+    const struct zigma_app_profile *app = manual_app_fw;
+    const uint32_t first = manual_fw->nav_slots, end = first + 50;
     unsigned char q[20], j[12], state[4], timer[4], status[100], again[100], init[4];
-    bool ok = !mq_read_at(n, 0x4a9004, q, 20) && !mq_read_at(n, 0x4a9668, j, 12) &&
-              !mq_read_at(n, 0x4a8c48, state, 4) && !mq_read_at(a, 0x48c08, timer, 4) &&
-              !mq_read_at(a, 0x49d30, init, 4) && mq_le32(init) == 1 &&
-              !mq_read_at(a, 0x48e24, status, 100) && !mq_read_at(a, 0x48e24, again, 100) &&
+    bool ok = app && app->status_size == 100 && !mq_read_at(n, manual_fw->nav_queue, q, 20) &&
+              !mq_read_at(n, manual_fw->nav_joy, j, 12) &&
+              !mq_read_at(n, manual_fw->nav_mode, state, 4) &&
+              !mq_read_at(a, manual_fw->app_timer, timer, 4) &&
+              !mq_read_at(a, app->initialized, init, 4) && mq_le32(init) == 1 &&
+              !mq_read_at(a, app->status, status, 100) && !mq_read_at(a, app->status, again, 100) &&
               !memcmp(status, again, 100);
     close(n);
     close(a);
     if (!ok || !manual_native_alive())
         return false;
     uint32_t w = mq_le32(q + 8), r = mq_le32(q + 12);
-    if (mq_le32(q) != 0x4a9130 || mq_le32(q + 4) != 0x4a9162 || q[16] != 10 || q[17] ||
-        q[18] != 5 || w < 0x4a9130 || w >= 0x4a9162 || r < 0x4a9130 || r >= 0x4a9162 ||
-        (w - 0x4a9130) % 5 || (r - 0x4a9130) % 5)
+    if (mq_le32(q) != first || mq_le32(q + 4) != end || q[16] != 10 || q[17] || q[18] != 5 ||
+        w < first || w >= end || r < first || r >= end || (w - first) % 5 || (r - first) % 5)
         return false;
     *s = (struct manual_sample){.state = mq_le32(state),
                                 .timer = mq_le32(timer),
@@ -292,7 +298,7 @@ static int manual_event_native(bool releasing, double deadline) {
         unsigned char timer[4];
         if (a < 0)
             goto child_done;
-        int err = mq_read_at(a, 0x48c08, timer, 4);
+        int err = mq_read_at(a, manual_fw->app_timer, timer, 4);
         close(a);
         if (err)
             goto child_done;

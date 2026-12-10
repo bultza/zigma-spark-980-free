@@ -3,18 +3,21 @@
 #include "zigma_manual_lease.h"
 #include <limits.h>
 #include "zigma_app_profile.h"
+#include "zigma_manual_profile.h"
 #include "zigma_native_identity.h"
 #include "zigma_process.h"
 
 static int manual_app, manual_nav;
 static unsigned long long manual_app_tick, manual_nav_tick;
+static const struct zigma_app_profile *manual_app_fw = &zigma_app_profiles[0];
 
-static bool manual_nav_hash(int pid) {
+/* Returns the manual profile whose navigation hash matches the running image. */
+static const struct manual_profile *manual_nav_hash(int pid) {
     char path[64];
     snprintf(path, sizeof path, "/proc/%d/exe", pid);
     int fd = open(path, O_RDONLY | O_CLOEXEC);
     if (fd < 0)
-        return false;
+        return NULL;
     mbedtls_sha256_context ctx;
     mbedtls_sha256_init(&ctx);
     int rc = mbedtls_sha256_starts(&ctx, 0);
@@ -29,11 +32,14 @@ static bool manual_nav_hash(int pid) {
     close(fd);
     mbedtls_sha256_free(&ctx);
     if (rc)
-        return false;
+        return NULL;
     char hash[65];
     for (int i = 0; i < 32; i++)
         snprintf(hash + 2 * i, 3, "%02x", digest[i]);
-    return !strcmp(hash, "b10fc7b48d1bdb990a2c37b82f7d45fa4fd7358f428f42d58ae885aca2970255");
+    for (size_t i = 0; i < sizeof manual_profiles / sizeof *manual_profiles; i++)
+        if (!strcmp(hash, manual_profiles[i].nav_sha256))
+            return &manual_profiles[i];
+    return NULL;
 }
 
 static bool manual_native_profile(void) {
@@ -62,10 +68,14 @@ static bool manual_native_profile(void) {
         return false;
     unsigned long long at = zigma_start_ticks(app), nt = zigma_start_ticks(nav);
     const struct zigma_app_profile *profile = zigma_app_profile_process(app);
-    if (!at || !nt || !profile || strcmp(profile->name, "zigma") || !manual_nav_hash(nav))
+    const struct manual_profile *fw = profile ? manual_nav_hash(nav) : NULL;
+    /* Both executables must belong to the same reviewed pair. */
+    if (!at || !nt || !fw || strcmp(profile->name, fw->app_profile))
         return false;
     if (at != zigma_start_ticks(app) || nt != zigma_start_ticks(nav))
         return false;
+    manual_fw = fw;
+    manual_app_fw = profile;
     manual_app = app;
     manual_nav = nav;
     manual_app_tick = at;
@@ -155,11 +165,11 @@ static bool manual_ready(bool initial) {
 static const char *manual_initial_reason(const struct manual_sample *s) {
     if (s->app_error)
         return "native app reports an error";
-    /* 70 is CleanDone in the verified Zigma app profile. Keep all native guards. */
-    if (s->app_state != 2 && s->app_state != 70)
-        return "native app must be Standby (2) or CleanDone (70)";
-    if (s->state != 0 && s->state != 26)
-        return "navigation must be idle (0) or paused (26)";
+    /* 70 is CleanDone in the reviewed app profiles. Keep all native guards. */
+    if (!manual_standby(s->app_state) && s->app_state != 70)
+        return "native app must be Standby or CleanDone (70)";
+    if (!manual_idle_mode(s->state))
+        return "navigation must be idle or paused (26)";
     if (s->timer)
         return "native direction timer is still active";
     if (!s->neutral)
@@ -200,7 +210,9 @@ static void manual_note_entry(const struct manual_sample *s, bool *started) {
 static int manual_finish(bool *started) {
     double begun = nav_clock(), deadline = begun + 2.5, quiet = -1;
     int transport = manual_stop_messages();
-    struct manual_sample s;
+    struct manual_sample s = {0};
+    const char *why = "sample unavailable";
+    int event_rc = 0;
     bool saw_manual = started && *started;
     while (nav_clock() < deadline) {
         if (!manual_alive_check() || !manual_read_sample(&s))
@@ -215,42 +227,55 @@ static int manual_finish(bool *started) {
                 break;
         } else
             quiet = -1;
-        if (nav_clock() - begun >= 0.6)
+        if (nav_clock() - begun >= 0.6) {
+            why = "app direction timer did not stop";
             goto unconfirmed;
+        }
         manual_wait();
     }
+    why = "app direction timer active at deadline";
     if (s.timer || nav_clock() >= deadline)
         goto unconfirmed;
     if (s.state != 7) {
-        if ((s.state == 0 || s.state == 26) && s.neutral && s.empty && s.app_state == 2 &&
+        if (manual_idle_mode(s.state) && s.neutral && s.empty && manual_standby(s.app_state) &&
             !s.app_error)
             return transport ? 1 : 0;
+        why = "navigation left manual mode but is not idle/standby";
         goto unconfirmed;
     }
-    if (!s.active || !s.empty)
+    why = "manual mode without active joystick or with queued events";
+    if ((!s.active && !manual_fw->release_inactive) || !s.empty)
         goto unconfirmed;
-    if (manual_event(true, deadline))
+    why = "release event not published";
+    if ((event_rc = manual_event(true, deadline)))
         goto unconfirmed;
+    why = "release not observed";
     for (;;) {
         if (nav_clock() >= deadline || !manual_alive_check() || !manual_read_sample(&s))
             goto unconfirmed;
         manual_note_entry(&s, started);
         if (s.app_state == 21)
             saw_manual = true;
-        if (s.timer || s.state != 7)
+        if (s.timer || s.state != 7) {
+            why = "state changed while waiting for release";
             goto unconfirmed;
-        if (s.neutral && s.empty && s.last == 0xa1)
+        }
+        if (s.neutral && s.empty && s.last == manual_fw->release_key)
             break;
         manual_wait();
     }
-    if (manual_event(false, deadline))
+    why = "pause event not published";
+    if ((event_rc = manual_event(false, deadline)))
         goto unconfirmed;
+    why = "pause not observed";
     for (;;) {
         if (nav_clock() >= deadline || !manual_alive_check() || !manual_read_sample(&s))
             goto unconfirmed;
-        if (s.timer)
+        if (s.timer) {
+            why = "app direction timer restarted after pause";
             goto unconfirmed;
-        if (s.state == 26 && s.neutral && s.empty && s.app_state == 2 && !s.app_error &&
+        }
+        if (s.state == 26 && s.neutral && s.empty && manual_standby(s.app_state) && !s.app_error &&
             saw_manual) {
             fprintf(
                 stderr,
@@ -262,8 +287,11 @@ static int manual_finish(bool *started) {
     }
 unconfirmed:
     fprintf(stderr,
-            "Manual exit UNCONFIRMED after %.0f ms; inspect robot, no automatic retry or reboot\n",
-            (nav_clock() - begun) * 1000);
+            "Manual exit UNCONFIRMED after %.0f ms (%s, event=%d; profile=%s app_state=%u "
+            "app_error=%u nav_state=%u timer=%u active=%u last=0x%02x neutral=%d "
+            "queue_empty=%d); inspect robot, no automatic retry or reboot\n",
+            (nav_clock() - begun) * 1000, why, event_rc, manual_fw->app_profile, s.app_state,
+            s.app_error, s.state, s.timer, s.active, s.last, s.neutral, s.empty);
     return 8;
 }
 
@@ -633,8 +661,8 @@ static int manual_check(void) {
     if (!ready || !native)
         return 3;
     printf("Manual preflight passed: supported profile, fresh idle app, neutral wheels, timer off "
-           "and empty queue (app=%d nav=%d); state may change before drive\n",
-           manual_app, manual_nav);
+           "and empty queue (profile=%s app=%d nav=%d); state may change before drive\n",
+           manual_fw->app_profile, manual_app, manual_nav);
     return 0;
 }
 
