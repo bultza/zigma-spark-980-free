@@ -269,6 +269,32 @@ static void replace_value(cJSON *o, const char *key, cJSON *value) {
 }
 
 #include "zigma_core_observation.h"
+
+/* Publish our generation before potentially slow profile hashing/map reads.
+ * The previous publisher's status must not trigger repair of this new process.
+ * This is a one-shot startup heartbeat, not a bypass for stalled observations. */
+static bool publish_observer_status(const char *dir, cJSON *status, const char *state) {
+    replace_value(status, "observer_state", cJSON_CreateString(state));
+    replace_value(status, "observer_seen_at", cJSON_CreateNumber((double)time(NULL)));
+    replace_value(status, "observer_monotonic_ms", cJSON_CreateNumber((double)core_clock_ms()));
+    replace_value(status, "observer_pid", cJSON_CreateNumber(getpid()));
+    replace_value(status, "observer_start_ticks",
+                  cJSON_CreateNumber((double)zigma_start_ticks(getpid())));
+    return save(dir, "status.json", status);
+}
+
+static bool publish_observer_starting(const char *dir) {
+    cJSON *status = cJSON_CreateObject();
+    if (!status)
+        return false;
+    cJSON_AddStringToObject(status, "working_status", "unknown");
+    cJSON_AddStringToObject(status, "error", "unknown");
+    cJSON_AddStringToObject(status, "telemetry_source", "observer_initialization");
+    cJSON_AddNumberToObject(status, "observed_at", 0);
+    bool ok = publish_observer_status(dir, status, "initializing");
+    cJSON_Delete(status);
+    return ok;
+}
 #include "zigma_navigation_profile.h"
 #include "zigma_issue15_spatial.h"
 #include "zigma_issue15_progress.h"
@@ -1123,6 +1149,10 @@ int main(int argc, char **argv) {
     umask(077);
     signal(SIGTERM, stop);
     signal(SIGINT, stop);
+    if (!publish_observer_starting(argv[1])) {
+        perror("initial status write");
+        return 1;
+    }
     cJSON *previous = published_map(argv[1]);
     if (previous) {
         remember_published_map(previous);
@@ -1229,12 +1259,7 @@ int main(int argc, char **argv) {
                 replace_value(status, "navigation_pose", cJSON_Duplicate(pose, 1));
         }
         cJSON_DeleteItemFromObjectCaseSensitive(active_map, "native_pose_reports");
-        cJSON_AddNumberToObject(status, "observer_seen_at", time(NULL));
-        replace_value(status, "observer_monotonic_ms", cJSON_CreateNumber((double)core_clock_ms()));
-        replace_value(status, "observer_pid", cJSON_CreateNumber(getpid()));
-        replace_value(status, "observer_start_ticks",
-                      cJSON_CreateNumber((double)zigma_start_ticks(getpid())));
-        if (!save(argv[1], "status.json", status)) {
+        if (!publish_observer_status(argv[1], status, "observing")) {
             cJSON_Delete(core);
             cJSON_Delete(status);
             perror("status write");

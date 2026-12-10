@@ -264,3 +264,11 @@ test-map-delete-dispatch:
 	mkdir -p build/tests
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) tests/test_map_delete_dispatch.c $(CJSON) -lm -o build/tests/test-map-delete-dispatch
 	build/tests/test-map-delete-dispatch
+
+# Startup identity must precede slow hashing/map reads, without relaxing health expiry.
+.PHONY: test-observer-startup
+test-observer-startup:
+	mkdir -p build/tests
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) src/zigma_observe.c $(CJSON) $(CRYPTO) -lm -o build/tests/observer-fixed-host
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) src/zigma_core.c src/zigma_local_ipc.c $(CJSON) $(CRYPTO) -lm -o build/tests/core-host
+	python3 tests/test_observer_startup.py
