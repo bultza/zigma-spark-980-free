@@ -443,7 +443,7 @@ class Robot:
         import paramiko
         robot = self
         started = time.monotonic()
-        trace(f'[SSH] Connecting root@{self.host}:22 with session key; negotiation/banner/auth timeouts=12/8/8s; transport diagnostics: {self.directory / "ssh-transport.log"}.')
+        trace(f'[SSH] Connecting root@{self.host}:22 with session key; negotiation/banner/auth timeouts=40/30/8s; transport diagnostics: {self.directory / "ssh-transport.log"}.')
         class Pin(paramiko.MissingHostKeyPolicy):
             def missing_host_key(self, client, hostname, key):
                 if robot.host_key is not None and robot.host_key != key:
@@ -454,11 +454,17 @@ class Robot:
             client.set_log_channel(self.ssh_logger().name)
             client.set_missing_host_key_policy(Pin())
             client.connect(self.host, username='root', pkey=self.key, allow_agent=False,
-                           look_for_keys=False, timeout=12, banner_timeout=8, auth_timeout=8)
+                           look_for_keys=False, timeout=40, banner_timeout=30, auth_timeout=8)
             # Save only after authentication with this session's fresh private key.
             known = paramiko.HostKeys()
             known.add(self.host, self.host_key.get_name(), self.host_key)
             known.save(str(self.directory/'known_hosts'))
+            # Preserve a resumable SSH session even if the completion probe fails.
+            # Upgrade sessions may use an external key; their caller saves that path.
+            connection = self.directory/'connection.txt'
+            if not connection.exists() and (self.directory/'zigma_key').is_file():
+                connection.write_text('SSH: root@' + self.host + '\nPrivate key: ' +
+                                      str(self.directory/'zigma_key') + '\n', encoding='utf-8')
             trace(f'[SSH] Public-key authentication succeeded; known_hosts saved. Executing: {command}; timeout={timeout}s.')
             stdin, stdout, stderr = client.exec_command(command, timeout=timeout)
             if script is not None:

@@ -67,7 +67,7 @@ def connect(robot):
         raise ValueError('SSH host key must be pinned before backup')
     keys.add(robot.host, robot.host_key.get_name(), robot.host_key)
     client.connect(robot.host, username='root', pkey=robot.key, allow_agent=False,
-                   look_for_keys=False, timeout=8, banner_timeout=8, auth_timeout=8)
+                   look_for_keys=False, timeout=40, banner_timeout=30, auth_timeout=8)
     return client
 
 

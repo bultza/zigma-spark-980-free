@@ -2,7 +2,7 @@
 
 In August 2026, Zigma Spark-980 owners around the world reported losing Wi-Fi connectivity. During the investigation, we captured a command delivered through the cloud service that disables the Wi-Fi on the robot (an auto destruct command!). A similar loss of app control affected the Redmond RV-R670S in October, when we found expired TLS certificates on the service's HTTPS endpoints. To regain control of our robots, we investigated the firmware and found a way to get shell access. [Skip to how we got access](hack/HISTORY.md) if you’re here for the hack.
 
-If you just want to install it on your Zigma (or a supported Redmond, Puron, RoboJet, ABIR or OKAMI model), go directly to the [Installation Manual](installer/README.md).
+If you just want to install it on your Zigma (or a supported Redmond, Puron, RoboJet, ABIR/iHub or OKAMI model), go directly to the [Installation Manual](installer/README.md).
 
 The Zigma Spark-980 is a robot vacuum cleaner that uses a LiDAR laser scanner to map your home and navigate as it cleans. It returns to its charging dock on its own and was originally controlled through a mobile app that relied on the manufacturer's cloud service.
 
@@ -26,7 +26,7 @@ SSH access and Zigma Free feature support depend on the exact firmware variant, 
 
 ### Partially compatible models
 - **RoboJet X-Style** - Support is implemented for the Issue 16 firmware, but active position/heading and saved-map restoration are still unavailable. Beta testers welcome; see the [variant dossier](robot-variants/robojet-x-style-issue16.md).
-- **ABIR X8** - I need beta testers so please try the installer and report with an issue! (See Issue 12)
+- **ABIR X8 / iHub X8** - The ABIR X8 is sold as **iHub X8 in Argentina**. The Issue 40 owner reports successful installation, cold boot, cleaning and docking; see the [Argentina variant dossier](robot-variants/abir-x8-issue40.md). The [Issue 12 variant](robot-variants/abir-x8-issue12.md) uses different firmware.
 
 ### Potentially compatible models
 - **Redmond RV-R670S** - I need beta testers so please try the installer and report with an issue!

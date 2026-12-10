@@ -45,6 +45,24 @@ class FirmwareChecks(unittest.TestCase):
         outcome = next(line for line in result.stdout.splitlines() if line.startswith('RESULT:'))
         return outcome, result.stdout + result.stderr
 
+    def test_issue40_exact_profile(self):
+        base = 'direct-kernel16'
+        cp = next(p for p in CATALOG['variants'][base]['component_profiles']
+                  if p['name'] == 'abir-x8-argentina-puron-kernel16')
+        for requested in ('ssh', 'tools', 'full'):
+            result, output = self.run_checks(base, changed=cp['files'], requested=requested)
+            self.assertEqual(result, 'RESULT:' + requested + ':0:/usr/bin:/usr/lib:/lib')
+            self.assertIn('Firmware recognized: ' + cp['name'], output)
+        for path in cp['files']:
+            for value in (None, 'a'*64):
+                changed = dict(cp['files']); changed[path] = value
+                with self.subTest(path=path, value=value):
+                    self.assertTrue(self.run_checks(base, changed=changed)[0].startswith('RESULT:ssh:1:'))
+        # The Puron pair with the old vendor client is not this exact profile.
+        changed = dict(cp['files'])
+        changed['/root/yg/ygclient'] = CATALOG['variants'][base]['files']['/root/yg/ygclient']
+        self.assertTrue(self.run_checks(base, changed=changed)[0].startswith('RESULT:ssh:1:'))
+
     def test_issue20_full_and_strict_components(self):
         # Hash differences reported in diagnostic-20261201-204110-144463.json.
         observed = {

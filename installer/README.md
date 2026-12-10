@@ -234,3 +234,13 @@ basic-control policy with legacy spatial restrictions. Successful control execut
 map editing and physical operation remain unverified. Native binaries and calibration
 are preserved. See [the support notes](../robot-variants/robojet-x-style-issue16.md)
 for the read-only saved-map decoder and native map-reference validation.
+
+### Slow SSH greeting without Internet (Issue 40)
+
+The installer allows 30 seconds for the SSH banner in setup, NOR backup and
+upgrade connections. Unreachable DNS servers can delay the vendor Dropbear
+banner; the Issue 40 owner measured about 20 seconds. Authentication and host-key
+checks remain required. After the first authenticated setup connection, the
+wizard saves the host key and SSH connection details before checking installation
+completion, so a failed completion probe leaves a resumable session. Downloading
+`install.sh` alone does not establish SSH identity or installation success.

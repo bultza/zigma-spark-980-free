@@ -293,7 +293,7 @@ def upgrade(session=None):
         with paramiko.SSHClient() as client:
             client.set_missing_host_key_policy(Confirm())
             client.connect(host, username='root', pkey=key, look_for_keys=False,
-                           allow_agent=False, timeout=8, auth_timeout=8, banner_timeout=8)
+                           allow_agent=False, timeout=40, auth_timeout=8, banner_timeout=30)
     else:
         robot.host_key = pin
     robot.command('test -f '+BASE+'/release.json && test -f '+BASE+'/local-mode.lock && '

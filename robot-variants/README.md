@@ -19,6 +19,7 @@ One technical dossier per received firmware case, with the same numbered structu
 | [okami-u100-plus/issue-09](okami-u100-plus-issue09.md) | overlay / #23 | robojet | `okami-u100-plus-issue09-kernel23` |
 | [okami-u100-plus/issue-15](okami-u100-plus-issue15.md) | direct / #11 | issue15 | `okami-u100-plus-issue15-kernel11` |
 | [robojet-x-style/issue-16](robojet-x-style-issue16.md) | overlay / #23 | xstyle | `robojet-x-style-issue16-kernel23` |
+| [abir-x8 / iHub X8 Argentina / issue-40](abir-x8-issue40.md) | direct / #16 | puron | `abir-x8-argentina-puron-kernel16` |
 | [abir-x8/issue-12](abir-x8-issue12.md) | direct / #20 | robojet | `abir-x8-issue12-kernel20` |
 | [zigma-spark-980/fw-4.5.56](zigma-spark-980-fw-4.5.56.md) | overlay / #34 | russian | `spark980-fw4556-overlay20` |
 | [zigma-spark-980/issue-34 — firmware 4.5.58](zigma-spark-980-issue34.md) | overlay / #33 | russian | `spark980-fw4558-issue34-overlay20` |
