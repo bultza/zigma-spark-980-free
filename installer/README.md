@@ -14,6 +14,12 @@ installation, commands, telemetry and map integration; see [current scope and li
 - Connect your computer to your home Wi-Fi before starting the wizard. We are going to emulate the Android app's pairing process, so the wizard needs your computer's IP address on that network before we start. The robot will join your Wi-Fi and download the installation files from your computer. Read [Wi-Fi networks during installation](#wi-fi-networks-during-installation) to see when to switch networks, and if your home has separate 2.4 GHz and 5 GHz networks or more than one router.
 - The wizard needs internet access on its first run to install Python dependencies. The robot does not need internet access to install Zigma Free. If your router lets you block internet access for the robot while keeping it reachable on your home network, you can do that before installation to avoid contact with the old cloud. The wizard redirects known vendor hostnames in the robot’s `/etc/hosts`. On a robot without SSH, this happens after its first connection to your home Wi-Fi. Direct IP connections are still possible.
 
+## Optional external registration
+
+For a new installation, the wizard asks **Use the external registration server? [y/N]**, default **No**. If an earlier attempt failed before SSH, check whether SSH already works before starting again; then you can try Yes. This experimental option sends registration to bultza.com, whose fixed response may replace vendor cloud credentials. It does not guarantee script download or SSH success. The service does not store registration requests or usage statistics. The SSH script remains on your PC. The wizard checks service availability before pairing and never retries pairing automatically.
+
+See [External registration server](https://github.com/bultza/zigma-spark-980-free/blob/main/installer-external-server/README.md) for deployment, response behavior. The service must be deployed before selecting Yes; the normal No path does not contact it.
+
 ## Wi-Fi networks during installation
 
 Usually only two networks take part in the installation:

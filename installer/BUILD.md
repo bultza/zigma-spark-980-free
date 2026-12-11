@@ -425,3 +425,7 @@ starting ygclient. No vendor file replacement is needed for recognition.
 Regression tests cover SSH/Tools/Full acceptance, each missing or changed
 component, a mismatched native pair, and unchanged existing profile decisions.
 Installation, cold boot and operation on the owner's hardware remain unverified.
+
+### Optional external registration
+
+`wizard.choose_registration()` asks once for each new installation (default No), before the AP visit. Yes verifies the HTTPS `health.php` endpoint and stores the selected registration URL in `external-registration.json`, then changes only `Register_Url`. Saved-session recovery and upgrades do not ask or register again. `installer-external-server/installer.php` serves the configured fixed registration response without storing requests or statistics. See its README for credential deployment and limits; tests use synthetic credentials only.

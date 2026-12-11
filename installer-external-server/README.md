@@ -1,69 +1,48 @@
-# Optional external registration (experimental)
+# External registration: simple FTP hosting
 
-The installation wizard asks **Use the external registration server? [y/N]**, default **No**, before pairing. Try Yes on a new attempt if the initial phase failed, after checking whether SSH already works. The normal choice retains the loopback Register_Url. Yes uses:
+This experimental responder needs only **two prepared PHP files** uploaded to the website. No database, environment variables, SSH, cron, writable storage, `.htaccess` or URL rewriting is required. Requests are not recorded by this code; ordinary hosting access logs may still exist.
 
-`https://www.bultza.com/free-sigma/installer.php/register/<random-installation-id>`
+## Upload to HostPapa
 
-The wizard checks `/health` over verified HTTPS before switching Wi-Fi or sending pairing. This confirms PC connectivity, not acceptance by the robot's CA store. No automatic pairing retry occurs. The script and bundle remain on the PC; SSH keys stay local. The existing SSH-first, backup, full-install and activation flow remains in place. The former external script-upload/session tool is replaced by this registration-only service.
+1. Use the prepared `installer.php` and `health.php` files supplied separately. The repository's `installer.php` is an unconfigured template and returns 503 until prepared.
+2. In FTP, open the document root serving **www.bultza.com** (commonly `public_html`; your FTP account may already start there). Create `free-sigma`.
+3. Upload both files into it. They must be alongside each other. Do not upload the JSON credential source, Python scripts, tests or backup copies.
+4. Open **https://www.bultza.com/free-sigma/health.php**. Expected:
 
-## Response and limits
+   ```json
+   {"service":"zigma-external-register","protocol":1,"experimental":true}
+   ```
 
-Every request reaching `/register` or `/register/<32-lowercase-hex-id>` gets HTTP 200 with the same configured response, regardless of method, query parameters, body or JSON validity:
+5. The wizard can then use **https://www.bultza.com/free-sigma/installer.php** as Register_Url. This plain filename does not require PATH_INFO support. The local script download is unchanged.
 
-```json
-{
-  "Request_Result": "success",
-  "Cert_Changed": "true",
-  "Certificate_Pem": "<configured cloud client certificate PEM>",
-  "Private_Key": "<matching cloud client private key PEM>",
-  "End_Point": "<configured cloud endpoint>",
-  "Region_Info": "<configured region>"
-}
-```
+PHP 8.x is sufficient (no optional extension required). Normal hosting permissions are directory 755 and PHP files 644; leave working FTP defaults in place and never use 777. The PHP worker only needs to read the files. HTTPS must cover www.bultza.com. The previous direct checks already succeeded with TLS 1.2/1.3 and a valid certificate; that does not prove robot trust-store compatibility.
 
-This intentionally exposes the configured cloud credentials to callers and can overwrite the robot's vendor cloud credentials/configuration. Use only a credential set its owner has explicitly authorized for this purpose. These are not SSH or HTTPS server keys. Do not mix a key and a certificate from different devices.
+If PHP needs changing, HostPapa documents **Dashboard → cPanel → Software → Select PHP Version**: https://www.hostpapa.com/knowledgebase/how-to-change-php-version-cpanel/. With FTP-only access, ask the account administrator/support if PHP is not enabled. No PHP change is necessary if health.php returns the expected JSON.
 
-Known clients treat registration separately from script download. A success response **does not establish that SSH installation will follow**, and old/revoked cloud credentials may fail subsequent cloud authentication. This is an opt-in diagnostic experiment for unknown clients, not a confirmed issue #43 fix. Public traffic can also fabricate these requests; statistics are not proof of users or installations.
+404: check the document root and filenames. 503 with “Upload the prepared…”: upload the configured copy, not the repository template. 500: consult the hosting error log/support. If PHP source is displayed/downloaded, remove these files and ask hosting support to enable PHP before uploading credentials again. Browser challenges/password protection on this folder prevent the robot from accessing it.
 
-## Deploy
+## Behavior and limits
 
-Requires PHP 8.1+, the **SQLite3 extension**, TLS 1.2 support and `PATH_INFO` routing. Deploy only `installer.php` at the URL above. Configure:
+Every call to installer.php receives a fixed JSON response with Request_Result="success", Cert_Changed="true", Certificate_Pem, Private_Key, End_Point and Region_Info. Empty, malformed and unexpected bodies are ignored. health.php returns only service status. The previous /health route is retained for compatibility if the host supports PATH_INFO, but new installers do not depend on it.
 
-```text
-ZIGMA_REGISTER_DIR=/absolute/private/path/zigma-register
-```
+The configured credentials are intentionally exposed to registration callers, with the owner's explicit authorization. They are cloud client credentials, not SSH or HTTPS server keys. Robots may overwrite vendor cloud configuration with them. Known clients handle registration separately from script download: this remains an experiment, not a proven issue #43 fix or proof that SSH will start. No outbound cloud connection is made by PHP.
 
-Create this directory outside **all** web document roots, owned by PHP, mode 0700. Put `response.json` there, mode 0600, containing the four configured fields `Certificate_Pem`, `Private_Key`, `End_Point`, `Region_Info`. The authorized recovered credential file is prepared separately in the private project; no real keys are committed here. PHP creates `requests.sqlite` with restrictive permissions in the same directory. Back up these files separately from the public code.
+The wizard asks Yes/No, default No, and checks health.php before pairing when Yes is selected. There are no statistics or installation IDs in requests now. SSH keys and the SSH script remain on the PC.
 
-Apache needs `AcceptPathInfo On`. For nginx/PHP-FPM configure `fastcgi_split_path_info`, `PATH_INFO` and the real script filename. Do not redirect these endpoints or apply browser-only challenges/caching. Avoid recording request bodies, URL installation IDs or source addresses in hosting/access logs if retaining them is not intended. PHP itself does not store raw bodies or source IPs.
+## Prepare upload files locally
 
-`/health` returns the service name and protocol version, without credentials or statistics. Missing configuration/storage or SQLite support makes health fail. A configured registration response remains available if a database write fails; PHP emits a generic error log message, without request data. Unknown paths return 404. Hosting-layer failures or request-size limits can still prevent a response.
-
-## Statistics
-
-SQLite stores UTC time, random installation ID (if supplied), HTTP method, bounded body byte count, truncation flag, JSON-object validity and allowlisted firmware version / thing type (max 80 simple characters). No raw JSON, Wi-Fi credentials, account IDs, device identifiers or source IPs are stored. Bodies over 16 KiB are marked truncated and their fields are not parsed. The wizard discloses this collection before the opt-in.
-
-```sql
-SELECT COUNT(*) AS requests,
-       COUNT(DISTINCT session_id) AS installation_attempts
-FROM requests;
-
-SELECT firmware_version, thing_type, COUNT(*) AS requests
-FROM requests GROUP BY firmware_version, thing_type;
-```
-
-Repeated requests with the same installation ID count as one attempt. A restarted wizard creates a new ID; neither count measures unique people or successful installations. Calls without an ID count only as requests. No public statistics endpoint is exposed; query the database on the server. Retention is controlled by its operator, for example deleting rows older than 90 days:
-
-```sql
-DELETE FROM requests WHERE received_at < strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-90 days');
-```
-
-## Local verification
+The project already has a separately prepared copy with the authorized Ciccio credentials. To regenerate from an authorized JSON response:
 
 ```sh
-php -l installer-external-server/installer.php
-python3 installer-external-server/test_server.py --php /path/to/php
-python3 -m unittest discover -s installer/tests -p test_external_registration.py
+python3 installer-external-server/prepare_upload.py --response /private/response.json --output /private/new-upload-folder
 ```
 
-Tests use temporary synthetic credentials and localhost, without contacting robots, bultza.com or the vendor cloud. They verify fixed responses, malformed/large inputs, retries, concurrent requests, SQLite contents/privacy, configuration errors and the wizard's default/opt-in behavior.
+This produces installer.php with embedded configuration plus health.php. Base64 embedding is encoding, not secrecy. Keep generated copies outside the public repository. FTP upload is manual; the helper never contacts hosting or robots.
+
+## Local tests
+
+```sh
+python3 installer-external-server/test_server.py --php /path/to/php
+```
+
+Uses synthetic credentials, no environment configuration or SQLite, and verifies health, fixed responses, malformed inputs, methods and absence of generated storage.
