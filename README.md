@@ -111,7 +111,9 @@ The plan is to replace components in stages and test cleaning, mapping, docking,
 
 ## Extra Guides
 - [Hacking documentation](hack/README.md) provides a reading guide to the investigation, access tools and original boot capture.
+- [System architecture](docs/SYSTEM_ARCHITECTURE.md) explains how the web UI, Zigma Free programs, factory programs, LiDAR, maps and IR remote work together, with diagrams.
 - [Manual hack](hack/MANUAL-HACK.md) explains how to enable and verify SSH access on your own robot.
+- [Documentation index](docs/README.md) lists all technical documents: internals, hardware, design notes and release notes.
 
 ## License
 
