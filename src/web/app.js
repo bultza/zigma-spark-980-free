@@ -29,15 +29,15 @@ const app = { connected:false, page:'control', status:null, map:null, schedules:
   editingId:null, days:new Set([1,2,3,4,5]), busy:false, apiBusy:false, key:sessionStorage.getItem('zigma-key') || '',
   view:{zoom:1, panX:0, panY:0}, drag:null, lastEvents:0, activeArea:null, editingZone:null, zoneBase:null, pendingZones:null, areaQueue:[] };
 try {const saved=JSON.parse(sessionStorage.getItem('zigma-area'));if(saved&&saved.rect&&!saved.rects)saved.rects=[saved.rect];if(saved&&Array.isArray(saved.rects)&&saved.rects.length&&saved.context&&Number.isFinite(saved.at))app.activeArea=saved;}catch{}
-const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const dayFull = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const dayNames = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const dayFull = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 let robotTimezone='Europe/Madrid';
-let dateFormat = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-let timeFormat = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'});
-const states = {charging:['At the dock','Ready for the next clean'],PileCharging:['At the dock','Charging for the next clean'],
-  cleaning:['Cleaning','Cleaning in progress'],AutoClean:['Cleaning','Cleaning in progress'],PlanningRect:['Cleaning an area','Selected area cleaning in progress'],
-  paused:['Paused','Resume when you are ready'],Pause:['Paused','Resume when you are ready'],returning:['Returning to dock','Looking for the charging dock'],BackCharging:['Returning to dock','Looking for the charging dock'],
-  idle:['Ready','Ready to start'],Standby:['Standby','Waiting for a command'],unknown:['Unconfirmed state','Waiting for recent robot data']};
+let dateFormat = new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Madrid',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+let timeFormat = new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'});
+const states = {charging:['Auf der Station','Bereit für die nächste Reinigung'],PileCharging:['Auf der Station','Lädt für die nächste Reinigung'],
+  cleaning:['Reinigt','Reinigung läuft'],AutoClean:['Reinigt','Reinigung läuft'],PlanningRect:['Reinigt einen Bereich','Reinigung des ausgewählten Bereichs läuft'],
+  paused:['Pausiert','Fortsetzen, wenn bereit'],Pause:['Pausiert','Fortsetzen, wenn bereit'],returning:['Fährt zur Station','Sucht die Ladestation'],BackCharging:['Fährt zur Station','Sucht die Ladestation'],
+  idle:['Bereit','Bereit zum Start'],Standby:['Standby','Wartet auf einen Befehl'],unknown:['Unbestätigter Zustand','Wartet auf aktuelle Roboter-Daten']};
 function toast(message) { $('toast').textContent=message; $('toast').classList.remove('hidden'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>$('toast').classList.add('hidden'),4200); }
 const laserView={frame:null,received:0,error:'',timer:null,busy:false,generation:0,mode:'fixed',overlay:true,disconnected:false};
 function laserVisible(){return !manualHolding&&app.page==='control'&&app.mapView==='laser'&&!document.hidden&&Boolean(app.key);}
@@ -96,16 +96,16 @@ function drawLaser(ctx,bounds){
  const pose=frame?.navigation_pose,heading=pose?.heading;
  const fixed=laserView.mode==='fixed'&&Number.isFinite(heading);
  const overlay=laserView.overlay&&laserOverlayReady(app.map,pose,app.status);
- $('map-description').textContent=overlay?'Laser + simplified map · alignment preview':'Laser returns';$('position-legend').textContent='Robot · arrow points forward';
- $('map-source').textContent=state==='unavailable'?(frame?'OFFLINE':'NO DATA'):state==='changing'?'UPDATING':'RETAINED';
+ $('map-description').textContent=overlay?'Laser + vereinfachte Karte · Ausrichtungsvorschau':'Laser-Messwerte';$('position-legend').textContent='Roboter · Pfeil zeigt nach vorn';
+ $('map-source').textContent=state==='unavailable'?(frame?'OFFLINE':'KEINE DATEN'):state==='changing'?'AKTUALISIERT':'BEHALTEN';
  $('map-empty').classList.add('hidden');
- $('laser-rotate').textContent=laserView.mode==='fixed'?'Fixed frame':'Robot frame';
+ $('laser-rotate').textContent=laserView.mode==='fixed'?'Fester Rahmen':'Roboterrahmen';
  $('laser-rotate').setAttribute('aria-pressed',String(laserView.mode==='fixed'));
- $('laser-rotate').title='Switch between fixed map axes and robot facing up';
- $('laser-overlay').textContent=laserView.overlay?'Map overlay: on':'Map overlay: off';
+ $('laser-rotate').title='Zwischen festen Kartenachsen und Roboter-Ausrichtung wechseln';
+ $('laser-overlay').textContent=laserView.overlay?'Kartenüberlagerung: an':'Kartenüberlagerung: aus';
  $('laser-overlay').setAttribute('aria-pressed',String(laserView.overlay));
- $('map-freshness').textContent=(state==='unavailable'?(frame?'Offline · scan older than 3 s':'No scan received yet'):state==='changing'?'Readings changing':'Last scan · no recent changes')+(laserView.mode==='fixed'&&!fixed?' · heading unavailable: robot frame':fixed?' · fixed map axes':' · robot facing up')+(laserView.overlay&&!overlay?' · map overlay unavailable':'');
- $('map-instruction').textContent='Drag to explore · Scroll to zoom';
+ $('map-freshness').textContent=(state==='unavailable'?(frame?'Offline · Scan älter als 3 s':'Noch kein Scan empfangen'):state==='changing'?'Messwerte ändern sich':'Letzter Scan · keine aktuellen Änderungen')+(laserView.mode==='fixed'&&!fixed?' · Ausrichtung unbekannt: Roboterrahmen':fixed?' · feste Kartenachsen':' · Roboter nach oben ausgerichtet')+(laserView.overlay&&!overlay?' · Kartenüberlagerung nicht verfügbar':'');
+ $('map-instruction').textContent='Ziehen zum Erkunden · Scrollen zum Zoomen';
  const scale=Math.min(bounds.width,bounds.height)/10*app.view.zoom,cx=bounds.width/2+app.view.panX,cy=bounds.height/2+app.view.panY;
  if(overlay)drawLaserOverlay(ctx,app.map,pose,fixed?'fixed':'robot',cx,cy,scale);
  ctx.strokeStyle='#b8c3af66';ctx.lineWidth=1;ctx.font='11px sans-serif';ctx.fillStyle='#536351';
@@ -124,7 +124,7 @@ async function api(url, options={}) {
   if(response.status===304&&url==='/api/map'&&app.map)return app.map;
   const value=await response.json();
   if(response.ok&&url==='/api/map')app.mapTag=response.headers.get('ETag');
-  if(!response.ok) { if(response.status===401 && !$('access-dialog').open) $('access-dialog').showModal(); throw new Error(value.error || 'The request could not be completed'); }
+  if(!response.ok) { if(response.status===401 && !$('access-dialog').open) $('access-dialog').showModal(); throw new Error(value.error || 'Die Anfrage konnte nicht abgeschlossen werden'); }
   return value;
 }
 function changePage(page) {
@@ -139,7 +139,7 @@ function changePage(page) {
  if(page==='about') loadSoftware().catch(showError);
  window.scrollTo({top:0,behavior:'smooth'});
 }
-function showError(error) { toast(error.name==='AbortError'?'The connection is taking too long. No command was repeated.':error.message); }
+function showError(error) { toast(error.name==='AbortError'?'Die Verbindung dauert zu lange. Es wurde kein Befehl wiederholt.':error.message); }
 function appName(){return app.status?.firmware_brand==='puron'?'PURON-FREE':'Zigma Free';}
 function renderBrand(){
  const puron=app.status?.firmware_brand==='puron',name=appName();
@@ -152,52 +152,52 @@ function renderBrand(){
 function renderStatus() {
  manualPad.update();
  const s=app.status;if(!s)return;
- if(s.map_reset_pending){if(app.activeArea){app.activeArea=null;saveArea();}app.selection=null;app.areaQueue=[];app.pendingZones=null;app.mapTag=null;app.map={available:false,reset_pending:true,warning:s.map_restore?'Master restoration pending. Waiting for native confirmation and a new map.':'Clear request recorded. Waiting for a new robot map.'};if(app.tool!=='pan')setTool('pan');}
+ if(s.map_reset_pending){if(app.activeArea){app.activeArea=null;saveArea();}app.selection=null;app.areaQueue=[];app.pendingZones=null;app.mapTag=null;app.map={available:false,reset_pending:true,warning:s.map_restore?'Master-Wiederherstellung ausstehend. Warte auf native Bestätigung und eine neue Karte.':'Löschauftrag erfasst. Warte auf eine neue Roboter-Karte.'};if(app.tool!=='pan')setTool('pan');}
  const area=nextAreaState(app.activeArea,s);if(area!==app.activeArea){app.activeArea=area;saveArea();drawMap();}
- if(s.timezone&&s.timezone!==robotTimezone){robotTimezone=s.timezone;dateFormat=new Intl.DateTimeFormat('en-GB',{timeZone:robotTimezone,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});timeFormat=new Intl.DateTimeFormat('en-GB',{timeZone:robotTimezone,hour:'2-digit',minute:'2-digit'});}
+ if(s.timezone&&s.timezone!==robotTimezone){robotTimezone=s.timezone;dateFormat=new Intl.DateTimeFormat('de-DE',{timeZone:robotTimezone,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});timeFormat=new Intl.DateTimeFormat('de-DE',{timeZone:robotTimezone,hour:'2-digit',minute:'2-digit'});}
  if($('settings-current-time'))$('settings-current-time').textContent=`${dateFormat.format(new Date(s.server_time*1000))} · ${robotTimezone}`;
  const feedback=s.command_feedback;
- const outcomes={running_reported:'Area cleaning reported after dispatch.',completion_reported:'Robot reported cleaning completion after the area started.',ended_unconfirmed:'Area activity ended; completion was not confirmed.',arrival_observed:'Fresh position observed at the destination.',target_cache_observed:'Cached position is near the destination. Physical arrival is unconfirmed.',unconfirmed_timeout:'No confirming report. The command was not retried.',interrupted:'Robot restarted or timing changed. Completion is unconfirmed.',error_reported:'Robot reported an error after dispatch.'};
+ const outcomes={running_reported:'Bereichsreinigung nach dem Senden gemeldet.',completion_reported:'Roboter meldete Abschluss, nachdem die Bereichsreinigung begonnen hatte.',ended_unconfirmed:'Bereichsaktivität beendet; Abschluss nicht bestätigt.',arrival_observed:'Aktuelle Position am Ziel beobachtet.',target_cache_observed:'Zwischengespeicherte Position nahe dem Ziel. Physische Ankunft nicht bestätigt.',unconfirmed_timeout:'Keine bestätigende Meldung. Der Befehl wurde nicht wiederholt.',interrupted:'Roboter neu gestartet oder Zeitablauf geändert. Abschluss unbestätigt.',error_reported:'Roboter meldete nach dem Senden einen Fehler.'};
  if(feedback&&['goto','area_clean'].includes(feedback.action)&&outcomes[feedback.phase]&&(!app.pending||feedback.dispatched_at>=app.pending.at)){if(app.lastSpatialFeedback!==JSON.stringify(feedback)){app.lastSpatialFeedback=JSON.stringify(feedback);$('command-result').textContent=outcomes[feedback.phase];}if(feedback.phase!=='running_reported')app.pending=null;}
  const expected={area_clean:['PlanningRect'],clean:['AutoClean','PlanningRect','cleaning'],resume:['AutoClean','PlanningRect','cleaning'],pause:['Pause','paused','Standby','idle'],dock:['BackCharging','PileCharging','returning','charging']};
- if(app.pending&&s.command_feedback?.action===app.pending.action&&s.command_feedback?.dispatched_at>=app.pending.at&&s.command_feedback?.phase==='expected_state_reported'){$('command-result').textContent='Robot reported the requested state after dispatch.';app.pending=null;}
- if(app.pending&&s.command_feedback?.action===app.pending.action&&s.command_feedback?.dispatched_at>=app.pending.at&&s.command_feedback?.phase==='error_reported'){$('command-result').textContent='Robot reported an error after dispatch. Check its status.';app.pending=null;}
- if(app.pending&&s.server_time-app.pending.at>30&&!(s.command_feedback?.action===app.pending.action&&s.command_feedback?.phase==='running_reported')){$('command-result').textContent='No confirming report yet. The command was not retried.';app.pending=null;}
- if(app.pending&&s.command_feedback?.action!==app.pending.action&&s.fresh&&s.observed_at>=app.pending.at&&expected[app.pending.action]?.includes(s.working_status)){$('command-result').textContent=`New robot report: ${(states[s.working_status]||[s.working_status])[0]}`;app.pending=null;}
- const entry=states[s.working_status] || [s.working_status,'State reported by the robot'];
+ if(app.pending&&s.command_feedback?.action===app.pending.action&&s.command_feedback?.dispatched_at>=app.pending.at&&s.command_feedback?.phase==='expected_state_reported'){$('command-result').textContent='Roboter meldete nach dem Senden den gewünschten Zustand.';app.pending=null;}
+ if(app.pending&&s.command_feedback?.action===app.pending.action&&s.command_feedback?.dispatched_at>=app.pending.at&&s.command_feedback?.phase==='error_reported'){$('command-result').textContent='Roboter meldete nach dem Senden einen Fehler. Status prüfen.';app.pending=null;}
+ if(app.pending&&s.server_time-app.pending.at>30&&!(s.command_feedback?.action===app.pending.action&&s.command_feedback?.phase==='running_reported')){$('command-result').textContent='Noch keine bestätigende Meldung. Der Befehl wurde nicht wiederholt.';app.pending=null;}
+ if(app.pending&&s.command_feedback?.action!==app.pending.action&&s.fresh&&s.observed_at>=app.pending.at&&expected[app.pending.action]?.includes(s.working_status)){$('command-result').textContent=`Neue Roboter-Meldung: ${(states[s.working_status]||[s.working_status])[0]}`;app.pending=null;}
+ const entry=states[s.working_status] || [s.working_status,'Vom Roboter gemeldeter Zustand'];
  renderBrand();
  $('robot-name').textContent=s.robot;$('breadcrumb-name').textContent=s.robot;
- $('summary-state').textContent=s.fresh?entry[0]:'Stale data';$('robot-state-label').textContent=s.fresh?entry[0]:'';
- $('robot-state-detail').textContent=s.fresh?entry[1]:'State is old. Manual commands remain available while connected.';
- if(Number.isInteger(s.vendor_state_code)) $('robot-state-detail').textContent=s.fresh?entry[1]:s.observed_at>0?`Last report: ${entry[0]} · ${dateFormat.format(new Date(s.observed_at*1000))}`:'No timestamped robot report available';
- if(s.telemetry_state==='cached'){ $('robot-state-label').textContent=`${entry[0]} · cached`; $('summary-state').textContent='Cached robot state'; $('robot-state-detail').textContent=s.local_link_active?'Robot cache read successfully · local link active':'Robot cache read successfully · local link activity unconfirmed'; }
- if(s.telemetry_state==='missing')$('robot-state-detail').textContent='No timestamped robot report available';
- if(s.status_report_recent)$('robot-state-detail').textContent=`Local status report received ${s.status_report_age_s}s ago · sensor measurement time unknown`;
- if(s.telemetry_state==='clock_mismatch')$('robot-state-detail').textContent='Robot report time is in the future; state unconfirmed';
+ $('summary-state').textContent=s.fresh?entry[0]:'Veraltete Daten';$('robot-state-label').textContent=s.fresh?entry[0]:'';
+ $('robot-state-detail').textContent=s.fresh?entry[1]:'Zustand ist veraltet. Manuelle Befehle bleiben bei bestehender Verbindung verfügbar.';
+ if(Number.isInteger(s.vendor_state_code)) $('robot-state-detail').textContent=s.fresh?entry[1]:s.observed_at>0?`Letzte Meldung: ${entry[0]} · ${dateFormat.format(new Date(s.observed_at*1000))}`:'Keine zeitgestempelte Roboter-Meldung verfügbar';
+ if(s.telemetry_state==='cached'){ $('robot-state-label').textContent=`${entry[0]} · zwischengespeichert`; $('summary-state').textContent='Zwischengespeicherter Roboterzustand'; $('robot-state-detail').textContent=s.local_link_active?'Roboter-Cache erfolgreich gelesen · lokale Verbindung aktiv':'Roboter-Cache erfolgreich gelesen · lokale Verbindungsaktivität unbestätigt'; }
+ if(s.telemetry_state==='missing')$('robot-state-detail').textContent='Keine zeitgestempelte Roboter-Meldung verfügbar';
+ if(s.status_report_recent)$('robot-state-detail').textContent=`Lokale Statusmeldung vor ${s.status_report_age_s}s empfangen · Messzeitpunkt unbekannt`;
+ if(s.telemetry_state==='clock_mismatch')$('robot-state-detail').textContent='Zeitstempel der Roboter-Meldung liegt in der Zukunft; Zustand unbestätigt';
  $('battery').replaceChildren(document.createTextNode(Number.isFinite(s.battery_level)?String(s.battery_level):'—'),unit('%'));
  const wifi=s.wifi;const wifiAvailable=wifi?.available&&Number.isFinite(wifi.signal_dbm);
  $('wifi-signal').replaceChildren(document.createTextNode(wifiAvailable?String(wifi.signal_dbm):'—'),unit('dBm'));
- $('wifi-signal').title=wifiAvailable?'Current Wi-Fi signal · closer to 0 is stronger':'Wi-Fi signal unavailable';
- $('battery').title=s.fresh?'Recent robot report':'Last reported battery; current value unconfirmed';
- $('clean-area').title=$('clean-time').title=s.statistics_available===false?`Statistics units unverified · raw area: ${s.vendor_clean_area_raw??'—'} · raw time: ${s.vendor_clean_time_raw??'—'}`:s.fresh?'Recent robot report':'Last reported statistics';
+ $('wifi-signal').title=wifiAvailable?'Aktuelles WLAN-Signal · näher an 0 ist stärker':'WLAN-Signal nicht verfügbar';
+ $('battery').title=s.fresh?'Aktuelle Roboter-Meldung':'Zuletzt gemeldeter Akkustand; aktueller Wert unbestätigt';
+ $('clean-area').title=$('clean-time').title=s.statistics_available===false?`Statistik-Einheiten ungeprüft · Rohfläche: ${s.vendor_clean_area_raw??'—'} · Rohzeit: ${s.vendor_clean_time_raw??'—'}`:s.fresh?'Aktuelle Roboter-Meldung':'Zuletzt gemeldete Statistik';
  $('battery-fill').style.height=`${Math.max(0,Math.min(100,s.battery_level || 0))}%`;
- $('clean-area').replaceChildren(document.createTextNode(Number.isFinite(s.clean_area_m2)?(s.clean_area_m2*(s.area_unit==='ft2'?10.7639104167:1)).toLocaleString('en-GB',{maximumFractionDigits:1}):'—'),unit(s.area_unit==='ft2'?'ft²':'m²'));
+ $('clean-area').replaceChildren(document.createTextNode(Number.isFinite(s.clean_area_m2)?(s.clean_area_m2*(s.area_unit==='ft2'?10.7639104167:1)).toLocaleString('de-DE',{maximumFractionDigits:1}):'—'),unit(s.area_unit==='ft2'?'ft²':'m²'));
  $('clean-time').replaceChildren(document.createTextNode(Number.isFinite(s.clean_time_s)?String(Math.floor(s.clean_time_s/60)):'—'),unit('min'));
- const demo=s.mode==='demo';$('mode-badge').textContent=demo?'LOCAL SIMULATION':'LOCAL AGENT';
- $('footer-note').textContent=demo?'Prototype · simulated controls and data':'Local control · check the state after sending a command';
- $('local-note-text').textContent=demo?'Demo with simulated data. No robot is connected.':s.fresh?'Local control.':'Last reported state.';
- $('connection-label').textContent=demo?'Prototype connected':'Agent connected';
+ const demo=s.mode==='demo';$('mode-badge').textContent=demo?'LOKALE SIMULATION':'LOKALER AGENT';
+ $('footer-note').textContent=demo?'Prototyp · simulierte Steuerung und Daten':'Lokale Steuerung · Zustand nach dem Senden prüfen';
+ $('local-note-text').textContent=demo?'Demo mit simulierten Daten. Kein Roboter verbunden.':s.fresh?'Lokale Steuerung.':'Zuletzt gemeldeter Zustand.';
+ $('connection-label').textContent=demo?'Prototyp verbunden':'Agent verbunden';
  $('clock').textContent=timeFormat.format(new Date(s.server_time*1000));
- document.querySelector('.schedule-banner strong').textContent=`Robot local time · ${robotTimezone}`;document.querySelector('.schedule-time-row strong').textContent=robotTimezone;
+ document.querySelector('.schedule-banner strong').textContent=`Roboter-Ortszeit · ${robotTimezone}`;document.querySelector('.schedule-time-row strong').textContent=robotTimezone;
  const paused=['paused','Pause'].includes(s.working_status),cleaning=['cleaning','AutoClean','PlanningRect'].includes(s.working_status),docked=['charging','PileCharging'].includes(s.working_status);
  const mopping=s.accessory==='water_tank';
  renderMoppingOptions(s);
  $('accessory-badge').dataset.accessory=s.accessory||'unknown';
- $('accessory-badge').textContent=mopping?'Water tank · mopping':s.accessory==='dustbin'?'Dustbin · vacuuming':'Accessory unknown';
- $('accessory-badge').title=mopping?`Water tank detected${s.water?.name&&s.water.name!=='unknown'?` · water flow ${s.water.name}`:''}`:s.accessory==='dustbin'?'Dustbin detected':'The robot has not reported which accessory is fitted';
+ $('accessory-badge').textContent=mopping?'Wassertank · Wischen':s.accessory==='dustbin'?'Staubbehälter · Saugen':'Zubehör unbekannt';
+ $('accessory-badge').title=mopping?`Wassertank erkannt${s.water?.name&&s.water.name!=='unknown'?` · Wasserfluss ${s.water.name}`:''}`:s.accessory==='dustbin'?'Staubbehälter erkannt':'Der Roboter hat noch kein Zubehör gemeldet';
  $('clean-fan-field').classList.toggle('hidden',mopping);$('clean-water-field').classList.toggle('hidden',!mopping);
  if(mopping&&[1,2,3].includes(s.water?.level)&&s.water.level!==app.reportedWater){app.reportedWater=s.water.level;$('clean-water-level').value=String(s.water.level);}
- $('primary-command-label').textContent=paused?(mopping?'Resume mopping':'Resume cleaning'):mopping?'Start mopping':s.accessory==='dustbin'?'Start vacuuming':'Start cleaning';
+ $('primary-command-label').textContent=paused?(mopping?'Wischen fortsetzen':'Reinigung fortsetzen'):mopping?'Wischen starten':s.accessory==='dustbin'?'Saugen starten':'Reinigung starten';
  $('clean-fan-power').disabled=app.busy||!app.connected||!s.capabilities.basic_control;
  $('clean-water-level').disabled=$('accessory-recheck').disabled=app.busy||!app.connected||!s.capabilities.basic_control;
  $('primary-command').disabled=app.busy || !app.connected || !s.capabilities.basic_control;
@@ -205,7 +205,7 @@ function renderStatus() {
  $('dock-command').disabled=app.busy || !app.connected || !s.capabilities.basic_control;
  document.querySelector('[data-tool="goto"]').disabled=!gotoReady();
  document.querySelector('[data-tool="area"]').disabled=!editableMapFrame()||!app.map?.available||app.busy||Boolean(app.activeArea?.locked)||!app.connected||!s.capabilities.area_clean||!geometryIdle(s,true);
- const zoneButton=document.querySelector('[data-tool="zone"]');zoneButton.disabled=!zoneEditingReady();zoneButton.title=zoneEditingReady()?'Create a no-go zone':!app.connected?'Connect to the robot first':!s.capabilities.map_edit?'Reload the page to load the zone editor':!(s.fresh||(s.cache_available&&s.local_link_active))?'Waiting for recent robot status and local communication':app.activeArea?.locked?'Waiting for area cleaning to finish':app.pendingZones?'Waiting for the robot to confirm the previous zone update':'Zone editing requires an idle robot with no error';
+ const zoneButton=document.querySelector('[data-tool="zone"]');zoneButton.disabled=!zoneEditingReady();zoneButton.title=zoneEditingReady()?'Sperrzone erstellen':!app.connected?'Zuerst mit dem Roboter verbinden':!s.capabilities.map_edit?'Seite neu laden, um den Zonen-Editor zu laden':!(s.fresh||(s.cache_available&&s.local_link_active))?'Warte auf aktuellen Roboterstatus und lokale Kommunikation':app.activeArea?.locked?'Warte auf das Ende der Bereichsreinigung':app.pendingZones?'Warte auf Bestätigung der vorherigen Zonen-Änderung':'Zonenbearbeitung erfordert einen freien Roboter ohne Fehler';
 }
 // Only reported water-tank detection exposes these controls. Hiding them does
 // not change the robot's stored options, including DND outside a mopping run.
@@ -216,24 +216,24 @@ function renderMoppingOptions(s){
   const input=$(id),known=typeof s[key]==='boolean';
   input.checked=s[key]===true;input.indeterminate=!known;
   input.disabled=!mopping||app.busy||!app.connected||!s.options_editable;
-  $(label).textContent=known?`Last reported: ${s[key]?'on':'off'}`:'State unavailable';
+  $(label).textContent=known?`Zuletzt gemeldet: ${s[key]?'an':'aus'}`:'Status nicht verfügbar';
  }
 }
 async function sendMoppingOption(key,value){
  if(app.busy||!app.connected||app.status?.accessory!=='water_tank'||!['y_mop','dnd'].includes(key))return;
  app.busy=true;renderStatus();
- const result=$('mopping-options-result');result.textContent='Sending…';
+ const result=$('mopping-options-result');result.textContent='Sende…';
  try{
   const reply=await api('/api/commands',{method:'POST',body:JSON.stringify({action:'setoption',[key]:value})});
-  result.textContent='Sent. Waiting for robot feedback.';
+  result.textContent='Gesendet. Warte auf Roboter-Rückmeldung.';
   let confirmed=false;
   for(let i=0;i<5;i++){
    if(i)await new Promise(resolve=>setTimeout(resolve,1300));
    const actual=await api('/api/status');app.status=actual;renderStatus();
    if(actual[key]===value&&(reply.result==='simulated'||actual.options_read_at>=reply.dispatched_at)){confirmed=true;break;}
   }
-  result.textContent=confirmed?(reply.result==='simulated'?'Updated in demo.':'Robot reports the requested setting.'):'Sent, but not confirmed. Check the robot before retrying.';
- }catch(error){result.textContent=error.message+' Check the reported state before retrying.';}
+  result.textContent=confirmed?(reply.result==='simulated'?'In der Demo aktualisiert.':'Roboter meldet die gewünschte Einstellung.'):'Gesendet, aber nicht bestätigt. Roboter vor erneutem Versuch prüfen.';
+ }catch(error){result.textContent=error.message+' Gemeldeten Zustand vor erneutem Versuch prüfen.';}
  finally{app.busy=false;renderStatus();}
 }
 function sTime(){return app.status?.server_time || Math.floor(Date.now()/1000);}
@@ -245,7 +245,7 @@ async function sendCommand(action,extra={}) {
   dispatched=true;
   if(!['setfan','setwater'].includes(action))app.pending=result.result==='simulated'||['set_forbidden'].includes(action)?null:{action,at:result.dispatched_at || sTime()};
   if(action==='area_clean'){app.areaQueue=[];app.activeArea={rects:extra.rects.map(r=>({...r})),context:extra.map_context,at:result.dispatched_at||sTime(),started:result.result==='simulated',locked:true};saveArea();setTool('pan');}
-  const message=result.result==='simulated'?'Done · simulated action':action==='setfan'?'Fan power sent. Cleaning mode unchanged.':action==='setwater'?(extra.recheck?'Water flow sent. The robot will report the fitted accessory shortly.':'Water flow sent. Cleaning mode unchanged.'):action==='goto'?'Destination dispatched. Arrival has not been confirmed.':'Command dispatched. Waiting for robot feedback.';
+  const message=result.result==='simulated'?'Erledigt · simulierte Aktion':action==='setfan'?'Saugleistung gesendet. Reinigungsmodus unverändert.':action==='setwater'?(extra.recheck?'Wasserfluss gesendet. Der Roboter meldet das montierte Zubehör in Kürze.':'Wasserfluss gesendet. Reinigungsmodus unverändert.'):action==='goto'?'Ziel gesendet. Ankunft nicht bestätigt.':'Befehl gesendet. Warte auf Roboter-Rückmeldung.';
   $('command-result').textContent=message;$('command-result').classList.remove('hidden');toast(message);
   await refresh();await loadEvents();return true;
  } catch(error) {
@@ -258,12 +258,12 @@ async function sendCommand(action,extra={}) {
 async function refresh() {
  if(manualHolding||app.apiBusy)return;app.apiBusy=true;
  try { const previousDisplay=displayedMap();const previous=app.map;const previousPose=app.status?.navigation_pose;const status=await api('/api/status');if(manualHolding)return;const map=app.page==='control'&&(app.mapView!=='laser'||laserView.overlay)?await api('/api/map'):app.map;if(manualHolding)return;app.status=status;app.map=map;app.connected=true;if(app.mapView==='detailed')await loadDetailedMap();const nextDisplay=displayedMap();if(previousDisplay.geometry!==nextDisplay.geometry||JSON.stringify(mapContext(previousDisplay.map))!==JSON.stringify(mapContext(nextDisplay.map)))app.view={zoom:1,panX:0,panY:0};if(displayedMap().geometry&&app.tool!=='pan')setTool('pan');
-  if((app.selection||app.areaQueue.length)&&JSON.stringify(app.selectionContext)!==JSON.stringify(mapContext(map))){app.selection=null;app.areaQueue=[];app.drag=null;app.selectionContext=null;renderSelection();toast('The map changed. Draw the area again.');}
+  if((app.selection||app.areaQueue.length)&&JSON.stringify(app.selectionContext)!==JSON.stringify(mapContext(map))){app.selection=null;app.areaQueue=[];app.drag=null;app.selectionContext=null;renderSelection();toast('Die Karte hat sich geändert. Bereich neu zeichnen.');}
   updateZoneFeedback();
-  if(app.tool==='zone'&&app.selection&&app.zoneBase&&zoneSignature(app.zoneBase)!==zoneSignature(map?.zones||[])){setTool('pan');toast('Zones changed on the robot. Select again.');}
+  if(app.tool==='zone'&&app.selection&&app.zoneBase&&zoneSignature(app.zoneBase)!==zoneSignature(map?.zones||[])){setTool('pan');toast('Zonen am Roboter geändert. Neu auswählen.');}
   $('connection-error').classList.add('hidden');renderStatus();renderSelection();renderZones();if(map!==previous||displayedMap().geometry||app.mapView==='geometry'){drawMap();renderZones();}else if(map?.position_estimate||status.navigation_pose||previousPose){drawMap();}
- } catch(error) { app.connected=false;manualPad.release();$('connection-label').textContent='Disconnected';$('connection-error').textContent='No recent agent data. Commands are not retried automatically.';$('connection-error').classList.remove('hidden');
-  if(app.status) {app.status.fresh=false;renderStatus();$('connection-label').textContent='Disconnected';}
+ } catch(error) { app.connected=false;manualPad.release();$('connection-label').textContent='Getrennt';$('connection-error').textContent='Keine aktuellen Agent-Daten. Befehle werden nicht automatisch wiederholt.';$('connection-error').classList.remove('hidden');
+  if(app.status) {app.status.fresh=false;renderStatus();$('connection-label').textContent='Getrennt';}
   ['primary-command','pause-command','dock-command','apply-selection'].forEach(id=>$(id).disabled=true);
   if(error.name!=='AbortError' && !error.message.includes('clave')) console.info('Agent unavailable');
  } finally {app.apiBusy=false;}
@@ -277,29 +277,29 @@ async function loadCleaningReports() {
  const host=$('cleaning-reports');if(!host)return;
  const data=await api('/api/sessions'),signature=JSON.stringify([data,app.status?.area_unit]);if(host.dataset.catalog===signature)return;host.dataset.catalog=signature;host.replaceChildren();
  if(!data.available)return;
- if(!data.items.length){if(data.integrity_errors||data.unassociated_records){const note=document.createElement('p');note.textContent='Records are present, but none can be associated reliably with a cleaning report.';host.append(note);}return;}
- const title=document.createElement('h2');title.textContent='Cleaning reports';host.append(title);
+ if(!data.items.length){if(data.integrity_errors||data.unassociated_records){const note=document.createElement('p');note.textContent='Einträge vorhanden, aber keiner kann zuverlässig einem Reinigungsbericht zugeordnet werden.';host.append(note);}return;}
+ const title=document.createElement('h2');title.textContent='Reinigungsberichte';host.append(title);
  for(const report of [...data.items].sort((a,b)=>String(b.started).localeCompare(String(a.started)))){
   const row=document.createElement('article');row.className='activity-row cleaning-report';
   const body=document.createElement('div');body.className='report-content';const heading=document.createElement('strong'),details=document.createElement('p');
-  const outcome={local_finish_reported:'Cleaning finished · local report',finished_reported:'Finish reported by robot',partial_reported:'Partial cleaning report',recorded_completion_unknown:'Cleaning record · completion unknown',conflicting_reports:'Conflicting cleaning records'}[report.outcome]||'Cleaning record';
+  const outcome={local_finish_reported:'Reinigung beendet · lokaler Bericht',finished_reported:'Abschluss vom Roboter gemeldet',partial_reported:'Teilweiser Reinigungsbericht',recorded_completion_unknown:'Reinigungseintrag · Abschluss unbekannt',conflicting_reports:'Widersprüchliche Reinigungseinträge'}[report.outcome]||'Reinigungseintrag';
   heading.textContent=outcome;
-  const units=app.status?.area_unit==='ft2';const stats=Number.isFinite(report.clean_area_m2)&&Number.isFinite(report.clean_time_s)?`${(report.clean_area_m2*(units?10.7639104:1)).toFixed(1)} ${units?'ft²':'m²'} · ${(report.clean_time_s/60).toFixed(0)} min`:report.source==='local_report'&&report.summary?'Statistics in saved report':'Statistics unavailable';
-  details.textContent=`${report.started} → ${report.ended} · ${stats}${report.time_basis==='native_local_time_timezone_unknown'?' · Robot local time; timezone unknown':''}`;
+  const units=app.status?.area_unit==='ft2';const stats=Number.isFinite(report.clean_area_m2)&&Number.isFinite(report.clean_time_s)?`${(report.clean_area_m2*(units?10.7639104:1)).toFixed(1)} ${units?'ft²':'m²'} · ${(report.clean_time_s/60).toFixed(0)} min`:report.source==='local_report'&&report.summary?'Statistik im gespeicherten Bericht':'Statistik nicht verfügbar';
+  details.textContent=`${report.started} → ${report.ended} · ${stats}${report.time_basis==='native_local_time_timezone_unknown'?' · Roboter-Ortszeit; Zeitzone unbekannt':''}`;
   body.append(heading,details);
   if(report.source==='local_report'&&report.summary){const summary=document.createElement('p');summary.textContent=report.summary;body.append(summary);}
   row.append(body);host.append(row);
   if(report.map_available){
-   const button=document.createElement('button');button.className='secondary-button';button.textContent='View cleaning map';body.append(button);
+   const button=document.createElement('button');button.className='secondary-button';button.textContent='Reinigungskarte anzeigen';body.append(button);
    button.addEventListener('click',async()=>{button.disabled=true;try{
-    const map=await api(`/api/sessions/${report.id}/map`),canvas=document.createElement('canvas');canvas.width=map.width;canvas.height=map.height;canvas.className='cleaning-report-map';canvas.setAttribute('aria-label','Historical cleaning map');canvas.setAttribute('role','img');
+    const map=await api(`/api/sessions/${report.id}/map`),canvas=document.createElement('canvas');canvas.width=map.width;canvas.height=map.height;canvas.className='cleaning-report-map';canvas.setAttribute('aria-label','Historische Reinigungskarte');canvas.setAttribute('role','img');
     const ctx=canvas.getContext('2d'),image=ctx.createImageData(map.width,map.height),colors=[[237,243,240],[64,79,74],[220,228,224],[255,255,255]];
     map.cells.forEach((v,i)=>{image.data.set([...colors[v],255],i*4);});ctx.putImageData(image,0,0);
     ctx.strokeStyle='#087f71';ctx.lineWidth=1.5;ctx.beginPath();(map.path||[]).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();body.append(canvas);button.remove();
    }catch(error){button.disabled=false;showError(error);}});
   }
  }
- if(data.integrity_errors||data.unassociated_records){const note=document.createElement('p');note.textContent='Some records could not be associated reliably; they are not shown as completed reports.';host.append(note);}
+ if(data.integrity_errors||data.unassociated_records){const note=document.createElement('p');note.textContent='Einige Einträge konnten nicht zuverlässig zugeordnet werden; sie erscheinen nicht als abgeschlossene Berichte.';host.append(note);}
 }
 async function loadEvents() {
  if(manualHolding)return;
@@ -307,48 +307,48 @@ async function loadEvents() {
  $('activity-list').replaceChildren(...data.items.map(e=>eventElement(e)));app.lastEvents=Date.now();if(app.page==='activity')await loadCleaningReports();
 }
 function daySummary(days) {
- if(days.length===7)return 'Every day';if([1,2,3,4,5].every(d=>days.includes(d))&&days.length===5)return 'Monday to Friday';
+ if(days.length===7)return 'Täglich';if([1,2,3,4,5].every(d=>days.includes(d))&&days.length===5)return 'Montag bis Freitag';
  return [1,2,3,4,5,6,0].filter(d=>days.includes(d)).map(d=>dayNames[d]).join(' · ');
 }
 async function loadSchedules() { const data=await api('/api/schedules');app.schedules=data.items;app.scheduleSongs=data.songs||[];renderSchedules(data); }
-function scheduleActionLabel(job){return job.action==='random_song'?'Random song':job.action==='play_song'?`Play song · ${job.song}`:job.action==='custom_command'?`Custom command · ${job.command}`:job.action==='dock'?'Return to dock':job.action==='reboot'?'Reboot robot':job.action==='restore_master'?`Restore master · ${job.master_name||'Unavailable copy'}`:`Full clean · Fan ${job.fan_power??3}`;}
+function scheduleActionLabel(job){return job.action==='random_song'?'Zufälliger Song':job.action==='play_song'?`Song abspielen · ${job.song}`:job.action==='custom_command'?`Eigener Befehl · ${job.command}`:job.action==='dock'?'Zur Station zurück':job.action==='reboot'?'Roboter neu starten':job.action==='restore_master'?`Master wiederherstellen · ${job.master_name||'Nicht verfügbare Kopie'}`:`Komplettreinigung · Stufe ${job.fan_power??3}`;}
 function renderExternalCron(data){
  const list=$('external-cron-list');list.replaceChildren();
- $('external-cron-status').textContent=data.external_available?`${data.external_entries.length} entries outside ${appName()} · Read only${data.external_truncated?' · More entries are available in the raw table':''}`:(data.external_error||'Robot crontab is unavailable.');
- for(const entry of data.external_entries||[]){const card=document.createElement('article');card.className='external-cron-entry';const label=document.createElement('strong'),raw=document.createElement('pre');label.textContent=entry.label||'Custom command';raw.textContent=entry.raw;card.append(label,raw);list.append(card);}
- if(data.external_available&&!data.external_entries.length)list.textContent='No additional entries.';
+ $('external-cron-status').textContent=data.external_available?`${data.external_entries.length} Einträge außerhalb ${appName()} · Schreibgeschützt${data.external_truncated?' · Weitere Einträge sind in der Roh-Tabelle verfügbar':''}`:(data.external_error||'Roboter-Crontab nicht verfügbar.');
+ for(const entry of data.external_entries||[]){const card=document.createElement('article');card.className='external-cron-entry';const label=document.createElement('strong'),raw=document.createElement('pre');label.textContent=entry.label||'Eigener Befehl';raw.textContent=entry.raw;card.append(label,raw);list.append(card);}
+ if(data.external_available&&!data.external_entries.length)list.textContent='Keine weiteren Einträge.';
 }
 function renderSchedules(data) {
  $('schedule-count').textContent=String(app.schedules.filter(j=>j.enabled).length);
- $('cron-preview').textContent=data.crontab_raw??data.cron_preview;$('cron-table-title').textContent=data.crontab_raw!==undefined?'Robot crontab (raw)':'Generated crontab block';renderExternalCron(data);
- $('schedule-installation').textContent=data.installed?'Cron is running · Schedules installed on the robot.':data.cron?.available&&!data.cron?.running?'Cron is installed but not running. Saving schedules will try to start it.':app.status?.mode==='demo'?'Schedules are saved in this prototype. No robot crontab is installed yet.':'Schedules saved; crontab installation pending.';
+ $('cron-preview').textContent=data.crontab_raw??data.cron_preview;$('cron-table-title').textContent=data.crontab_raw!==undefined?'Roboter-Crontab (roh)':'Generierter Crontab-Block';renderExternalCron(data);
+ $('schedule-installation').textContent=data.installed?'Cron läuft · Zeitpläne auf dem Roboter installiert.':data.cron?.available&&!data.cron?.running?'Cron ist installiert, läuft aber nicht. Beim Speichern von Zeitplänen wird versucht, ihn zu starten.':app.status?.mode==='demo'?'Zeitpläne sind in diesem Prototyp gespeichert. Noch keine Roboter-Crontab installiert.':'Zeitpläne gespeichert; Crontab-Installation ausstehend.';
  const list=$('schedule-list');list.replaceChildren();
  if(!app.schedules.length) {
-  const empty=document.createElement('div');empty.className='empty-schedules';empty.innerHTML=`<span>${icon('calendar')}</span><h2>No schedules</h2><button class="primary-button fit">Create a schedule</button>`;empty.querySelector('button').addEventListener('click',()=>openSchedule());list.append(empty);
+  const empty=document.createElement('div');empty.className='empty-schedules';empty.innerHTML=`<span>${icon('calendar')}</span><h2>Keine Zeitpläne</h2><button class="primary-button fit">Zeitplan erstellen</button>`;empty.querySelector('button').addEventListener('click',()=>openSchedule());list.append(empty);
  }
  for(const job of app.schedules) {
   const row=document.createElement('article');row.className=`schedule-row${job.enabled?'':' off'}`;
   const hour=document.createElement('div');hour.className='schedule-hour';hour.textContent=job.time;
-  const info=document.createElement('div'),title=document.createElement('h3'),days=document.createElement('p');title.textContent=job.label;days.textContent=`${daySummary(job.days)} · ${scheduleActionLabel(job)}${job.execution_method==='direct_control'?' · Direct cron command':job.last_result?` · Last: ${job.last_result.replaceAll('_',' ')}`:''}`;info.append(title,days);
-  const next=document.createElement('div');next.className='schedule-next';const small=document.createElement('small');small.textContent='NEXT RUN';next.append(small,document.createTextNode(job.next_run?dateFormat.format(new Date(job.next_run*1000)):'Disabled'));
+  const info=document.createElement('div'),title=document.createElement('h3'),days=document.createElement('p');title.textContent=job.label;days.textContent=`${daySummary(job.days)} · ${scheduleActionLabel(job)}${job.execution_method==='direct_control'?' · Direkter Cron-Befehl':job.last_result?` · Zuletzt: ${job.last_result.replaceAll('_',' ')}`:''}`;info.append(title,days);
+  const next=document.createElement('div');next.className='schedule-next';const small=document.createElement('small');small.textContent='NÄCHSTER LAUF';next.append(small,document.createTextNode(job.next_run?dateFormat.format(new Date(job.next_run*1000)):'Deaktiviert'));
   const actions=document.createElement('div');actions.className='schedule-row-actions';
-  const toggle=document.createElement('button');toggle.className=`switch${job.enabled?' on':''}`;toggle.role='switch';toggle.setAttribute('aria-checked',String(job.enabled));toggle.setAttribute('aria-label',`${job.enabled?'Desactivar':'Activar'} ${job.label}`);
+  const toggle=document.createElement('button');toggle.className=`switch${job.enabled?' on':''}`;toggle.role='switch';toggle.setAttribute('aria-checked',String(job.enabled));toggle.setAttribute('aria-label',`${job.enabled?'Deaktivieren':'Aktivieren'} ${job.label}`);
   toggle.addEventListener('click',()=>saveSchedules(app.schedules.map(x=>x.id===job.id?{...x,enabled:!x.enabled}:x)));
-  const edit=document.createElement('button');edit.className='icon-button';edit.innerHTML=icon('edit');edit.setAttribute('aria-label',`Edit ${job.label}`);edit.addEventListener('click',()=>openSchedule(job));
-  const remove=document.createElement('button');remove.className='icon-button';remove.innerHTML=icon('trash');remove.setAttribute('aria-label',`Delete ${job.label}`);remove.addEventListener('click',()=>{if(window.confirm(`Delete schedule “${job.label}”?`))saveSchedules(app.schedules.filter(x=>x.id!==job.id));});
+  const edit=document.createElement('button');edit.className='icon-button';edit.innerHTML=icon('edit');edit.setAttribute('aria-label',`Bearbeiten: ${job.label}`);edit.addEventListener('click',()=>openSchedule(job));
+  const remove=document.createElement('button');remove.className='icon-button';remove.innerHTML=icon('trash');remove.setAttribute('aria-label',`Löschen: ${job.label}`);remove.addEventListener('click',()=>{if(window.confirm(`Zeitplan „${job.label}“ löschen?`))saveSchedules(app.schedules.filter(x=>x.id!==job.id));});
   actions.append(toggle,edit,remove);row.append(hour,info,next,actions);list.append(row);
  }
  const next=app.schedules.filter(j=>j.enabled&&j.next_run).sort((a,b)=>a.next_run-b.next_run)[0];
- $('next-routine-time').textContent='At your own pace';
+ $('next-routine-time').textContent='Nach deinem Rhythmus';
  // Use the server epoch with an explicit timezone, not the browser weekday.
- if(next)$('next-routine-time').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:robotTimezone,weekday:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(next.next_run*1000));
- $('next-routine-detail').textContent=next?next.label:'No schedules yet.';
+ if(next)$('next-routine-time').textContent=new Intl.DateTimeFormat('de-DE',{timeZone:robotTimezone,weekday:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(next.next_run*1000));
+ $('next-routine-detail').textContent=next?next.label:'Noch keine Zeitpläne.';
 }
 function schedulePayload(job){const {id,label,time,days,enabled,action,confirm_action,master_uid,master_revision,master_name,fan_power,song,command}=job;return {id,label,time,days,enabled,action:action||'clean',confirm_action:Boolean(confirm_action),master_uid,master_revision,master_name,...((action||'clean')==='clean'&&fan_power!==undefined?{fan_power}:{}),...(action==='play_song'?{song}:{}),...(action==='custom_command'?{command}:{})};}
 async function saveSchedules(items) {
  if(app.busy)return false;app.busy=true;
  const clean=items.map(schedulePayload);
- try { const data=await api('/api/schedules',{method:'PUT',body:JSON.stringify({items:clean})});app.schedules=data.items;renderSchedules(data);await loadEvents();toast(data.installed?'Schedules installed in crontab':'Schedules saved; check cron status');return true;
+ try { const data=await api('/api/schedules',{method:'PUT',body:JSON.stringify({items:clean})});app.schedules=data.items;renderSchedules(data);await loadEvents();toast(data.installed?'Zeitpläne in Crontab installiert':'Zeitpläne gespeichert; Cron-Status prüfen');return true;
  } catch(error) {showError(error);await loadSchedules().catch(()=>{});return false;}finally{app.busy=false;}
 }
 function renderDays() { const picker=$('day-picker');picker.replaceChildren();for(const day of [1,2,3,4,5,6,0]) {const b=document.createElement('button');b.type='button';b.textContent=dayNames[day];b.className=app.days.has(day)?'selected':'';b.setAttribute('aria-label',dayFull[day]);b.setAttribute('aria-pressed',String(app.days.has(day)));b.addEventListener('click',()=>{app.days.has(day)?app.days.delete(day):app.days.add(day);renderDays();});picker.append(b);} }
@@ -359,19 +359,19 @@ function updateScheduleAction(){
  $('schedule-fan-field').classList.toggle('hidden',action!=='clean');
  $('schedule-master-field').classList.toggle('hidden',!restore);$('schedule-master').required=restore;
  $('schedule-confirm-field').classList.toggle('hidden',!special);$('schedule-action-confirm').required=special;
- $('schedule-action-note').textContent=action==='random_song'?'Plays a random MP3 using play_random_song.sh at the selected time.':action==='play_song'?'Plays the selected file from the songs folder using audio_player.':action==='custom_command'?'Runs your shell command as root on the robot at the selected time. Use absolute paths.':action==='dock'?'Stops cleaning and returns to the base at the selected time. Requires recent, error-free status.':action==='reboot'?'Reboots both controllers directly at the selected time, including during cleaning. The web disconnects and restarts.':restore?'Restores this protected copy without starting a clean. Working maps are backed up first. A deleted or unavailable master is skipped.':'Sends zigmactl clean directly at the selected time, without waiting for a recent status report.';
+ $('schedule-action-note').textContent=action==='random_song'?'Spielt zur gewählten Zeit eine zufällige MP3 mit play_random_song.sh ab.':action==='play_song'?'Spielt die gewählte Datei aus dem Songs-Ordner mit audio_player ab.':action==='custom_command'?'Führt deinen Shell-Befehl zur gewählten Zeit als root auf dem Roboter aus. Absolute Pfade verwenden.':action==='dock'?'Stoppt die Reinigung und kehrt zur gewählten Zeit zur Station zurück. Erfordert einen aktuellen, fehlerfreien Status.':action==='reboot'?'Startet beide Controller zur gewählten Zeit direkt neu, auch während der Reinigung. Die Weboberfläche trennt sich und startet neu.':restore?'Stellt diese geschützte Kopie wieder her, ohne eine Reinigung zu starten. Arbeitskarten werden vorher gesichert. Gelöschte oder nicht verfügbare Master werden übersprungen.':'Sendet zur gewählten Zeit direkt zigmactl clean, ohne auf einen aktuellen Statusbericht zu warten.';
 }
 $('schedule-action').addEventListener('change',()=>{$('schedule-action-confirm').checked=false;updateScheduleAction();});
 async function openSchedule(job=null) {
  let copies=[];try{copies=(await api('/api/map-library')).items.filter(copy=>!copy.deleted&&copy.verified!==false);}catch(error){/* Full clean and reboot remain available if the library is unavailable. */}
- const select=$('schedule-master');select.replaceChildren();for(const copy of copies){const option=document.createElement('option');option.value=copy.uid;option.textContent=`${copy.name} · Map ${copy.id}`;option.dataset.revision=copy.revision;select.append(option);}
- if(!copies.length||job?.master_uid&&!copies.some(copy=>copy.uid===job.master_uid)){const option=document.createElement('option');option.value=job?.master_uid||'';option.textContent=job?.master_uid?'Saved copy unavailable — choose another':'No verified master copies';option.dataset.revision=job?.master_revision||'';select.prepend(option);}
+ const select=$('schedule-master');select.replaceChildren();for(const copy of copies){const option=document.createElement('option');option.value=copy.uid;option.textContent=`${copy.name} · Karte ${copy.id}`;option.dataset.revision=copy.revision;select.append(option);}
+ if(!copies.length||job?.master_uid&&!copies.some(copy=>copy.uid===job.master_uid)){const option=document.createElement('option');option.value=job?.master_uid||'';option.textContent=job?.master_uid?'Gespeicherte Kopie nicht verfügbar — andere wählen':'Keine geprüften Master-Kopien';option.dataset.revision=job?.master_revision||'';select.prepend(option);}
  if(job?.master_uid)select.value=job.master_uid;
  $('schedule-song').value=job?.song||'';$('schedule-command').value=job?.command||'';const songs=$('schedule-song-list');songs.replaceChildren();for(const name of [...(app.scheduleSongs||[])].sort()){const option=document.createElement('option');option.value=name;songs.append(option);}
  $('schedule-fan-power').value=String(job?.fan_power??3);$('schedule-action').value=job?.action||'clean';$('schedule-action-confirm').checked=Boolean(job?.confirm_action);updateScheduleAction();
- app.editingId=job?.id??null;app.days=new Set(job?.days || [1,2,3,4,5]);$('schedule-dialog-title').textContent=job?'Edit schedule':'New schedule';$('schedule-label').value=job?.label || '';$('schedule-time').value=job?.time || '09:30';$('schedule-error').classList.add('hidden');renderDays();$('schedule-dialog').showModal();
+ app.editingId=job?.id??null;app.days=new Set(job?.days || [1,2,3,4,5]);$('schedule-dialog-title').textContent=job?'Zeitplan bearbeiten':'Neuer Zeitplan';$('schedule-label').value=job?.label || '';$('schedule-time').value=job?.time || '09:30';$('schedule-error').classList.add('hidden');renderDays();$('schedule-dialog').showModal();
 }
-$('schedule-form').addEventListener('submit',async event=>{event.preventDefault();const label=$('schedule-label').value.trim();if(!app.days.size||!label){$('schedule-error').textContent='Choose at least one day and enter a name.';$('schedule-error').classList.remove('hidden');return;}
+$('schedule-form').addEventListener('submit',async event=>{event.preventDefault();const label=$('schedule-label').value.trim();if(!app.days.size||!label){$('schedule-error').textContent='Mindestens einen Tag wählen und einen Namen eingeben.';$('schedule-error').classList.remove('hidden');return;}
  const old=app.schedules.find(x=>x.id===app.editingId);const item={id:app.editingId,label,time:$('schedule-time').value,days:[...app.days].sort(),enabled:old?.enabled??true,action:$('schedule-action').value,song:$('schedule-song').value.trim(),command:$('schedule-command').value,...($('schedule-action').value==='clean'?{fan_power:Number($('schedule-fan-power').value)}:{}),confirm_action:$('schedule-action-confirm').checked,master_uid:$('schedule-master').value,master_revision:$('schedule-master').selectedOptions[0]?.dataset.revision||''};
  const items=app.editingId?app.schedules.map(x=>x.id===app.editingId?item:x):[...app.schedules,item];
  const button=event.submitter;button.disabled=true;try{if(await saveSchedules(items))$('schedule-dialog').close();}finally{button.disabled=false;}
@@ -387,17 +387,17 @@ function displayedMap() {if(app.mapView==='laser')return {geometry:true,map:{ava
 async function loadDetailedMap() {
  if(app.detailBusy||app.mapView!=='detailed'||app.page!=='control'||document.hidden)return;
  if(app.map?.reset_pending||app.status?.map_reset_pending){app.detailMap=null;return;}
- app.detailBusy=true;app.detailError='Reading saved occupancy…';
+ app.detailBusy=true;app.detailError='Gespeicherte Belegung wird gelesen…';
  try {
   let id=app.map?.map_id,referenceId=null,standalone=false;const frameBefore=app.map?.map_id;
-  if(!id||!/^\d+$/.test(String(id))){const catalog=await api('/api/maps');if(catalog.reset_pending)throw new Error('Map change pending');id=catalog.native_active_id;const slot=savedReferenceSlot(catalog);if(!id&&slot!==null){id=slot;referenceId=catalog.native_reference_id;}if(!id&&catalog.items?.length===1&&(catalog.read_only||catalog.items[0].read_only)){id=catalog.items[0].id;standalone=true;}}
-  if(!id||!/^\d+$/.test(String(id)))throw new Error('No saved active map is available');
+  if(!id||!/^\d+$/.test(String(id))){const catalog=await api('/api/maps');if(catalog.reset_pending)throw new Error('Kartenwechsel ausstehend');id=catalog.native_active_id;const slot=savedReferenceSlot(catalog);if(!id&&slot!==null){id=slot;referenceId=catalog.native_reference_id;}if(!id&&catalog.items?.length===1&&(catalog.read_only||catalog.items[0].read_only)){id=catalog.items[0].id;standalone=true;}}
+  if(!id||!/^\d+$/.test(String(id)))throw new Error('Keine gespeicherte aktive Karte verfügbar');
   id=String(id);const preview=await api(`/api/maps/${encodeURIComponent(id)}/preview`);
-  if(preview.id!==id||(referenceId&&preview.native_reference_id!==referenceId))throw new Error('Saved map identity changed');
+  if(preview.id!==id||(referenceId&&preview.native_reference_id!==referenceId))throw new Error('Identität der gespeicherten Karte geändert');
   if(app.mapView!=='detailed'||app.map?.reset_pending||app.status?.map_reset_pending||(standalone?app.map?.map_id!==frameBefore:referenceId?(app.map?.map_id!==frameBefore||app.status?.native_map_reference?.id!==referenceId):(app.map?.map_id&&String(app.map.map_id)!==id)))return;
   if(app.detailMap?.revision!==preview.revision||app.detailMap?.map_id!==id||app.detailMap?.reference_id!==referenceId||app.detailMap?.bound_frame!==(standalone?frameBefore:undefined)){const pixels=savedPreviewPixels(preview),raster=document.createElement('canvas');raster.width=preview.preview_width;raster.height=preview.preview_height;raster.getContext('2d').putImageData(new ImageData(pixels,raster.width,raster.height),0,0);app.detailMap={available:true,map_id:id,reference_id:referenceId,standalone_saved_preview:standalone,bound_frame:standalone?frameBefore:undefined,revision:preview.revision,width:raster.width,height:raster.height,raster,grid_origin:preview.grid_origin,preview_step:preview.preview_step,resolution_m:preview.resolution_m};}
   app.detailError='';
- }catch(error){app.detailMap=null;app.detailError=error.name==='AbortError'?'Saved map read timed out':error.message;}
+ }catch(error){app.detailMap=null;app.detailError=error.name==='AbortError'?'Zeitüberschreitung beim Lesen der gespeicherten Karte':error.message;}
  finally{app.detailBusy=false;if(app.mapView==='detailed')drawMap();}
 }
 function geometry() {const map=displayedMap().map;if(!map?.available)return null;const canvas=$('map'),rect=canvas.getBoundingClientRect(),pad=24;const scale=Math.min((rect.width-pad*2)/map.width,(rect.height-pad*2)/map.height)*app.view.zoom;return {scale,left:rect.width/2-map.width*scale/2+app.view.panX,top:rect.height/2-map.height*scale/2+app.view.panY,rect};}
@@ -417,10 +417,10 @@ function selectedRobotPosition(map,status,now=Date.now()/1000){
  return p?{x:p.x,y:p.y,heading:null,map_id:map.map_id,width:map.width,height:map.height,map_origin:map.map_origin,source,quality}:null;
 }
 function robotPoseText(pose){
- if(!pose||!Array.isArray(pose.map_origin)||pose.map_origin.length!==2||![pose.x,pose.y,...pose.map_origin].every(Number.isFinite))return 'Robot · position unavailable';
+ if(!pose||!Array.isArray(pose.map_origin)||pose.map_origin.length!==2||![pose.x,pose.y,...pose.map_origin].every(Number.isFinite))return 'Roboter · Position nicht verfügbar';
  const degrees=((pose.heading*180/Math.PI+90)%360+360)%360;
- const heading=Number.isFinite(pose.heading)?`Heading: ${(Math.round(degrees*10)/10%360).toFixed(1)}°`:'Heading unavailable';
- return `Robot X: ${(pose.x-pose.map_origin[0]).toFixed(1)}  Y: ${(pose.y-pose.map_origin[1]).toFixed(1)} · ${heading} · ${pose.quality||'cached'}`;
+ const heading=Number.isFinite(pose.heading)?`Ausrichtung: ${(Math.round(degrees*10)/10%360).toFixed(1)}°`:'Ausrichtung nicht verfügbar';
+ return `Roboter X: ${(pose.x-pose.map_origin[0]).toFixed(1)}  Y: ${(pose.y-pose.map_origin[1]).toFixed(1)} · ${heading} · ${{reported:'gemeldet',estimated:'geschätzt',recorded:'aufgezeichnet',cached:'zwischengespeichert'}[pose.quality]||'zwischengespeichert'}`;
 }
 function renderRobotPose(){
  $('robot-coordinates').textContent=robotPoseText(selectedRobotPosition(app.map,app.status));
@@ -429,9 +429,9 @@ function drawMap() {
  renderRobotPose();
  if(app.hoverScreen)showMapCoordinates(app.hoverScreen);else $('map-coordinates').textContent='X: —  Y: —';
  const canvas=$('map'),bounds=canvas.getBoundingClientRect();if(!bounds.width||!bounds.height)return;const ratio=Math.min(devicePixelRatio || 1,2);canvas.width=Math.round(bounds.width*ratio);canvas.height=Math.round(bounds.height*ratio);const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);ctx.clearRect(0,0,bounds.width,bounds.height);
- document.querySelector('.map-panel').classList.toggle('detailed-view',app.mapView==='detailed');document.querySelector('.map-panel').classList.toggle('laser-view',app.mapView==='laser');$('laser-rotate').classList.toggle('hidden',app.mapView!=='laser');$('laser-overlay').classList.toggle('hidden',app.mapView!=='laser');document.querySelector('.map-panel h2').textContent=app.mapView==='laser'?'Live LIDAR':'Your map';if(app.mapView==='laser'){drawLaser(ctx,bounds);return;}
- const display=displayedMap();let map=display.map;const geometryOnly=display.geometry;document.querySelector('.map-panel').classList.toggle('detailed-view',Boolean(display.detailed));$('map-empty').classList.toggle('hidden',Boolean(map?.available));if(!map?.available){$('map-empty').textContent=app.map?.reset_pending?app.map.warning:app.mapView==='detailed'?(app.detailError||'Saved occupancy is not available yet.'):app.mapView==='geometry'?'Usable path data is not available yet.':'The map is not available yet.';$('map-description').textContent=app.map?.reset_pending?'Waiting for a new robot map':'Map unavailable';$('position-legend').textContent='Position unavailable';$('map-source').textContent='UNAVAILABLE';$('map-freshness').textContent=app.map?.reset_pending?'Old map hidden during map change':'';return;}
- let g=geometry();if(display.detailed){ctx.imageSmoothingEnabled=false;ctx.drawImage(map.raster,g.left,g.top,map.width*g.scale,map.height*g.scale);$('map-description').textContent=editableMapFrame()?'Detailed occupancy · editing in the current map frame':'Detailed occupancy · saved map · read only';$('map-source').textContent='SAVED GRID';$('map-freshness').textContent='Saved occupancy · overlays unavailable for this frame';$('position-legend').textContent='Position unavailable';const overlay=detailedOverlayGeometry(map,app.map,app.status,g);if(!overlay)return;g=overlay;map=app.map;ctx.save();const frame=geometry();ctx.beginPath();ctx.rect(frame.left,frame.top,display.map.width*frame.scale,display.map.height*frame.scale);ctx.clip();}
+ document.querySelector('.map-panel').classList.toggle('detailed-view',app.mapView==='detailed');document.querySelector('.map-panel').classList.toggle('laser-view',app.mapView==='laser');$('laser-rotate').classList.toggle('hidden',app.mapView!=='laser');$('laser-overlay').classList.toggle('hidden',app.mapView!=='laser');document.querySelector('.map-panel h2').textContent=app.mapView==='laser'?'Live-LIDAR':'Deine Karte';if(app.mapView==='laser'){drawLaser(ctx,bounds);return;}
+ const display=displayedMap();let map=display.map;const geometryOnly=display.geometry;document.querySelector('.map-panel').classList.toggle('detailed-view',Boolean(display.detailed));$('map-empty').classList.toggle('hidden',Boolean(map?.available));if(!map?.available){$('map-empty').textContent=app.map?.reset_pending?app.map.warning:app.mapView==='detailed'?(app.detailError||'Gespeicherte Belegung noch nicht verfügbar.'):app.mapView==='geometry'?'Nutzbare Pfaddaten noch nicht verfügbar.':'Die Karte ist noch nicht verfügbar.';$('map-description').textContent=app.map?.reset_pending?'Warte auf eine neue Roboter-Karte':'Karte nicht verfügbar';$('position-legend').textContent='Position nicht verfügbar';$('map-source').textContent='NICHT VERFÜGBAR';$('map-freshness').textContent=app.map?.reset_pending?'Alte Karte während des Kartenwechsels ausgeblendet':'';return;}
+ let g=geometry();if(display.detailed){ctx.imageSmoothingEnabled=false;ctx.drawImage(map.raster,g.left,g.top,map.width*g.scale,map.height*g.scale);$('map-description').textContent=editableMapFrame()?'Detaillierte Belegung · Bearbeitung im aktuellen Kartenraster':'Detaillierte Belegung · gespeicherte Karte · schreibgeschützt';$('map-source').textContent='GESPEICHERTES RASTER';$('map-freshness').textContent='Gespeicherte Belegung · Überlagerungen für dieses Raster nicht verfügbar';$('position-legend').textContent='Position nicht verfügbar';const overlay=detailedOverlayGeometry(map,app.map,app.status,g);if(!overlay)return;g=overlay;map=app.map;ctx.save();const frame=geometry();ctx.beginPath();ctx.rect(frame.left,frame.top,display.map.width*frame.scale,display.map.height*frame.scale);ctx.clip();}
  if(!geometryOnly){
  if(app.gridCache?.cells!==map.cells){const raster=document.createElement('canvas');raster.width=map.width;raster.height=map.height;const paint=raster.getContext('2d'),palette=['#fafaf5','#b8c3af','#d9bd8b',null];for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++){const color=palette[map.cells[y*map.width+x]];if(color){paint.fillStyle=color;paint.fillRect(x,y,1,1);}}app.gridCache={cells:map.cells,raster};}
  ctx.imageSmoothingEnabled=false;ctx.drawImage(app.gridCache.raster,g.left,g.top,map.width*g.scale,map.height*g.scale);
@@ -446,10 +446,10 @@ function drawMap() {
  if(marker){const p=toScreen(marker,g);ctx.fillStyle=nav?'#487b98':marker&&marker.quality!=='recorded'?'#436b53':'#b4a181';ctx.shadowBlur=10;ctx.shadowColor='#456a4433';ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,10,0,Math.PI*2);ctx.strokeStyle='#456a4425';ctx.lineWidth=2;ctx.stroke();}
  if(nav){const p=toScreen(nav,g);ctx.strokeStyle='#487b98';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+18*Math.cos(nav.heading),p.y+18*Math.sin(nav.heading));ctx.stroke();}
  document.querySelector('.legend-robot').style.background=nav?'#487b98':marker&&marker.quality!=='recorded'?'#436b53':'#b4a181';
- $('position-legend').textContent=nav?'Navigation position · cached':marker?.quality==='reported'?'Reported position':estimate?'Position estimate · updating':marker?'Last recorded point · not live':'Position unavailable';
- $('map-description').textContent=map.source==='synthetic'?'An example home, without private data':'Map received from the agent';$('map-source').textContent=map.source==='synthetic'?'SIMULATED':'LOCAL MAP';$('map-freshness').textContent=map.source==='synthetic'?'Simulated data':(nav?'Navigation pose and heading from cache · physical sampling time unknown':(map.warning || 'Last received path · freshness unknown'));
- if(geometryOnly&&!display.detailed){$('map-description').textContent=app.status?.working_status==='Relocation'?'Relocating · path view':app.mapView==='geometry'?'Path · read only':'Current map unavailable · showing path';$('map-source').textContent=map.source==='local_core_geometry'?'RECEIVED PATH':'CACHED PATH';$('map-freshness').textContent=map.frame==='native_geometry_bounds'?'Native zone geometry · units and measurement time unknown · border is view extent':'Path and available zones · measurement time unknown · border is map extent';}
- if(display.detailed){ctx.restore();$('map-description').textContent=editableMapFrame()?'Detailed occupancy · editing in the current map frame':'Detailed occupancy · saved map · read only';$('map-source').textContent='SAVED GRID + OVERLAYS';$('map-freshness').textContent='Saved occupancy · cached overlays · alignment preview';}
+ $('position-legend').textContent=nav?'Navigationsposition · zwischengespeichert':marker?.quality==='reported'?'Gemeldete Position':estimate?'Positionsschätzung · wird aktualisiert':marker?'Zuletzt aufgezeichneter Punkt · nicht live':'Position nicht verfügbar';
+ $('map-description').textContent=map.source==='synthetic'?'Beispielwohnung ohne private Daten':'Karte vom Agenten empfangen';$('map-source').textContent=map.source==='synthetic'?'SIMULIERT':'LOKALE KARTE';$('map-freshness').textContent=map.source==='synthetic'?'Simulierte Daten':(nav?'Navigationspose und Ausrichtung aus Cache · Messzeitpunkt unbekannt':(map.warning || 'Zuletzt empfangener Pfad · Aktualität unbekannt'));
+ if(geometryOnly&&!display.detailed){$('map-description').textContent=app.status?.working_status==='Relocation'?'Relokalisierung · Pfadansicht':app.mapView==='geometry'?'Pfad · schreibgeschützt':'Aktuelle Karte nicht verfügbar · Pfad wird angezeigt';$('map-source').textContent=map.source==='local_core_geometry'?'EMPFANGENER PFAD':'GESPEICHERTER PFAD';$('map-freshness').textContent=map.frame==='native_geometry_bounds'?'Native Zonengeometrie · Einheiten und Messzeitpunkt unbekannt · Rahmen ist Ansichtsbereich':'Pfad und verfügbare Zonen · Messzeitpunkt unbekannt · Rahmen ist Kartenbereich';}
+ if(display.detailed){ctx.restore();$('map-description').textContent=editableMapFrame()?'Detaillierte Belegung · Bearbeitung im aktuellen Kartenraster':'Detaillierte Belegung · gespeicherte Karte · schreibgeschützt';$('map-source').textContent='GESPEICHERTES RASTER + ÜBERLAGERUNGEN';$('map-freshness').textContent='Gespeicherte Belegung · zwischengespeicherte Überlagerungen · Ausrichtungsvorschau';}
 
 }
 function drawZone(ctx,zone,g){if(zone.kind==='virtual_wall'&&zone.points?.length===2){const a=toScreen(zone.points[0],g),b=toScreen(zone.points[1],g);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#ba6d5d';ctx.lineWidth=2.5;ctx.stroke();return;}if(!Array.isArray(zone.points)){drawRect(ctx,zone,g,'#c47e6c',true);return;}if(zone.points.length!==4)return;const color=zone.can_clean?'#c79a51':'#ba6d5d';ctx.beginPath();zone.points.forEach((p,i)=>{const q=toScreen(p,g);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);});ctx.closePath();ctx.fillStyle=`${color}33`;ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.fill();ctx.stroke();}
@@ -467,7 +467,7 @@ function setTool(tool) {
  if((tool==='zone'||tool==='wall')&&!zoneEditingReady())return;
  app.editingZone=null;app.zoneBase=(tool==='zone'||tool==='wall')?structuredClone(app.map.zones||[]):null;if(tool==='zone')$('zone-restriction').value='all';
  if(tool!=='area'||app.tool!=='area')app.areaQueue=[];
- app.tool=tool;app.selection=null;app.drag=null;canvas.style.cursor='';renderSelection();document.querySelectorAll('.map-tool').forEach(el=>el.classList.toggle('selected',el.dataset.tool===tool));document.querySelector('.map-stage').classList.toggle('drawing',tool!=='pan');$('map-instruction').textContent=tool==='pan'?'Drag to explore · Scroll to zoom':tool==='area'?'Draw the rectangle you want to clean':tool==='goto'?'Click a point to send the robot there':tool==='wall'?'Drag between the two wall endpoints':'Draw a no-go zone';
+ app.tool=tool;app.selection=null;app.drag=null;canvas.style.cursor='';renderSelection();document.querySelectorAll('.map-tool').forEach(el=>el.classList.toggle('selected',el.dataset.tool===tool));document.querySelector('.map-stage').classList.toggle('drawing',tool!=='pan');$('map-instruction').textContent=tool==='pan'?'Ziehen zum Erkunden · Scrollen zum Zoomen':tool==='area'?'Rechteck zum Reinigen aufziehen':tool==='goto'?'Punkt anklicken, um den Roboter dorthin zu senden':tool==='wall'?'Zwischen den beiden Wandenden ziehen':'Sperrzone aufziehen';
  app.selectionContext=null;drawMap();
 }
 function saveArea() {try {sessionStorage.setItem('zigma-area',JSON.stringify(app.activeArea));}catch{}}
@@ -481,21 +481,21 @@ function addArea() {
 }
 function renderAreaList() {
  const list=$('area-list');if(!list)return;const show=app.tool==='area'&&app.areaQueue.length>0;list.classList.toggle('hidden',!show);list.replaceChildren();if(!show)return;
- app.areaQueue.forEach((r,index)=>{const chip=document.createElement('span');chip.className='zone-chip area-chip';const label=document.createElement('span');label.textContent=`Area ${index+1}`;label.title=`${r.width} × ${r.height} map cells`;const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label',`Remove area ${index+1}`);remove.disabled=app.busy;remove.addEventListener('click',()=>{app.areaQueue.splice(index,1);if(!app.areaQueue.length&&!app.selection)app.selectionContext=null;renderSelection();drawMap();});chip.append(label,remove);list.append(chip);});
+ app.areaQueue.forEach((r,index)=>{const chip=document.createElement('span');chip.className='zone-chip area-chip';const label=document.createElement('span');label.textContent=`Bereich ${index+1}`;label.title=`${r.width} × ${r.height} Kartenzellen`;const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label',`Bereich ${index+1} entfernen`);remove.disabled=app.busy;remove.addEventListener('click',()=>{app.areaQueue.splice(index,1);if(!app.areaQueue.length&&!app.selection)app.selectionContext=null;renderSelection();drawMap();});chip.append(label,remove);list.append(chip);});
 }
 function renderSelection() {
  const unclassified=app.status?.capabilities.zone_restriction_classes===false;if(unclassified)$('zone-restriction').value='all';$('zone-restriction-field').classList.toggle('hidden',app.tool!=='zone'||unclassified);
- const wall=app.tool==='wall';for(const key of ['width','height']){$(`rect-${key}`).min=wall?'-2048':'2';$(`rect-${key}`).parentElement.firstChild.textContent=wall?(key==='width'?'End X offset':'End Y offset'):(key==='width'?'Width':'Height');}
+ const wall=app.tool==='wall';for(const key of ['width','height']){$(`rect-${key}`).min=wall?'-2048':'2';$(`rect-${key}`).parentElement.firstChild.textContent=wall?(key==='width'?'Ende-X-Versatz':'Ende-Y-Versatz'):(key==='width'?'Breite':'Höhe');}
  renderAreaList();
  const area=app.tool==='area',queued=area?app.areaQueue.length:0,limit=area?areaLimit():1;
  $('selection-panel').classList.toggle('hidden',!app.selection&&!queued);$('add-area').classList.add('hidden');if(!app.selection&&!queued)return;const r=app.selection;
  $('selection-coordinates').classList.toggle('hidden',!r);
  const rects=areaRects(),total=rects.length;
- if(r)$('map-instruction').textContent=wall?'Drag the line to move it · Drag elsewhere to draw again':`Drag inside the ${area?'blue':'orange'} rectangle to move it · Drag outside to draw again`;else $('map-instruction').textContent=queued<limit?`Draw area ${queued+1} of up to ${limit}, or clean the ${queued===1?'area':'areas'} you have`:`Maximum of ${limit} areas reached`;
- $('selection-title').textContent=wall?(app.editingZone===null?'New virtual wall':`Edit wall ${app.editingZone+1}`):app.tool==='zone'?(app.editingZone===null?'New no-go zone':`Edit zone ${app.editingZone+1}`):limit>1?(r?`Area ${queued+1} of up to ${limit}`:`${queued} ${queued===1?'area':'areas'} selected`):'Selected area';$('selection-size').textContent=r?`${r.width} × ${r.height} map cells`:'';
+ if(r)$('map-instruction').textContent=wall?'Linie zum Verschieben ziehen · Andernorts ziehen, um neu zu zeichnen':`Im ${area?'blauen':'orangen'} Rechteck ziehen zum Verschieben · Außerhalb ziehen, um neu zu zeichnen`;else $('map-instruction').textContent=queued<limit?`Bereich ${queued+1} von bis zu ${limit} zeichnen oder ${queued===1?'den gewählten Bereich':'die gewählten Bereiche'} reinigen`:`Maximum von ${limit} Bereichen erreicht`;
+ $('selection-title').textContent=wall?(app.editingZone===null?'Neue virtuelle Wand':`Wand bearbeiten ${app.editingZone+1}`):app.tool==='zone'?(app.editingZone===null?'Neue Sperrzone':`Zone bearbeiten ${app.editingZone+1}`):limit>1?(r?`Bereich ${queued+1} von bis zu ${limit}`:`${queued} ${queued===1?'Bereich':'Bereiche'} ausgewählt`):'Ausgewählter Bereich';$('selection-size').textContent=r?`${r.width} × ${r.height} Kartenzellen`:'';
  if(r)for(const key of ['x','y','width','height'])$(`rect-${key}`).value=String(Math.round(r[key]));
  $('add-area').classList.toggle('hidden',!area||limit<2||!r);$('add-area').disabled=app.busy||!r||r.width<2||r.height<2||queued+1>=limit;
- $('apply-selection').textContent=wall?'Save wall':app.tool==='zone'?'Save zone':total>1?`Clean ${total} areas`:'Clean this area';$('apply-selection').disabled=app.busy||!app.connected||((app.tool==='zone'||wall)&&!zoneEditingReady())||(r&&(wall?Math.hypot(r.width,r.height)<1:r.width<2||r.height<2))||(area&&(total<1||total>limit||app.activeArea?.locked||!app.status?.capabilities.area_clean||!geometryIdle(app.status,true)));
+ $('apply-selection').textContent=wall?'Wand speichern':app.tool==='zone'?'Zone speichern':total>1?`${total} Bereiche reinigen`:'Diesen Bereich reinigen';$('apply-selection').disabled=app.busy||!app.connected||((app.tool==='zone'||wall)&&!zoneEditingReady())||(r&&(wall?Math.hypot(r.width,r.height)<1:r.width<2||r.height<2))||(area&&(total<1||total>limit||app.activeArea?.locked||!app.status?.capabilities.area_clean||!geometryIdle(app.status,true)));
 }
 function zoneEditingReady() {const s=app.status;return Boolean(!app.map?.zones_read_only&&editableMapFrame()&&app.connected&&!app.busy&&!app.pendingZones&&!app.activeArea?.locked&&s?.capabilities.map_edit&&(s.mode==='demo'||app.map?.zones_available)&&(s.fresh||(s.cache_available&&s.local_link_active))&&s.error==='NoError'&&geometryIdle(s));}
 function zoneSignature(zones) {return JSON.stringify((zones||[]).map(z=>{const points=z.points||rectangleZone(z,{}).points,xy=points.map(p=>[snapGridCell(p.x),snapGridCell(p.y)]),variants=[];for(const order of [xy,[...xy].reverse()])for(let i=0;i<order.length;i++)variants.push(JSON.stringify([...order.slice(i),...order.slice(0,i)]));return {polygon:variants.sort()[0],can_clean:z.can_clean,can_mop:z.can_mop};}));}
@@ -504,7 +504,7 @@ function snapGridCell(value) {return Number.isFinite(value)&&Math.abs(value-Math
 function wallZone(r) {return {kind:'virtual_wall',points:[{x:r.x,y:r.y},{x:r.x+r.width,y:r.y+r.height}],can_clean:null,can_mop:null};}
 function wallSelection(a,b,map) {const clamp=(v,max)=>Math.max(0,Math.min(max-1,Math.round(v)));const x=clamp(a.x,map.width),y=clamp(a.y,map.height);return {x,y,width:clamp(b.x,map.width)-x,height:clamp(b.y,map.height)-y,wall:true};}
 function zoneRectangle(z) {if(z.kind==='virtual_wall'&&z.points?.length===2){const [a,b]=z.points;return {x:a.x,y:a.y,width:b.x-a.x,height:b.y-a.y,wall:true};}const p=z.points?.map(v=>({x:snapGridCell(v.x),y:snapGridCell(v.y)}));if(!p)return {x:z.x,y:z.y,width:z.width,height:z.height};if(p.length!==4||p.some(v=>!Number.isInteger(v.x)||!Number.isInteger(v.y))||new Set(p.map(v=>v.x)).size!==2||new Set(p.map(v=>v.y)).size!==2||new Set(p.map(v=>`${v.x},${v.y}`)).size!==4)return null;const x=Math.min(...p.map(v=>v.x)),y=Math.min(...p.map(v=>v.y));return {x,y,width:Math.max(...p.map(v=>v.x))-x,height:Math.max(...p.map(v=>v.y))-y};}
-function editZone(index) {if(!zoneEditingReady())return;const z=app.map.zones[index];if(z.read_only)return;const r=zoneRectangle(z);if(!r){toast('This polygon can be preserved or deleted; rectangle editing is unavailable.');return;}setTool(z.kind==='virtual_wall'?'wall':'zone');app.editingZone=index;app.selection=r;app.selectionContext=mapContext(app.map);$('zone-restriction').value=z.can_clean?'mop':z.can_mop?'vacuum':'all';renderSelection();drawMap();}
+function editZone(index) {if(!zoneEditingReady())return;const z=app.map.zones[index];if(z.read_only)return;const r=zoneRectangle(z);if(!r){toast('Dieses Polygon kann beibehalten oder gelöscht werden; Rechteckbearbeitung nicht verfügbar.');return;}setTool(z.kind==='virtual_wall'?'wall':'zone');app.editingZone=index;app.selection=r;app.selectionContext=mapContext(app.map);$('zone-restriction').value=z.can_clean?'mop':z.can_mop?'vacuum':'all';renderSelection();drawMap();}
 async function changeZone(operation,index=null) {
  if(!zoneEditingReady()||(index!==null&&app.map.zones[index]?.read_only))return false;
  const classified=app.status?.capabilities.zone_restriction_classes!==false;const flags={can_clean:classified&&$('zone-restriction').value==='mop',can_mop:classified&&$('zone-restriction').value==='vacuum'};
@@ -512,13 +512,13 @@ async function changeZone(operation,index=null) {
  if(!base)return false;const target=structuredClone(base);if(operation==='delete')target.splice(index,1);else {const z=app.tool==='wall'?wallZone(rect):rectangleZone(rect,flags);if(operation==='add')target.push(z);else target[index]=z;}
  if(app.status?.capabilities.virtual_walls)target.sort((a,b)=>Number(b.kind==='virtual_wall')-Number(a.kind==='virtual_wall'));
  const ok=await sendCommand('set_forbidden',{operation,index,rect,flags,...(app.tool==='wall'&&rect?{kind:'virtual_wall',line:wallZone(rect).points}:{}),base_zones:base,map_context:context});
- if(ok){app.pendingZones={target,base,context,at:Date.now()};setTool('pan');$('command-result').textContent='Zone update sent. Waiting for the robot map.';renderStatus();renderZones();updateZoneFeedback();}return ok;
+ if(ok){app.pendingZones={target,base,context,at:Date.now()};setTool('pan');$('command-result').textContent='Zonen-Änderung gesendet. Warte auf die Roboter-Karte.';renderStatus();renderZones();updateZoneFeedback();}return ok;
 }
-function updateZoneFeedback() {const p=app.pendingZones;if(!p||!app.map?.available)return;const sameMap=JSON.stringify(p.context)===JSON.stringify(mapContext(app.map));if(sameMap&&zoneSignature(p.target)===zoneSignature(app.map.zones)){$('command-result').textContent='Zones confirmed in the robot map.';toast('Zones confirmed by the robot');app.pendingZones=null;}else if(!sameMap||zoneSignature(p.base)!==zoneSignature(app.map.zones)||Date.now()-p.at>30000){$('command-result').textContent='Zone update not confirmed exactly. Review the robot map before retrying.';toast('Review the zones returned by the robot');app.pendingZones=null;}}
+function updateZoneFeedback() {const p=app.pendingZones;if(!p||!app.map?.available)return;const sameMap=JSON.stringify(p.context)===JSON.stringify(mapContext(app.map));if(sameMap&&zoneSignature(p.target)===zoneSignature(app.map.zones)){$('command-result').textContent='Zonen in der Roboter-Karte bestätigt.';toast('Zonen vom Roboter bestätigt');app.pendingZones=null;}else if(!sameMap||zoneSignature(p.base)!==zoneSignature(app.map.zones)||Date.now()-p.at>30000){$('command-result').textContent='Zonen-Änderung nicht exakt bestätigt. Roboter-Karte vor erneutem Versuch prüfen.';toast('Vom Roboter zurückgegebene Zonen prüfen');app.pendingZones=null;}}
 function renderZones() {
  document.querySelector('[data-tool=wall]').classList.toggle('hidden',!app.status?.capabilities.virtual_walls);
  const zones=app.map?.zones || [];const list=$('zone-list');list.classList.toggle('hidden',!zones.length);list.replaceChildren();
- zones.forEach((zone,index)=>{const chip=document.createElement('span');chip.className='zone-chip';const edit=document.createElement('button');edit.textContent=`${zone.kind==='virtual_wall'?'Wall':'Zone'} ${index+1}`;edit.setAttribute('aria-label',`Edit ${zone.kind==='virtual_wall'?'wall':'zone'} ${index+1}`);edit.disabled=zone.read_only||!zoneEditingReady();edit.addEventListener('click',()=>editZone(index));chip.append(edit);const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label',`Remove ${zone.kind==='virtual_wall'?'wall':'zone'} ${index+1}`);remove.title=`Delete ${zone.kind==='virtual_wall'?'wall':'zone'} ${index+1}`;remove.disabled=zone.read_only||!zoneEditingReady();remove.addEventListener('click',()=>changeZone('delete',index));chip.append(remove);chip.title=zone.read_only?(zone.kind==='virtual_wall'?'Virtual wall · read only':'Forbidden polygon · restriction classes unknown · read only'):zone.kind==='virtual_wall'?'Virtual wall · × to delete':zone.can_clean?'No mopping':zone.can_mop?'No vacuuming':'No cleaning or mopping';list.append(chip);});
+ zones.forEach((zone,index)=>{const chip=document.createElement('span');chip.className='zone-chip';const edit=document.createElement('button');edit.textContent=`${zone.kind==='virtual_wall'?'Wand':'Zone'} ${index+1}`;edit.setAttribute('aria-label',`Bearbeiten: ${zone.kind==='virtual_wall'?'Wand':'Zone'} ${index+1}`);edit.disabled=zone.read_only||!zoneEditingReady();edit.addEventListener('click',()=>editZone(index));chip.append(edit);const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label',`Entfernen: ${zone.kind==='virtual_wall'?'Wand':'Zone'} ${index+1}`);remove.title=`Löschen: ${zone.kind==='virtual_wall'?'Wand':'Zone'} ${index+1}`;remove.disabled=zone.read_only||!zoneEditingReady();remove.addEventListener('click',()=>changeZone('delete',index));chip.append(remove);chip.title=zone.read_only?(zone.kind==='virtual_wall'?'Virtuelle Wand · schreibgeschützt':'Sperr-Polygon · Einschränkungsklassen unbekannt · schreibgeschützt'):zone.kind==='virtual_wall'?'Virtuelle Wand · × zum Löschen':zone.can_clean?'Kein Wischen':zone.can_mop?'Kein Saugen':'Keine Reinigung oder Wischen';list.append(chip);});
 }
 function visibleMapZones(map) {return (map.zones||[]).filter((zone,index)=>!((app.tool==='zone'||app.tool==='wall')&&app.selection&&app.editingZone===index));}
 function zoneAtPoint(point,map) {for(let index=(map.zones||[]).length-1;index>=0;index--){const rect=zoneRectangle(map.zones[index]);if(rect&&insideSelection(point,rect))return index;}return null;}
@@ -591,7 +591,7 @@ document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click'
 document.querySelectorAll('[data-tool]').forEach(el=>el.addEventListener('click',()=>setTool(el.dataset.tool)));
 $('add-schedule').addEventListener('click',()=>openSchedule());for(const id of ['close-schedule','cancel-schedule'])$(id).addEventListener('click',()=>$('schedule-dialog').close());
 $('weekdays-preset').addEventListener('click',()=>{app.days=new Set([1,2,3,4,5]);renderDays();});$('everyday-preset').addEventListener('click',()=>{app.days=new Set([0,1,2,3,4,5,6]);renderDays();});
-$('copy-cron').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('cron-preview').textContent);toast('Crontab copied');}catch{toast('Select the crontab text to copy it.');}});
+$('copy-cron').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('cron-preview').textContent);toast('Crontab kopiert');}catch{toast('Crontab-Text zum Kopieren markieren.');}});
 $('access-button').addEventListener('click',()=>$('access-dialog').showModal());$('close-access').addEventListener('click',()=>$('access-dialog').close());
 $('clear-access').addEventListener('click',()=>{app.key='';laserSchedule();sessionStorage.removeItem('zigma-key');$('access-key').value='';$('access-dialog').close();refresh();});
 $('access-form').addEventListener('submit',async event=>{event.preventDefault();app.key=$('access-key').value.trim();try{await api('/api/status');sessionStorage.setItem('zigma-key',app.key);laserSchedule();$('access-error').classList.add('hidden');$('access-dialog').close();await refresh();await loadSchedules();await loadEvents();}catch(error){$('access-error').textContent=error.message;$('access-error').classList.remove('hidden');}});
@@ -604,25 +604,25 @@ $('laser-rotate').addEventListener('click',()=>{laserView.mode=laserView.mode===
 function renderTimezones(){
  const select=$('settings-timezone'),selected=select.value||app.settings?.timezone;select.replaceChildren();
  const zones=[...new Set([app.settings.timezone,...(app.settings.timezones||[])])].sort();let group=null,region='';
- for(const zone of zones){const next=zone.includes('/')?zone.split('/')[0]:'Other';if(next!==region){group=document.createElement('optgroup');group.label=next;select.append(group);region=next;}const option=document.createElement('option');option.value=zone;option.textContent=zone.replaceAll('_',' ');group.append(option);}
+ for(const zone of zones){const next=zone.includes('/')?zone.split('/')[0]:'Weitere';if(next!==region){group=document.createElement('optgroup');group.label=next;select.append(group);region=next;}const option=document.createElement('option');option.value=zone;option.textContent=zone.replaceAll('_',' ');group.append(option);}
  select.value=selected;
 }
 function renderOptionValues(s){
  for(const [key,id] of [['over_ridge','settings-over-ridge'],['continue_clean','settings-continue-clean']]){const input=$(id);input.disabled=!s.options_editable||typeof s[key]!=='boolean';input.checked=s[key]===true;}
  $('settings-volume').disabled=!s.options_editable||!Number.isFinite(s.volume);$('audio-save').disabled=$('settings-volume').disabled;
- if(Number.isFinite(s.volume))$('settings-volume').value=s.volume;$('volume-value').textContent=Number.isFinite(s.volume)?`${s.volume}%`:'Unavailable';
- $('options-status').textContent=typeof s.over_ridge==='boolean'&&typeof s.continue_clean==='boolean'?'':'Waiting for robot settings.';
+ if(Number.isFinite(s.volume))$('settings-volume').value=s.volume;$('volume-value').textContent=Number.isFinite(s.volume)?`${s.volume}%`:'Nicht verfügbar';
+ $('options-status').textContent=typeof s.over_ridge==='boolean'&&typeof s.continue_clean==='boolean'?'':'Warte auf Roboter-Einstellungen.';
 }
-function renderNtp(s){$('ntp-status').textContent=`${s.ntp_enabled?'Automatic time':'Automatic sync not confirmed'} · ${{requested:'Sync requested…',running:'Syncing…',success:'Synced',failed:'Sync failed',idle:'Ready'}[s.ntp_sync_status]||'Ready'}`;$('ntp-sync').disabled=!s.editable||['requested','running'].includes(s.ntp_sync_status);}
+function renderNtp(s){$('ntp-status').textContent=`${s.ntp_enabled?'Automatische Zeit':'Automatische Synchronisierung nicht bestätigt'} · ${{requested:'Synchronisierung angefordert…',running:'Synchronisiere…',success:'Synchronisiert',failed:'Synchronisierung fehlgeschlagen',idle:'Bereit'}[s.ntp_sync_status]||'Bereit'}`;$('ntp-sync').disabled=!s.editable||['requested','running'].includes(s.ntp_sync_status);}
 function renderExperiments(s){
  $('experimental-auto-wakeup').checked=s.experimental_auto_wakeup===true;
  $('experimental-manual-control').checked=s.experimental_manual_control===true;
  for(const id of ['experimental-auto-wakeup','experimental-manual-control','experimental-save'])$(id).disabled=s.experimental_editable!==true;
- if(!s.experimental_editable)$('experimental-result').textContent='Experimental configuration is invalid or unavailable.';
+ if(!s.experimental_editable)$('experimental-result').textContent='Experimentelle Konfiguration ungültig oder nicht verfügbar.';
 }
 async function loadSettings(){
  const s=await api('/api/settings');app.settings=s;$('settings-name').value=s.robot_name;$('settings-timezone').replaceChildren();renderTimezones();$('settings-timezone').value=s.timezone;$('settings-ntp-server').value=s.ntp_server||'';$('settings-area-unit').value=s.area_unit||'m2';
- $('settings-mode').textContent=s.simulated?'SIMULATED':'LOCAL';$('settings-current-time').textContent=`${s.local_datetime.replace('T',' ')} · ${s.timezone}`;
+ $('settings-mode').textContent=s.simulated?'SIMULIERT':'LOKAL';$('settings-current-time').textContent=`${s.local_datetime.replace('T',' ')} · ${s.timezone}`;
  $('general-save').disabled=!s.editable||!s.options_editable||typeof s.over_ridge!=='boolean'||typeof s.continue_clean!=='boolean';
  $('ssh-submit').disabled=!s.ssh_available;renderExperiments(s);renderOptionValues(s);renderNtp(s);await Promise.all([loadVoices(),loadTelegram()]);
 }
@@ -631,17 +631,17 @@ async function saveSetting(action,value,button){
  try{
   const s=await api('/api/settings',{method:'PUT',body:JSON.stringify({action,value})});app.settings=s;
   const option=['volume','continue_clean','over_ridge'].includes(action);
-  result.textContent=s.simulated?'Saved in demo.':option?'Sent. Waiting for the robot to confirm.':action==='ntp_sync'?'Sync requested.':'Saved.';result.classList.remove('hidden');
+  result.textContent=s.simulated?'In der Demo gespeichert.':option?'Gesendet. Warte auf Roboter-Bestätigung.':action==='ntp_sync'?'Synchronisierung angefordert.':'Gespeichert.';result.classList.remove('hidden');
   await refresh();renderNtp(s);
-  if(option&&!s.simulated){let confirmed=false;for(let i=0;i<5;i++){await new Promise(resolve=>setTimeout(resolve,1300));const actual=await api('/api/settings');if(String(actual[action])===String(value)){confirmed=true;app.settings=actual;renderOptionValues(actual);break;}}result.textContent=confirmed?'Robot setting confirmed.':'Sent, but not confirmed. Refresh before retrying.';}
-  if(action==='ntp_sync'&&!s.simulated){for(let i=0;i<15;i++){await new Promise(resolve=>setTimeout(resolve,2000));const actual=await api('/api/settings');renderNtp(actual);if(['success','failed'].includes(actual.ntp_sync_status)){result.textContent=actual.ntp_sync_status==='success'?'Clock synchronized.':'Synchronization failed.';break;}}}
+  if(option&&!s.simulated){let confirmed=false;for(let i=0;i<5;i++){await new Promise(resolve=>setTimeout(resolve,1300));const actual=await api('/api/settings');if(String(actual[action])===String(value)){confirmed=true;app.settings=actual;renderOptionValues(actual);break;}}result.textContent=confirmed?'Roboter-Einstellung bestätigt.':'Gesendet, aber nicht bestätigt. Vor erneutem Versuch aktualisieren.';}
+  if(action==='ntp_sync'&&!s.simulated){for(let i=0;i<15;i++){await new Promise(resolve=>setTimeout(resolve,2000));const actual=await api('/api/settings');renderNtp(actual);if(['success','failed'].includes(actual.ntp_sync_status)){result.textContent=actual.ntp_sync_status==='success'?'Uhr synchronisiert.':'Synchronisierung fehlgeschlagen.';break;}}}
  }catch(error){result.textContent=error.message;result.classList.remove('hidden');}finally{button.disabled=false;}
 }
 // Submit changed fields only; preserve existing names accepted by the installer.
 // Checkboxes remain drafts until Save.
 async function saveSettingsGroup(formId,resultId,values,afterSave){
  const form=$(formId),result=$(resultId),controls=[...form.querySelectorAll('input,select,button')],disabled=controls.map(c=>c.disabled);
- const completed=[];controls.forEach(c=>c.disabled=true);result.textContent='Saving…';
+ const completed=[];controls.forEach(c=>c.disabled=true);result.textContent='Speichere…';
  try{
   let latest=app.settings;
   const changed=values.filter(([action,value])=>String(app.settings?.[action==='name'?'robot_name':action])!==String(value));
@@ -651,8 +651,8 @@ async function saveSettingsGroup(formId,resultId,values,afterSave){
   const options=changed.filter(([key])=>['volume','over_ridge','continue_clean'].includes(key));
   let confirmed=latest.simulated||!options.length;
   for(let i=0;!confirmed&&i<5;i++){await new Promise(resolve=>setTimeout(resolve,1300));const actual=await api('/api/settings');confirmed=options.every(([key,value])=>String(actual[key])===value);}
-  result.textContent=confirmed?'Saved.':'Saved; robot options await confirmation.';
- }catch(error){result.textContent=(completed.length?'Some settings were saved. ':'')+error.message+' Check before retrying.';}
+  result.textContent=confirmed?'Gespeichert.':'Gespeichert; Roboter-Optionen warten auf Bestätigung.';
+ }catch(error){result.textContent=(completed.length?'Einige Einstellungen wurden gespeichert. ':'')+error.message+' Vor erneutem Versuch prüfen.';}
  finally{controls.forEach((c,i)=>c.disabled=disabled[i]);}
 }
 $('general-form').addEventListener('submit',e=>{
@@ -675,7 +675,7 @@ $('audio-form').addEventListener('submit',async e=>{
  await saveSettingsGroup('audio-form','audio-result',[['volume',$('settings-volume').value]],async()=>{
   for(const [name,change] of pending){
    if(change.restore)await api('/api/voices/restore',{method:'POST',body:JSON.stringify({name})});
-   else {const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(new Error('Could not read '+change.file.name));r.readAsDataURL(change.file);});await api('/api/voices',{method:'PUT',body:JSON.stringify({name,data})});}
+   else {const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(new Error('Datei konnte nicht gelesen werden: '+change.file.name));r.readAsDataURL(change.file);});await api('/api/voices',{method:'PUT',body:JSON.stringify({name,data})});}
    pendingVoices.delete(name);
   }
  });
@@ -685,47 +685,47 @@ $('ntp-sync').addEventListener('click',e=>saveSetting('ntp_sync','',e.currentTar
 let voiceObjectURL=null;
 async function loadVoices(){app.voices=await api('/api/voices');renderVoices();}
 function renderVoices(){
- const list=$('voices-list');list.replaceChildren();if(!app.voices?.available){list.textContent='Voice files unavailable.';return;}
+ const list=$('voices-list');list.replaceChildren();if(!app.voices?.available){list.textContent='Sprachdateien nicht verfügbar.';return;}
  const query=$('voice-search').value.toLowerCase();
  for(const item of [...app.voices.items].sort((a,b)=>a.name.localeCompare(b.name))){if(!item.name.toLowerCase().includes(query))continue;
   const row=document.createElement('div');row.className='voice-row';row.setAttribute('role','listitem');const title=document.createElement('strong');title.textContent=item.name;row.append(title);const actions=document.createElement('div');actions.className='voice-actions';
   const add=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className='quiet-button';b.textContent=text;b.addEventListener('click',async()=>{b.disabled=true;try{await fn();}catch(error){showError(error);}finally{b.disabled=false;}});actions.append(b);return b;};
-  add('Play',async()=>{const r=await fetch(`/api/voices/${encodeURIComponent(item.name)}`,{headers:{Authorization:`Bearer ${app.key}`}});if(!r.ok)throw new Error('Voice could not be loaded.');if(voiceObjectURL)URL.revokeObjectURL(voiceObjectURL);voiceObjectURL=URL.createObjectURL(await r.blob());const player=$('voice-player');player.src=voiceObjectURL;player.classList.remove('hidden');await player.play();});
+  add('Abspielen',async()=>{const r=await fetch(`/api/voices/${encodeURIComponent(item.name)}`,{headers:{Authorization:`Bearer ${app.key}`}});if(!r.ok)throw new Error('Sprachdatei konnte nicht geladen werden.');if(voiceObjectURL)URL.revokeObjectURL(voiceObjectURL);voiceObjectURL=URL.createObjectURL(await r.blob());const player=$('voice-player');player.src=voiceObjectURL;player.classList.remove('hidden');await player.play();});
   const upload=document.createElement('input');upload.type='file';upload.accept='.mp3,audio/mpeg';upload.hidden=true;row.append(upload);
-  add('Replace',()=>upload.click());
-  upload.addEventListener('change',()=>{const file=upload.files[0];if(!file)return;if(file.size>app.voices.max_bytes){showError(new Error('Maximum MP3 size: 512 KB.'));return;}pendingVoices.set(item.name,{file});renderVoices();});
-  const restore=add('Restore original',()=>{pendingVoices.set(item.name,{restore:true});renderVoices();});restore.disabled=!item.original_available;
+  add('Ersetzen',()=>upload.click());
+  upload.addEventListener('change',()=>{const file=upload.files[0];if(!file)return;if(file.size>app.voices.max_bytes){showError(new Error('Maximale MP3-Größe: 512 KB.'));return;}pendingVoices.set(item.name,{file});renderVoices();});
+  const restore=add('Original wiederherstellen',()=>{pendingVoices.set(item.name,{restore:true});renderVoices();});restore.disabled=!item.original_available;
   const pending=pendingVoices.get(item.name);
-  if(pending){const note=document.createElement('small');note.className='voice-pending';note.textContent=pending.restore?'Restore original on Save':`On Save: ${pending.file.name}`;row.append(note);add('Undo',()=>{pendingVoices.delete(item.name);renderVoices();});}
+  if(pending){const note=document.createElement('small');note.className='voice-pending';note.textContent=pending.restore?'Original beim Speichern wiederherstellen':`Beim Speichern: ${pending.file.name}`;row.append(note);add('Rückgängig',()=>{pendingVoices.delete(item.name);renderVoices();});}
   if(audioSaving)actions.querySelectorAll('button').forEach(b=>b.disabled=true);
   row.append(actions);list.append(row);
  }
 }
 $('voice-search').addEventListener('input',renderVoices);
-$('ssh-form').addEventListener('submit',async e=>{e.preventDefault();const file=$('ssh-public-key').files[0];if(!file)return;if(file.size>8192){$('ssh-result').textContent='Choose a public key file up to 8 KB.';return;}e.submitter.disabled=true;try{const result=await api('/api/ssh-keys',{method:'POST',body:JSON.stringify({public_key:await file.text()})});$('ssh-result').textContent=result.added?'Public key added. Existing keys kept.':'This key is already installed.';$('ssh-form').reset();}catch(error){$('ssh-result').textContent=error.message;}finally{e.submitter.disabled=false;}});
+$('ssh-form').addEventListener('submit',async e=>{e.preventDefault();const file=$('ssh-public-key').files[0];if(!file)return;if(file.size>8192){$('ssh-result').textContent='Öffentliche Schlüsseldatei bis 8 KB wählen.';return;}e.submitter.disabled=true;try{const result=await api('/api/ssh-keys',{method:'POST',body:JSON.stringify({public_key:await file.text()})});$('ssh-result').textContent=result.added?'Öffentlicher Schlüssel hinzugefügt. Bestehende Schlüssel bleiben erhalten.':'Dieser Schlüssel ist bereits installiert.';$('ssh-form').reset();}catch(error){$('ssh-result').textContent=error.message;}finally{e.submitter.disabled=false;}});
 
-$('password-form').addEventListener('submit',async event=>{event.preventDefault();const next=$('password-new').value;if(next!==$('password-repeat').value){toast('New passwords do not match');return;}const button=event.submitter;button.disabled=true;try{await api('/api/access-key',{method:'PUT',body:JSON.stringify({current_key:$('password-current').value,new_key:next})});app.key=next;sessionStorage.setItem('zigma-key',next);$('password-form').reset();toast('Access password changed. Other tabs must sign in again.');await loadEvents();}catch(error){showError(error);}finally{button.disabled=false;}});
+$('password-form').addEventListener('submit',async event=>{event.preventDefault();const next=$('password-new').value;if(next!==$('password-repeat').value){toast('Neue Passwörter stimmen nicht überein');return;}const button=event.submitter;button.disabled=true;try{await api('/api/access-key',{method:'PUT',body:JSON.stringify({current_key:$('password-current').value,new_key:next})});app.key=next;sessionStorage.setItem('zigma-key',next);$('password-form').reset();toast('Zugangspasswort geändert. Andere Tabs müssen sich neu anmelden.');await loadEvents();}catch(error){showError(error);}finally{button.disabled=false;}});
 
 // Saved maps and master copies never replace the live control canvas.
 const savedPreviewCache=new Map();
 let savedCatalogGeneration=0,savedMapMutation=false;
 function savedPreviewPixels(preview) {
  const w=preview.preview_width,h=preview.preview_height,hex=preview.pixels;
- if(preview.orientation!=='row0_top_v2'||preview.encoding!=='occupancy-u8-hex'||!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>400||h>400||typeof hex!=='string'||hex.length!==w*h*2||!/^[0-9a-f]+$/.test(hex))throw new Error('Invalid or outdated saved-map preview. Reload the page.');
+ if(preview.orientation!=='row0_top_v2'||preview.encoding!=='occupancy-u8-hex'||!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>400||h>400||typeof hex!=='string'||hex.length!==w*h*2||!/^[0-9a-f]+$/.test(hex))throw new Error('Ungültige oder veraltete Kartenvorschau. Seite neu laden.');
  const rgba=new Uint8ClampedArray(w*h*4);
  for(let i=0;i<w*h;i++){const value=parseInt(hex.slice(i*2,i*2+2),16),offset=i*4;const colour=value===0?[235,238,233]:[value,value,value];rgba.set([...colour,255],offset);}
  return rgba;
 }
 async function showSavedPreview(item,card,generation) {
  const button=card.querySelector('.saved-preview-button'),canvas=card.querySelector('canvas'),note=card.querySelector('.saved-preview-note');
- button.disabled=true;note.textContent='Reading saved map…';
+ button.disabled=true;note.textContent='Gespeicherte Karte wird gelesen…';
  try {
   const key=previewKey(item);let preview=savedPreviewCache.get(key);
-  if(!preview){preview=await api(item.uid?`/api/map-library/${item.uid}/preview`:`/api/maps/${item.id}/preview`);if(preview.id!==item.id||preview.revision!==item.revision||(item.uid&&preview.uid!==item.uid))throw new Error('The saved map changed. Refresh the catalog.');savedPreviewPixels(preview);savedPreviewCache.set(key,preview);}
+  if(!preview){preview=await api(item.uid?`/api/map-library/${item.uid}/preview`:`/api/maps/${item.id}/preview`);if(preview.id!==item.id||preview.revision!==item.revision||(item.uid&&preview.uid!==item.uid))throw new Error('Die gespeicherte Karte hat sich geändert. Katalog aktualisieren.');savedPreviewPixels(preview);savedPreviewCache.set(key,preview);}
   if(generation!==savedCatalogGeneration)return;
   canvas.width=preview.preview_width;canvas.height=preview.preview_height;canvas.getContext('2d').putImageData(new ImageData(savedPreviewPixels(preview),canvas.width,canvas.height),0,0);canvas.classList.remove('hidden');
-  button.textContent='Preview loaded';note.textContent=item.uid?'Protected copy · unchanged by cleaning':'Saved floor geometry';
- }catch(error){if(generation===savedCatalogGeneration){note.textContent=error.message;button.textContent='Load preview';button.disabled=false;}}
+  button.textContent='Vorschau geladen';note.textContent=item.uid?'Geschützte Kopie · wird beim Reinigen nicht verändert':'Gespeicherte Grundrissgeometrie';
+ }catch(error){if(generation===savedCatalogGeneration){note.textContent=error.message;button.textContent='Vorschau laden';button.disabled=false;}}
 }
 function previewKey(item){return `${item.uid?'master:'+item.uid:'robot:'+item.id}:${item.revision}:row0_top_v2`;}
 function newCopyId(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');}
@@ -740,91 +740,91 @@ async function mapMutation(button,work){
 }
 function mapCard(item,generation){
  const card=document.createElement('article');card.className='saved-map-card';
- card.innerHTML='<div class="saved-map-heading"><h2></h2><span class="tiny-badge hidden"></span></div><div class="saved-map-preview"><canvas class="hidden" role="img"></canvas><button class="quiet-button saved-preview-button">Load preview</button><p class="saved-preview-note">Preview loads on demand</p></div><p class="saved-map-details"></p><div class="saved-map-actions"></div>';
- card.querySelector('h2').textContent=item.name||`Map ${item.id}`;card.querySelector('canvas').setAttribute('aria-label',`Saved floor geometry for ${item.name||'map '+item.id}`);
- const at=item.uid?item.created_at:item.saved_at;card.querySelector('.saved-map-details').textContent=`${item.uid?'Copied':'Saved'} ${dateFormat.format(new Date(at*1000))} · Map ${item.id} · ${item.width} × ${item.height} cells`;
+ card.innerHTML='<div class="saved-map-heading"><h2></h2><span class="tiny-badge hidden"></span></div><div class="saved-map-preview"><canvas class="hidden" role="img"></canvas><button class="quiet-button saved-preview-button">Vorschau laden</button><p class="saved-preview-note">Vorschau wird bei Bedarf geladen</p></div><p class="saved-map-details"></p><div class="saved-map-actions"></div>';
+ card.querySelector('h2').textContent=item.name||`Karte ${item.id}`;card.querySelector('canvas').setAttribute('aria-label',`Gespeicherte Grundrissgeometrie für ${item.name||'Karte '+item.id}`);
+ const at=item.uid?item.created_at:item.saved_at;card.querySelector('.saved-map-details').textContent=`${item.uid?'Kopiert':'Gespeichert'} ${dateFormat.format(new Date(at*1000))} · Karte ${item.id} · ${item.width} × ${item.height} Zellen`;
  card.querySelector('.saved-preview-button').addEventListener('click',()=>showSavedPreview(item,card,generation));return card;
 }
 function mapButton(parent,label,primary=false){const button=document.createElement('button');button.type='button';button.className=primary?'primary-button small':'quiet-button';button.textContent=label;parent.append(button);return button;}
 function mapNameForm(card,item,save){
- const form=document.createElement('form');form.className='saved-map-name';form.innerHTML=`<label class="field">Name in ${appName()}<input maxlength="48" required autocomplete="off"></label><button type="submit" class="quiet-button">Save name</button><p class="saved-name-result" role="status"></p>`;
- const input=form.querySelector('input');input.value=item.name||'';input.placeholder=`Map ${item.id}`;input.setAttribute('aria-label',`Name for ${item.uid?'master copy':'map'} ${item.name||item.id}`);
+ const form=document.createElement('form');form.className='saved-map-name';form.innerHTML=`<label class="field">Name in ${appName()}<input maxlength="48" required autocomplete="off"></label><button type="submit" class="quiet-button">Namen speichern</button><p class="saved-name-result" role="status"></p>`;
+ const input=form.querySelector('input');input.value=item.name||'';input.placeholder=`Karte ${item.id}`;input.setAttribute('aria-label',`Name für ${item.uid?'Master-Kopie':'Karte'} ${item.name||item.id}`);
  form.addEventListener('submit',event=>{event.preventDefault();mapMutation(form.querySelector('button'),()=>save(input.value.trim()));});card.querySelector('.saved-map-actions').append(form);return input;
 }
 function renderRobotMap(item,catalog,list,generation){
  const card=mapCard(item,generation),actions=card.querySelector('.saved-map-actions'),badge=card.querySelector('.tiny-badge');
- if(item.id===(catalog.native_active_id||catalog.last_observed_active_id)){badge.classList.remove('hidden');badge.textContent=catalog.native_active_id?'ACTIVE · ROBOT CACHE':'LAST OBSERVED ACTIVE';}
- if(item.native_reference_id){const note=document.createElement('p');note.textContent=`File slot ${item.id} · Native reference ${item.native_reference_id}${catalog.reference_file_slot===item.id?' · Matches the cached reference; alignment unconfirmed':catalog.reference_ambiguous?' · Reference shared by several files':''}`;actions.append(note);}
- if(catalog.read_only){const note=document.createElement('p');const reference=catalog.native_map_reference;note.textContent='Saved map · read only · position and trajectory unavailable';
-  if(reference&&/^[1-9][0-9]*$/.test(reference.id))note.textContent+=` · Robot map reference ${reference.id} ${savedReferenceSlot(catalog)===item.id?'(cached reference matches; alignment unconfirmed)':'(cached; not matched to this saved file)'}`;actions.append(note);list.append(card);if(catalog.items.length===1)showSavedPreview(item,card,generation);return;}
- const input=mapNameForm(card,item,async name=>{await api('/api/maps/name',{method:'PUT',body:JSON.stringify({id:item.id,revision:item.revision,previous_name:item.name,name})});return `Name saved in ${appName()}.`;});
- const save=mapButton(actions,'Save master copy',true);save.disabled=!catalog.library_available;
- save.addEventListener('click',()=>mapMutation(save,async()=>{item.saveUid ||= newCopyId();await api('/api/map-library/save',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,uid:item.saveUid,name:input.value.trim()||item.name||`Map ${item.id}`})});return 'Master copy saved separately on the robot. Cleaning will not overwrite it.';}));
+ if(item.id===(catalog.native_active_id||catalog.last_observed_active_id)){badge.classList.remove('hidden');badge.textContent=catalog.native_active_id?'AKTIV · ROBOTER-CACHE':'ZULETZT AKTIV BEOBACHTET';}
+ if(item.native_reference_id){const note=document.createElement('p');note.textContent=`Dateislot ${item.id} · Native Referenz ${item.native_reference_id}${catalog.reference_file_slot===item.id?' · Entspricht der zwischengespeicherten Referenz; Ausrichtung unbestätigt':catalog.reference_ambiguous?' · Referenz von mehreren Dateien geteilt':''}`;actions.append(note);}
+ if(catalog.read_only){const note=document.createElement('p');const reference=catalog.native_map_reference;note.textContent='Gespeicherte Karte · schreibgeschützt · Position und Verlauf nicht verfügbar';
+  if(reference&&/^[1-9][0-9]*$/.test(reference.id))note.textContent+=` · Roboter-Kartenreferenz ${reference.id} ${savedReferenceSlot(catalog)===item.id?'(zwischengespeicherte Referenz passt; Ausrichtung unbestätigt)':'(zwischengespeichert; nicht dieser Datei zugeordnet)'}`;actions.append(note);list.append(card);if(catalog.items.length===1)showSavedPreview(item,card,generation);return;}
+ const input=mapNameForm(card,item,async name=>{await api('/api/maps/name',{method:'PUT',body:JSON.stringify({id:item.id,revision:item.revision,previous_name:item.name,name})});return `Name gespeichert in ${appName()}.`;});
+ const save=mapButton(actions,'Master-Kopie speichern',true);save.disabled=!catalog.library_available;
+ save.addEventListener('click',()=>mapMutation(save,async()=>{item.saveUid ||= newCopyId();await api('/api/map-library/save',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,uid:item.saveUid,name:input.value.trim()||item.name||`Karte ${item.id}`})});return 'Master-Kopie separat auf dem Roboter gespeichert. Reinigung überschreibt sie nicht.';}));
  if(item.id===catalog.native_active_id){
-  const clear=mapButton(actions,'Clear current map · start fresh');clear.classList.add('destructive-map-button');clear.disabled=!savedMapClearReady(item,catalog,app.status);
-  clear.addEventListener('click',async()=>{if(!await confirmMapAction('Clear the current robot map?',`${item.name||'Map '+item.id} will be discarded from navigation. Choose whether to save a protected backup first; existing master copies are kept. Plan to map your home again on the next full clean, and review no-go zones afterward. No cleaning starts automatically.`,'Clear map','CLEAR',true))return;
+  const clear=mapButton(actions,'Aktuelle Karte löschen · neu beginnen');clear.classList.add('destructive-map-button');clear.disabled=!savedMapClearReady(item,catalog,app.status);
+  clear.addEventListener('click',async()=>{if(!await confirmMapAction('Aktuelle Roboter-Karte löschen?',`${item.name||'Karte '+item.id} wird aus der Navigation entfernt. Wähle, ob vorher eine geschützte Sicherung gespeichert wird; bestehende Master-Kopien bleiben erhalten. Plane die nächste Komplettreinigung zum Neukartieren ein und prüfe danach die Sperrzonen. Es startet keine Reinigung automatisch.`,'Karte löschen','CLEAR',true))return;
    const backup=$('map-action-backup').checked;
-   mapMutation(clear,async()=>{item.clearUid ||= newCopyId();await api('/api/maps/clear',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,active_id:catalog.native_active_id,uid:item.clearUid,name:`Before clear · ${item.name||'Map '+item.id}`.slice(0,48),confirm:true,backup,confirmation_text:'CLEAR'})});app.mapTag=null;app.map={available:false,reset_pending:true,warning:'Clear request sent. Waiting for a new map.'};app.activeArea=null;app.selection=null;app.pendingZones=null;saveArea();setTool('pan');renderZones();drawMap();return `Clear request dispatched. ${backup?'Backup kept.':'No new backup saved.'} The old map is hidden while waiting for a new robot map; start a full clean yourself when ready.`;});
+   mapMutation(clear,async()=>{item.clearUid ||= newCopyId();await api('/api/maps/clear',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,active_id:catalog.native_active_id,uid:item.clearUid,name:`Vor Löschung · ${item.name||'Karte '+item.id}`.slice(0,48),confirm:true,backup,confirmation_text:'CLEAR'})});app.mapTag=null;app.map={available:false,reset_pending:true,warning:'Löschauftrag gesendet. Warte auf eine neue Karte.'};app.activeArea=null;app.selection=null;app.pendingZones=null;saveArea();setTool('pan');renderZones();drawMap();return `Löschauftrag gesendet. ${backup?'Sicherung behalten.':'Keine neue Sicherung gespeichert.'} Die alte Karte bleibt ausgeblendet, bis eine neue Roboter-Karte vorliegt; starte bei Bedarf selbst eine Komplettreinigung.`;});
   });
  }
  if(item.id!==catalog.native_active_id){
- const remove=mapButton(actions,'Delete from robot');remove.disabled=!savedMapDeleteReady(item,catalog,app.status);remove.title=item.id===catalog.native_active_id?'The active map cannot be deleted':'Requires an idle robot and confirmed map identity';
- remove.addEventListener('click',async()=>{if(!await confirmMapAction('Delete this robot map?',`${item.name||'Map '+item.id} will be removed from the robot catalog. Choose whether to save a protected backup first. Existing protected copies are kept.`,'Delete map','',true))return;
+ const remove=mapButton(actions,'Vom Roboter löschen');remove.disabled=!savedMapDeleteReady(item,catalog,app.status);remove.title=item.id===catalog.native_active_id?'Die aktive Karte kann nicht gelöscht werden':'Erfordert einen freien Roboter und bestätigte Kartenidentität';
+ remove.addEventListener('click',async()=>{if(!await confirmMapAction('Diese Roboter-Karte löschen?',`${item.name||'Karte '+item.id} wird aus dem Roboter-Katalog entfernt. Wähle, ob vorher eine geschützte Sicherung gespeichert wird. Bestehende geschützte Kopien bleiben erhalten.`,'Karte löschen','',true))return;
   const backup=$('map-action-backup').checked;
-  mapMutation(remove,async()=>{item.deleteUid ||= newCopyId();await api('/api/maps/delete',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,active_id:catalog.native_active_id,uid:item.deleteUid,name:`Backup · ${item.name||'Map '+item.id}`.slice(0,48),confirm:true,backup})});return `Deletion dispatched. ${backup?'Backup kept in the master library.':'No new backup saved.'} Refresh to confirm removal; do not repeat the order automatically.`;});
+  mapMutation(remove,async()=>{item.deleteUid ||= newCopyId();await api('/api/maps/delete',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,active_id:catalog.native_active_id,uid:item.deleteUid,name:`Sicherung · ${item.name||'Karte '+item.id}`.slice(0,48),confirm:true,backup})});return `Löschauftrag gesendet. ${backup?'Sicherung in der Master-Bibliothek behalten.':'Keine neue Sicherung gespeichert.'} Zum Bestätigen aktualisieren; Auftrag nicht automatisch wiederholen.`;});
  });
  }
  list.append(card);if(catalog.items.length===1||savedPreviewCache.has(previewKey(item)))showSavedPreview(item,card,generation);
 }
 function renderMasterMap(item,list,generation,catalog){
- const card=mapCard(item,generation),actions=card.querySelector('.saved-map-actions'),badge=card.querySelector('.tiny-badge');badge.classList.remove('hidden');badge.textContent=item.verified===false?'VERIFY COPY':item.deleted?'TRASH':item.kind==='reset_backup'?'BEFORE CLEAR':item.kind==='deletion_backup'?'DELETION BACKUP':'MASTER COPY';
+ const card=mapCard(item,generation),actions=card.querySelector('.saved-map-actions'),badge=card.querySelector('.tiny-badge');badge.classList.remove('hidden');badge.textContent=item.verified===false?'KOPIE PRÜFEN':item.deleted?'PAPIERKORB':item.kind==='reset_backup'?'VOR LÖSCHUNG':item.kind==='deletion_backup'?'LÖSCH-SICHERUNG':'MASTER-KOPIE';
  if(!item.deleted){
-  const activate=mapButton(actions,'Restore master to robot',true);
+  const activate=mapButton(actions,'Master auf Roboter wiederherstellen',true);
   activate.disabled=item.verified===false||!catalog?.restore_available||!app.status||( !app.status.fresh&&!(app.status.cache_available&&app.status.local_link_active))||app.status.error!=='NoError';
-  activate.title='Requires an idle robot. The master remains protected; working maps are backed up before replacement.';
+  activate.title='Erfordert einen freien Roboter. Der Master bleibt geschützt; Arbeitskarten werden vor dem Ersetzen gesichert.';
   activate.addEventListener('click',async()=>{
-   if(!await confirmMapAction('Restore this master to the robot?',`${item.name} (map ${item.id}) will become the robot’s working map, including the restrictions stored in that copy. Working maps that may be replaced will be backed up first. Use this copy only in its original floor and layout. The robot will not start cleaning. Type RESTORE to continue.`,'Restore master','RESTORE'))return;
+   if(!await confirmMapAction('Diesen Master auf dem Roboter wiederherstellen?',`${item.name} (Karte ${item.id}) wird zur Arbeitskarte des Roboters, einschließlich der in dieser Kopie gespeicherten Einschränkungen. Arbeitskarten, die ersetzt werden, werden vorher gesichert. Diese Kopie nur im ursprünglichen Grundriss verwenden. Der Roboter startet keine Reinigung. Zum Fortfahren RESTORE eingeben.`,'Master wiederherstellen','RESTORE'))return;
    mapMutation(activate,async()=>{
     const result=await api('/api/map-library/activate',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,active_id:catalog.restore_context.id,operation_uid:newCopyId(),active_backup_uid:newCopyId(),target_backup_uid:newCopyId(),confirm:true,confirmation_text:'RESTORE'})});
-    if(result.accepted){app.mapTag=null;app.map={available:false,reset_pending:true,warning:'Master restore sent. Waiting for native confirmation and a new map.'};app.activeArea=null;app.selection=null;app.pendingZones=null;saveArea();setTool('pan');renderZones();drawMap();}
-    return 'Restoration dispatched. No cleaning started. Refresh maps to check native confirmation; do not repeat the order automatically.';
+    if(result.accepted){app.mapTag=null;app.map={available:false,reset_pending:true,warning:'Master-Wiederherstellung gesendet. Warte auf native Bestätigung und eine neue Karte.'};app.activeArea=null;app.selection=null;app.pendingZones=null;saveArea();setTool('pan');renderZones();drawMap();}
+    return 'Wiederherstellung gesendet. Keine Reinigung gestartet. Karten aktualisieren, um die native Bestätigung zu prüfen; Auftrag nicht automatisch wiederholen.';
    });
   });
-  mapNameForm(card,item,async name=>{await api('/api/map-library/rename',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,name})});return 'Master copy renamed.';});
-  const remove=mapButton(actions,'Move to Trash');remove.addEventListener('click',async()=>{if(!await confirmMapAction('Move this copy to Trash?',`${item.name} will leave the master library. You can recover it from Trash. The robot map is not affected.`,'Move to Trash'))return;
-   mapMutation(remove,async()=>{await api('/api/map-library/trash',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,confirm:true})});return 'Master copy moved to Trash.';});
+  mapNameForm(card,item,async name=>{await api('/api/map-library/rename',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,name})});return 'Master-Kopie umbenannt.';});
+  const remove=mapButton(actions,'In den Papierkorb');remove.addEventListener('click',async()=>{if(!await confirmMapAction('Diese Kopie in den Papierkorb verschieben?',`${item.name} verlässt die Master-Bibliothek. Du kannst sie aus dem Papierkorb wiederherstellen. Die Roboter-Karte ist nicht betroffen.`,'In den Papierkorb'))return;
+   mapMutation(remove,async()=>{await api('/api/map-library/trash',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,confirm:true})});return 'Master-Kopie in den Papierkorb verschoben.';});
   });
  }else{
-  const restore=mapButton(actions,'Recover copy',true);restore.addEventListener('click',()=>mapMutation(restore,async()=>{await api('/api/map-library/restore',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version})});return 'Copy recovered to the master library. The active robot map was not changed.';}));
-  const purge=mapButton(actions,'Delete permanently');purge.addEventListener('click',async()=>{if(!await confirmMapAction('Permanently delete this copy?',`${item.name} will be permanently removed to free storage. This cannot be undone. Other master copies and the robot map are not affected.`,'Delete permanently'))return;
-   mapMutation(purge,async()=>{await api('/api/map-library/purge',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,confirm:true})});return 'Trashed copy permanently deleted.';});
+  const restore=mapButton(actions,'Kopie wiederherstellen',true);restore.addEventListener('click',()=>mapMutation(restore,async()=>{await api('/api/map-library/restore',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version})});return 'Kopie in die Master-Bibliothek wiederhergestellt. Die aktive Roboter-Karte wurde nicht geändert.';}));
+  const purge=mapButton(actions,'Endgültig löschen');purge.addEventListener('click',async()=>{if(!await confirmMapAction('Diese Kopie endgültig löschen?',`${item.name} wird endgültig entfernt, um Speicher freizugeben. Dies kann nicht rückgängig gemacht werden. Andere Master-Kopien und die Roboter-Karte sind nicht betroffen.`,'Endgültig löschen'))return;
+   mapMutation(purge,async()=>{await api('/api/map-library/purge',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,confirm:true})});return 'Papierkorb-Kopie endgültig gelöscht.';});
   });
  }
  list.append(card);if(savedPreviewCache.has(previewKey(item)))showSavedPreview(item,card,generation);
 }
 function renderClearAllMaps(catalog,list){
  if(!catalog.clear_all_available)return;
- if(catalog.clear_all){const note=document.createElement('p');note.textContent=catalog.clear_all.phase==='catalog_empty_observed'?'The native catalog is now empty and its reference is zero.':catalog.clear_all.phase==='not_sent'?'The previous Clear all request was not sent.':'Clear all was requested; completion is not confirmed. Refresh to inspect the catalog.';list.append(note);}
- const action=mapButton(list,'Clear all robot maps');action.classList.add('destructive-map-button');
+ if(catalog.clear_all){const note=document.createElement('p');note.textContent=catalog.clear_all.phase==='catalog_empty_observed'?'Der native Katalog ist jetzt leer und seine Referenz null.':catalog.clear_all.phase==='not_sent'?'Der vorherige „Alle löschen“-Auftrag wurde nicht gesendet.':'„Alle löschen“ wurde angefordert; Abschluss nicht bestätigt. Zum Prüfen des Katalogs aktualisieren.';list.append(note);}
+ const action=mapButton(list,'Alle Roboter-Karten löschen');action.classList.add('destructive-map-button');
  action.addEventListener('click',async()=>{
-  if(!await confirmMapAction('Clear ALL robot maps?','This removes the native map catalog and resets navigation. Existing master copies are kept. You can save a protected copy of every map first. No cleaning starts automatically.','Clear all maps','CLEAR ALL',true))return;
+  if(!await confirmMapAction('ALLE Roboter-Karten löschen?','Dies entfernt den nativen Kartenkatalog und setzt die Navigation zurück. Bestehende Master-Kopien bleiben erhalten. Du kannst vorher eine geschützte Kopie jeder Karte speichern. Es startet keine Reinigung automatisch.','Alle Karten löschen','CLEAR ALL',true))return;
   const backup=$('map-action-backup').checked;
-  await mapMutation(action,async()=>{await api('/api/maps/clear-all',{method:'POST',body:JSON.stringify({active_id:catalog.native_reference_id,operation_uid:newCopyId(),confirm:true,confirmation_text:'CLEAR ALL',backup})});app.mapTag=null;app.map={available:false,warning:'Clear all dispatched; completion not confirmed.'};drawMap();return 'Clear all request dispatched. Completion is not confirmed; refresh before taking another map action.';});
+  await mapMutation(action,async()=>{await api('/api/maps/clear-all',{method:'POST',body:JSON.stringify({active_id:catalog.native_reference_id,operation_uid:newCopyId(),confirm:true,confirmation_text:'CLEAR ALL',backup})});app.mapTag=null;app.map={available:false,warning:'„Alle löschen“ gesendet; Abschluss nicht bestätigt.'};drawMap();return '„Alle löschen“-Auftrag gesendet. Abschluss nicht bestätigt; vor weiteren Kartenaktionen aktualisieren.';});
  });
 }
 async function loadSavedMaps() {
  const generation=++savedCatalogGeneration,status=$('saved-maps-status'),list=$('saved-maps-list'),masters=$('master-maps-list'),trash=$('master-trash-list'),libraryStatus=$('master-maps-status');
- status.textContent='Reading robot maps…';libraryStatus.textContent='Reading master copies…';$('refresh-saved-maps').disabled=true;list.replaceChildren();masters.replaceChildren();trash.replaceChildren();
+ status.textContent='Roboter-Karten werden gelesen…';libraryStatus.textContent='Master-Kopien werden gelesen…';$('refresh-saved-maps').disabled=true;list.replaceChildren();masters.replaceChildren();trash.replaceChildren();
  try{
   const [robotResult,libraryResult]=await Promise.allSettled([api('/api/maps'),api('/api/map-library')]);if(generation!==savedCatalogGeneration)return;
   const all=[];
-  if(robotResult.status==='fulfilled'){const catalog=robotResult.value;all.push(...catalog.items);status.textContent=catalog.restoration?(catalog.restoration.phase==='native_restored'?'Native map import confirmed. Active raster alignment is not established. No cleaning started.':catalog.restoration.phase==='new_map_observed'?'Master restored: native success and new map confirmed. No cleaning started.':catalog.restoration.phase==='superseded'?'Old restoration superseded by the current robot map. Restoration success was not confirmed.':catalog.restoration.phase==='restore_failed'?'Native restore failed. Old geometry remains hidden; inspect the robot before retrying.':'Master restoration pending. Old geometry is hidden. Refresh to check confirmation.') :catalog.reset_pending?'Clear request recorded. Waiting for a new robot map; old geometry is hidden.':`${catalog.items.length} saved robot map${catalog.items.length===1?'':'s'}${catalog.unreadable_count?` · ${catalog.unreadable_count} unreadable file(s)`:''}`;renderClearAllMaps(catalog,list);for(const item of catalog.items)renderRobotMap(item,catalog,list,generation);}
+  if(robotResult.status==='fulfilled'){const catalog=robotResult.value;all.push(...catalog.items);status.textContent=catalog.restoration?(catalog.restoration.phase==='native_restored'?'Nativer Kartenimport bestätigt. Aktive Rasterausrichtung nicht gesichert. Keine Reinigung gestartet.':catalog.restoration.phase==='new_map_observed'?'Master wiederhergestellt: nativer Erfolg und neue Karte bestätigt. Keine Reinigung gestartet.':catalog.restoration.phase==='superseded'?'Alte Wiederherstellung durch aktuelle Roboter-Karte ersetzt. Erfolg der Wiederherstellung nicht bestätigt.':catalog.restoration.phase==='restore_failed'?'Native Wiederherstellung fehlgeschlagen. Alte Geometrie bleibt ausgeblendet; Roboter vor erneutem Versuch prüfen.':'Master-Wiederherstellung ausstehend. Alte Geometrie ist ausgeblendet. Zum Prüfen aktualisieren.') :catalog.reset_pending?'Löschauftrag erfasst. Warte auf eine neue Roboter-Karte; alte Geometrie ist ausgeblendet.':`${catalog.items.length} gespeicherte Roboter-Karte${catalog.items.length===1?'':'n'}${catalog.unreadable_count?` · ${catalog.unreadable_count} nicht lesbare Datei${catalog.unreadable_count===1?'':'en'}`:''}`;renderClearAllMaps(catalog,list);for(const item of catalog.items)renderRobotMap(item,catalog,list,generation);}
   else status.textContent=robotResult.reason.message;
   if(libraryResult.status==='fulfilled'){const library=libraryResult.value;all.push(...library.items);const kept=library.items.filter(item=>!item.deleted),removed=library.items.filter(item=>item.deleted);kept.sort((a,b)=>b.created_at-a.created_at);
-   libraryStatus.textContent=`${kept.length} protected cop${kept.length===1?'y':'ies'} · ${Math.ceil(library.used_bytes/1024)} KB of ${library.quota_bytes/1024/1024} MB · Up to ${library.max_copies} copies including Trash${library.unreadable_count?' · Some copies could not be verified':''}${library.orphan_count?' · An incomplete copy needs inspection':''}`;
+   libraryStatus.textContent=`${kept.length} geschützte Kopie${kept.length===1?'':'n'} · ${Math.ceil(library.used_bytes/1024)} KB von ${library.quota_bytes/1024/1024} MB · Bis zu ${library.max_copies} Kopien inklusive Papierkorb${library.unreadable_count?' · Einige Kopien konnten nicht geprüft werden':''}${library.orphan_count?' · Eine unvollständige Kopie muss geprüft werden':''}`;
    for(const item of kept)renderMasterMap(item,masters,generation,robotResult.status==='fulfilled'?robotResult.value:null);for(const item of removed)renderMasterMap(item,trash,generation,null);
-   if(!kept.length)masters.textContent='When the map looks right, choose Save master copy above. You can keep several versions or floors.';
-   if(!removed.length)trash.textContent='Trash is empty.';$('master-trash-count').textContent=String(removed.length);
+   if(!kept.length)masters.textContent='Wenn die Karte stimmt, oben „Master-Kopie speichern“ wählen. Mehrere Versionen oder Etagen sind möglich.';
+   if(!removed.length)trash.textContent='Papierkorb ist leer.';$('master-trash-count').textContent=String(removed.length);
   }else libraryStatus.textContent=libraryResult.reason.message;
   const keys=new Set(all.map(previewKey));for(const key of savedPreviewCache.keys())if(!keys.has(key))savedPreviewCache.delete(key);
  }finally{if(generation===savedCatalogGeneration)$('refresh-saved-maps').disabled=false;}
@@ -833,10 +833,10 @@ $('refresh-saved-maps').addEventListener('click',()=>loadSavedMaps().catch(showE
 
 function renderTelegram(s, fields=false) {
  if(fields){for(const key of ['finished','errors','map','activity','battery','system','commands','docking'])$(`telegram-${key}`).checked=!!s[key];$('telegram-token').value='';}
- $('telegram-token').placeholder=s.token_configured?'Saved token · leave blank to keep':'Paste token from BotFather';
- $('telegram-receiver').textContent=s.commands?`Commands: ${s.receiver}`:'';
- $('telegram-chat').textContent=s.linked?`Chat: ${s.chat}`:'No chat linked';
- $('telegram-result').textContent=s.available?s.status:'Telegram transport unavailable';
+ $('telegram-token').placeholder=s.token_configured?'Gespeicherter Token · leer lassen zum Behalten':'Token aus BotFather einfügen';
+ $('telegram-receiver').textContent=s.commands?`Befehle: ${s.receiver}`:'';
+ $('telegram-chat').textContent=s.linked?`Chat: ${s.chat}`:'Kein Chat verknüpft';
+ $('telegram-result').textContent=s.available?(s.status==='Ready'?'Bereit':s.status):'Telegram-Transport nicht verfügbar';
  $('telegram-save').disabled=!s.available;
  $('telegram-link').disabled=!s.available||!s.token_configured||s.busy;
  $('telegram-test').disabled=!s.available||!s.linked||s.busy||s.pending>0||!!s.pairing_code;
@@ -863,14 +863,14 @@ setInterval(async()=>{
 $('telegram-select-commands').addEventListener('click',()=>{const field=$('telegram-botfather');field.focus();field.select();});
 
 async function loadSoftware(){
- const status=$('software-status');status.textContent='Checking installed software…';$('installer-version').textContent='Loading…';
- try{const data=await api('/api/about');$('installer-version').textContent=data.installer_version||'Not recorded';const rows=[];
-  for(const item of [...(data.items||[])].sort((a,b)=>a.name.localeCompare(b.name,'en',{sensitivity:'base',numeric:true}))){const row=document.createElement('tr'),name=document.createElement('td');
+ const status=$('software-status');status.textContent='Installierte Software wird geprüft…';$('installer-version').textContent='Lädt…';
+ try{const data=await api('/api/about');$('installer-version').textContent=data.installer_version||'Nicht erfasst';const rows=[];
+  for(const item of [...(data.items||[])].sort((a,b)=>a.name.localeCompare(b.name,'de',{sensitivity:'base',numeric:true}))){const row=document.createElement('tr'),name=document.createElement('td');
    const label=document.createElement('strong');label.textContent=item.name;const path=document.createElement('code');path.textContent=item.path;name.append(label,path);row.append(name);
-   const date=item.compiled_at?new Date(item.compiled_at).toLocaleString('en-GB',{timeZone:robotTimezone}):item.prepared_at?'Packaged '+new Date(item.prepared_at).toLocaleString('en-GB',{timeZone:robotTimezone}):'Not recorded (legacy build)';
-   for(const [heading,value] of [['Version',item.version||'Unknown'],['Build date',date],['Status',item.status]]){const cell=document.createElement('td');cell.dataset.label=heading;cell.textContent=value;row.append(cell);}rows.push(row);
-  }$('software-list').replaceChildren(...rows);status.textContent=data.available?'Installed files checked against the release manifest. Dates use '+robotTimezone+'.':'No release manifest installed.';
- }catch(error){$('installer-version').textContent='Unavailable';status.textContent='Software versions could not be checked.';throw error;}
+   const date=item.compiled_at?new Date(item.compiled_at).toLocaleString('de-DE',{timeZone:robotTimezone}):item.prepared_at?'Paketiert '+new Date(item.prepared_at).toLocaleString('de-DE',{timeZone:robotTimezone}):'Nicht erfasst (Alt-Build)';
+   for(const [heading,value] of [['Version',item.version||'Unbekannt'],['Build-Datum',date],['Status',item.status]]){const cell=document.createElement('td');cell.dataset.label=heading;cell.textContent=value;row.append(cell);}rows.push(row);
+  }$('software-list').replaceChildren(...rows);status.textContent=data.available?'Installierte Dateien gegen das Release-Manifest geprüft. Datumsangaben in '+robotTimezone+'.':'Kein Release-Manifest installiert.';
+ }catch(error){$('installer-version').textContent='Nicht verfügbar';status.textContent='Softwareversionen konnten nicht geprüft werden.';throw error;}
 }
 
 
@@ -880,18 +880,18 @@ $('nor-cancel').addEventListener('click',()=>norController?.abort());
 $('nor-start').addEventListener('click',async()=>{
   norUrls.forEach(url=>URL.revokeObjectURL(url));norUrls=[];$('nor-files').replaceChildren();
   norController=new AbortController();const timer=setTimeout(()=>norController.abort(),600000);
-  $('nor-start').disabled=true;$('nor-cancel').hidden=false;$('nor-status').textContent='Opening NOR read-only. Keep the robot idle…';
+  $('nor-start').disabled=true;$('nor-cancel').hidden=false;$('nor-status').textContent='NOR wird schreibgeschützt geöffnet. Roboter ruhig halten…';
   try{
     const response=await fetch('/api/backup/nor',{headers:{Authorization:`Bearer ${app.key}`},signal:norController.signal});
-    if(!response.ok){const error=await response.json();throw new Error(error.error||'Backup unavailable.');}
-    if(!response.body)throw new Error('Streaming downloads are not supported by this browser.');
+    if(!response.ok){const error=await response.json();throw new Error(error.error||'Sicherung nicht verfügbar.');}
+    if(!response.body)throw new Error('Streaming-Downloads werden von diesem Browser nicht unterstützt.');
     const result=await readNorBackup(response.body.getReader(),(phase,done,total)=>{$('nor-status').textContent=`${phase}: ${Math.floor(done/1048576)} / ${total/1048576} MiB`;});
     const name='zigma-nor-'+new Date().toISOString().replace(/[:.]/g,'-');
     for(const [suffix,body,type] of [['.bin',result.data,'application/octet-stream'],['.json',JSON.stringify(result.manifest,null,2),'application/json']]){
-      const url=URL.createObjectURL(new Blob([body],{type}));norUrls.push(url);const a=document.createElement('a');a.href=url;a.download=name+suffix;a.textContent=suffix==='.bin'?'Save verified NOR (32 MiB)':'Save verification manifest';a.className='primary-button fit';$('nor-files').append(a,document.createTextNode(' '));
+      const url=URL.createObjectURL(new Blob([body],{type}));norUrls.push(url);const a=document.createElement('a');a.href=url;a.download=name+suffix;a.textContent=suffix==='.bin'?'Geprüftes NOR speichern (32 MiB)':'Prüfmanifest speichern';a.className='primary-button fit';$('nor-files').append(a,document.createTextNode(' '));
     }
-    $('nor-status').textContent='Verified: both complete reads match. Save the backup and its manifest below. SHA256: '+result.manifest.first_sha256;
-  }catch(error){norController.abort();$('nor-status').textContent=error.name==='AbortError'?'Backup cancelled or timed out. Nothing was saved.':error.message;}
+    $('nor-status').textContent='Geprüft: Beide vollständigen Lesevorgänge stimmen überein. Sicherung und Manifest unten speichern. SHA256: '+result.manifest.first_sha256;
+  }catch(error){norController.abort();$('nor-status').textContent=error.name==='AbortError'?'Sicherung abgebrochen oder Zeitüberschreitung. Nichts gespeichert.':error.message;}
   finally{clearTimeout(timer);norController=null;$('nor-start').disabled=false;$('nor-cancel').hidden=true;}
 });
 
@@ -903,7 +903,7 @@ const manualPad=(()=>{
   const flags=app.status?.experimental,enabled=true,manual=enabled&&flags?.manual_control===true,auto=enabled&&flags?.auto_wakeup===true;
   $('manual-controls').classList.toggle('hidden',!manual);
   $('manual-wake').classList.toggle('hidden',!auto);
-  if(active&&!manual)release('Manual control disabled.');
+  if(active&&!manual)release('Manuelle Steuerung deaktiviert.');
   for(const button of document.querySelectorAll('[data-drive]'))button.disabled=!manual||waking||(active?active.button!==button||!active.pressed:!available('Standby'));
   $('manual-stop').disabled=!active;
   $('manual-wake').disabled=!auto||Boolean(active)||waking||!available('Hibernating');
@@ -915,11 +915,11 @@ const manualPad=(()=>{
   s.finishing=true;
   try{
    let result=await request('stop',{session:s.session},true);
-   note('Release requested; waiting for controller exit.');
+   note('Stopp angefordert; warte auf Controller-Ende.');
    const deadline=performance.now()+5000;
    while(result.state!=='ended'&&performance.now()<deadline){await new Promise(resolve=>setTimeout(resolve,150));result=await request('status',{session:s.session});}
-   note(result.state==='ended'?(result.exit_code===0?(s.failure?'Stopped: '+s.failure+' Controller session ended.':'Controller session ended.'):`Manual control ended with code ${result.exit_code}. ${result.detail||''}`):'Controller exit not yet confirmed.');
-  }catch(e){note('Controller exit unconfirmed: '+e.message);}
+   note(result.state==='ended'?(result.exit_code===0?(s.failure?'Gestoppt: '+s.failure+' Controller-Sitzung beendet.':'Controller-Sitzung beendet.'):`Manuelle Steuerung mit Code ${result.exit_code} beendet. ${result.detail||''}`):'Controller-Ende noch nicht bestätigt.');
+  }catch(e){note('Controller-Ende unbestätigt: '+e.message);}
   finally{if(active===s){active=null;manualHolding=false;update();laserSchedule();}}
  }
  function release(reason){const s=active;if(!s)return;if(s.pressed&&typeof reason==='string'&&!s.failure)s.failure=reason;s.pressed=false;clearTimeout(s.timer);s.button?.classList.remove('pressed');finish(s);}
@@ -928,14 +928,14 @@ const manualPad=(()=>{
   try{
    const result=await request('renew',{session:s.session,sequence:++s.sequence});
    if(!s.pressed||active!==s)return;
-   if(result.state!=='awaiting_renewal')throw new Error('Manual session ended');
-   note('Direction requested · release to stop');
+   if(result.state!=='awaiting_renewal')throw new Error('Manuelle Sitzung beendet');
+   note('Richtung angefordert · zum Stoppen loslassen');
    s.timer=setTimeout(()=>renew(s),100);
   }catch(e){s.failure=e.message;release();}
  }
  async function press(button){
   if(app.status?.experimental?.manual_control!==true||active||waking||!available('Standby')||app.page!=='control'||document.hidden)return;
-  const s={pressed:true,button,session:null,sequence:0,timer:null,finishing:false};active=s;manualHolding=true;update();laserSchedule();button.classList.add('pressed');note('Preparing manual session…');
+  const s={pressed:true,button,session:null,sequence:0,timer:null,finishing:false};active=s;manualHolding=true;update();laserSchedule();button.classList.add('pressed');note('Manuelle Sitzung wird vorbereitet…');
   try{
    const result=await request('start',{direction:button.dataset.drive});s.session=result.session;
    if(!s.pressed||document.hidden||app.page!=='control'){s.pressed=false;await finish(s);return;}
@@ -945,23 +945,23 @@ const manualPad=(()=>{
  for(const button of document.querySelectorAll('[data-drive]')){
   button.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();if(active)return;button.setPointerCapture(e.pointerId);press(button);});
   button.addEventListener('pointerup',()=>release());
-  for(const event of ['pointercancel','lostpointercapture'])button.addEventListener(event,()=>release('Button interaction cancelled ('+event+').'));
+  for(const event of ['pointercancel','lostpointercapture'])button.addEventListener(event,()=>release('Button-Interaktion abgebrochen ('+event+').'));
   button.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)press(button);}});
   button.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();release();}});
-  button.addEventListener('blur',()=>release('Button lost focus.'));
+  button.addEventListener('blur',()=>release('Button hat Fokus verloren.'));
   button.addEventListener('contextmenu',e=>e.preventDefault());
  }
  $('manual-wake').addEventListener('click',async()=>{
   if(app.status?.experimental?.auto_wakeup!==true||active||waking||!available('Hibernating'))return;
-  waking=true;manualHolding=true;app.busy=true;update();laserSchedule();note('Waking the robot…');
-  try{await api('/api/manual/wake',{method:'POST',body:'{}',timeoutMs:25000});note('Wake confirmed. Waiting for Standby status.');}
+  waking=true;manualHolding=true;app.busy=true;update();laserSchedule();note('Roboter wird aufgeweckt…');
+  try{await api('/api/manual/wake',{method:'POST',body:'{}',timeoutMs:25000});note('Aufwecken bestätigt. Warte auf Standby-Status.');}
   catch(e){note(e.message);}
   finally{waking=false;manualHolding=false;app.busy=false;update();laserSchedule();await refresh();}
  });
  $('manual-stop').addEventListener('click',release);
- $('manual-controls').addEventListener('toggle',()=>{if(!$('manual-controls').open)release('Manual controls collapsed.');});
- window.addEventListener('blur',()=>release('Window lost focus.'));window.addEventListener('pagehide',()=>release('Page closed.'));
- document.addEventListener('visibilitychange',()=>{if(document.hidden)release('Page hidden.');});
+ $('manual-controls').addEventListener('toggle',()=>{if(!$('manual-controls').open)release('Manuelle Steuerung eingeklappt.');});
+ window.addEventListener('blur',()=>release('Fenster hat Fokus verloren.'));window.addEventListener('pagehide',()=>release('Seite geschlossen.'));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)release('Seite ausgeblendet.');});
  update();
  return {release,update};
 })();
