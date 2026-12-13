@@ -119,33 +119,10 @@ reported separately; do not blindly repeat an upgrade. No automatic reboot occur
 The original installation bundle marker is retained; upgrade provenance is saved
 in the new upgrade session and the component inventory.
 
-RC20 also updates the installed mode backend, coordinator, service launcher,
-settings/cron/time-sync helpers, activation helper and firmware-path reader.
-The pairing DHCP handover fix therefore reaches existing Full installations
-through the updater as well as new installations. Script syntax is checked
-before any replacement; versioned scripts must pass About hash verification
-before acceptance. Backups and rollback include these scripts and their inventory.
-Device configuration, credentials, selected firmware record, schedules, maps and
-vendor startup wrappers are preserved. Other boot hooks and timezone database
-files are not generically replaced; they require a separate migration.
-Already-running coordinator code takes effect on its next start; the updater
-does not switch operating modes or reboot to force it to reload.
-
-
-
 ## Installer / updater version
 
-The first card in About shows the last completed installer/updater package label
-from `/root/zigma-free/installer-version.txt` (for example, `v1.1-rc20`).
-It is plain text and may be edited manually. It is not included in the installed
-component inventory or used for integrity checks, compatibility decisions or
-upgrade acceptance. Manual edits are displayed without a modified-file warning.
-Missing files show `Not recorded`.
-
-A completed Full installation or accepted upgrade writes the current package
-label. Running an already-current upgrade refreshes it too. An upgrade that
-rolls back before acceptance leaves the previous label untouched. Component
-verification in About remains separate and unchanged.
+You can check the installed version in **About** in the web interface or over
+SSH in `/root/zigma-free/installer-version.txt`.
 
 ## SSH and session files
 
@@ -193,54 +170,3 @@ If SSH reports that the host key is unknown or does not match, stop and verify t
 ## Installer internals and build
 
 See [Installer internals and build](BUILD.md) for details on the computer and robot scripts, compilation, and release packaging.
-
-## RC18: OKAMI U100 Plus
-
-RC18 recognizes the original firmware reported in [issue 09](https://github.com/bultza/zigma-spark-980-free/issues/9) with the strict `okami-u100-plus-issue09-kernel23` profile. It preserves native binaries and device calibration. Full installation, web access and native v2 map/zone persistence after reboot were verified on the Ciccia adaptation; original OKAMI hardware and physical cleaning still require owner validation. Existing RC17 profiles and upgrade timezone migration are retained. Full startup also works without the optional Telegram transport files.
-
-## RC20 control and telemetry updates
-
-`zigmactl setfan 1|2|3` selects minimum, medium or maximum suction without
-starting/resuming cleaning. `clean` and `resume` retain the initial fan selection,
-send the start command once, then repeat the same fan selection after at least
-500 ms. Interrupted waits resume for the remaining duration. A nonzero exit can
-mean the final fan submission failed after cleaning was already requested; it
-does not mean the start was rolled back. This timing workaround still needs
-validation on the reporting Puron owner's robot.
-
-`zigmactl status` and `status --json` include a state-based fan estimate.
-Outside AutoClean, SpotClean, PlanningRect, SelectClean and DirectionControl,
-fan level and percentage are shown as zero; an unknown state stays unknown.
-The JSON marks this as `fan.estimated: true` with `source: state_estimate`.
-`fan_setting` retains the selected level and the native reported percentage
-when validated (otherwise null). This is not a physical motor-running sensor.
-For the verified Zigma app profile used by Caccamora and Ciccio, state reporting
-uses the separate controller-state cache instead of relying on a system-info
-cache that can retain CleanDone. Memory reads do not prove sensor freshness.
-
-### Experimental feature defaults
-
-Tools and Full installations initialize `/root/etc/zigma-experiments.json`
-only when absent. Automatic wakeup and web manual control default to enabled on
-reviewed Zigma firmware and disabled on other variants, using the native app
-hash rather than the device name or cosmetic brand. A previously saved choice
-is preserved. The two switches can be changed independently in Settings →
-Experimental features; explicit `zigmactl wake` remains available when automatic
-wakeup is disabled. Upgrades do not overwrite this user configuration.
-
-RoboJet X-Style (Issue 16) is recognized by its exact firmware profile. The initial
-RC24 QEMU trial kept robot commands disabled; current source uses the shared
-basic-control policy with legacy spatial restrictions. Successful control execution,
-map editing and physical operation remain unverified. Native binaries and calibration
-are preserved. See [the support notes](../robot-variants/robojet-x-style-issue16.md)
-for the read-only saved-map decoder and native map-reference validation.
-
-### Slow SSH greeting without Internet (Issue 40)
-
-The installer allows 30 seconds for the SSH banner in setup, NOR backup and
-upgrade connections. Unreachable DNS servers can delay the vendor Dropbear
-banner; the Issue 40 owner measured about 20 seconds. Authentication and host-key
-checks remain required. After the first authenticated setup connection, the
-wizard saves the host key and SSH connection details before checking installation
-completion, so a failed completion probe leaves a resumable session. Downloading
-`install.sh` alone does not establish SSH identity or installation success.
