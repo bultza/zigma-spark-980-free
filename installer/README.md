@@ -88,14 +88,16 @@ to the robot setup AP and provide the existing private key and its pinned host
 key file:
 
 ```sh
-sh uart-only-variant/install-from-linux-step02-ssh.sh stage --key /path/to/robot_key --known-hosts /path/to/known_hosts --expected-mac AA:BB:CC:DD:EE:FF --check
-sh uart-only-variant/install-from-linux-step02-ssh.sh stage --key /path/to/robot_key --known-hosts /path/to/known_hosts --expected-mac AA:BB:CC:DD:EE:FF
+sh uart-only-variant/install-from-linux-step02-ssh.sh stage
 ```
 
-The first invocation only checks the firmware and stores a private session on
-the computer. The second verifies a fresh two-pass NOR backup, installs the Full
-stack and leaves local mode inactive. Keep the printed session directory. The
-computer must remain connected to the setup AP while the bundle is transferred.
+The launcher lists the completed UART Step 01 sessions under `~/Zigma/` and
+asks which one to continue. It uses that session's generated key, captures the
+first Dropbear host key into the same session, and then performs the normal
+preflight. Add `--check` after `stage` for a preflight without installation.
+The computer must remain connected to the setup AP while the bundle is
+transferred. The older `--key ... --known-hosts ...` form remains available for
+robots whose SSH access was prepared outside Step 01.
 
 Replace `AA:BB:CC:DD:EE:FF` with the robot's observed `wlan0` MAC. When you can switch the computer promptly
 to home Wi-Fi and inspect the router's DHCP leases,
