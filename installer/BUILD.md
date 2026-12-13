@@ -17,6 +17,11 @@ For the installation steps, see [Install Zigma Free](README.md).
 | `session_recovery.py` | Continues an interrupted installation using its saved session. |
 | `console_output.py`, `ssh_output.py` | Format console and SSH diagnostics. |
 
+The UART-only variant keeps its Step 02 launchers in
+[`uart-only-variant/`](uart-only-variant/). `install-from-linux-step02-ssh.sh`
+is the canonical Linux launcher; `install-from-linux-pairing-ssh.sh` and the
+Windows launcher are compatibility names for the same SSH-based Full stage.
+
 These files live in [computer/](computer/) and run from the extracted deployment archive. The launchers create `.wizard-venv/` beside the scripts, and the wizard saves session files under `~/Zigma/`.
 
 ## Robot scripts
@@ -92,7 +97,7 @@ See [src/README.md](../src/README.md) for the toolchain, per-component build com
 
 The packager puts the ARM executables and transport assets in `robot/build/`, third-party notices in `robot/vendor/`, the version inventory in `robot/versions.json`, and web assets in `web/src/` inside the archive. It writes ZIP and TAR.GZ archives with SHA-256 sidecars. The wizard checks the internal `SHA256SUMS` before starting an installation.
 
-The deployment archive exposes `install-from-windows.cmd` and `install-from-linux.sh` at the top level. They delegate to the launchers under `computer/`.
+The deployment archive exposes `install-from-windows.cmd` and `install-from-linux.sh` at the top level. They delegate to the launchers under `computer/`. The UART-only Step 02 launchers are under `uart-only-variant/`.
 
 ### Early vendor hostname protection
 
@@ -426,6 +431,33 @@ Regression tests cover SSH/Tools/Full acceptance, each missing or changed
 component, a mismatched native pair, and unchanged existing profile decisions.
 Installation, cold boot and operation on the owner's hardware remain unverified.
 
-### Optional external registration
+### Optional Zigma registration
 
-`wizard.choose_registration()` asks once for each new installation (default No), before the AP visit. Yes verifies the HTTPS `health.php` endpoint and stores the selected registration URL in `external-registration.json`, then changes only `Register_Url`. Saved-session recovery and upgrades do not ask or register again. `installer-external-server/installer.php` serves the configured fixed registration response without storing requests or statistics. See its README for credential deployment and limits; tests use synthetic credentials only.
+`wizard.choose_registration()` offers only N (recommended default) and Z before
+the AP visit. The UI explains the failed-pairing/no-SSH symptom before suggesting
+Z on a new attempt, and directs users with working SSH to saved-session recovery.
+The external-hosting Y branch and its health request have been removed from the
+wizard. Existing server source remains separate from the installation flow.
+
+`computer/official_registration.py` prepares one synthetic identity, device name
+and random 128-bit hexadecimal Batch per session. The exact same fields are used
+for the host request and robot pairing. No Batch from a real robot is embedded.
+The host uses verified HTTPS with redirects disabled, a 30-second timeout, a
+64 KiB response cap and no automatic retry. It validates string success fields
+and the certificate/private-key match using the existing cryptography dependency.
+Returned credentials are never saved or printed.
+
+An attempt marker and pairing fields are saved before network I/O. Network,
+HTTP, JSON and response-validation failures set `status=failed-or-uncertain`,
+record only the exception class, display a WARNING and return the official URL.
+`apply_pairing()` accepts either success or failed-or-uncertain and reuses the
+saved fields. It still rejects incomplete session metadata; local file errors
+are not treated as server-test failures. Duplicate preparation does not repeat
+registration. The wizard does not print a success message after a failed test.
+
+The reference request firmware value 2.2.0 describes the tested legacy format,
+not firmware identification of the robot. No Cloud_Token or Seckey is added.
+Robot registration still needs its own TLS trust; the script branch may bypass
+it. Focused unit tests cover failed responses and network errors continuing into
+pairing with unchanged Wi-Fi/script fields, random Batch reuse, and N/Y rejection
+behavior. Unit tests use generated certificates and mocked HTTP, not cloud devices.
