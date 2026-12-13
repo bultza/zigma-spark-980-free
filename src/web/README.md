@@ -1,18 +1,25 @@
 # Interface languages
 
-English is the base language. The browser stores its language choice locally;
-changing it in Settings reloads the interface. A missing translation
-uses the English value. An explicit empty string is allowed for suffixes. A key absent from the English dictionary displays the
-key itself.
+English, Spanish and German are installed with the interface. The robot lists
+language files in its web directory at runtime. To add French, copy a regular
+JSON file named `lang-fr.json` to `/root/zigma-free/src/` over SSH, then reload
+the web page. The Language selector in Settings shows the new language
+automatically. No manifest edit, package rebuild or robot update is needed.
 
-Each language is one independent `lang-xx.json` file, where `xx` is a lowercase
-two letter code. To add a language, create that file with the same keys as
-`lang-en.json` and add its code and display name to `lang-manifest.json`.
-Missing keys may be left out while a translation is in progress. Keep
-placeholders such as `{0}` in translated values. The package builder, installer,
-updater and robot web server accept these files without another source change.
+The filename must be `lang-xx.json`, with a two-letter lowercase language code.
+Use the keys in `lang-en.json` and translate only the values. Missing keys fall
+back to English; if English also lacks a key, the key is displayed. An explicit
+empty value is allowed for suffixes. Keep placeholders such as `{0}` and the
+HTML markup in translated values. Preserve command identifiers and other
+machine-readable terms. Install the file atomically (copy to a temporary name,
+then rename it) so the browser cannot read a partially written dictionary.
+
+The browser stores its choice locally and reloads the interface when it
+changes. Updates replace the three built-in packs and leave additional
+`lang-xx.json` files in the robot's web directory untouched. A fresh
+installation has only the built-in packs.
 
 `lang-sources.json` maps English text in the initial HTML to dictionary keys.
 Dynamic messages in `app.js` and `nor.js` use `t(key)` or `tf(key, ...values)`.
-The initial German values were extracted from the text changes in PR #44; its
-application logic was not incorporated. The Spanish pack is maintained separately.
+The initial German values came from the text changes in PR #44; its application
+logic was not incorporated. The Spanish pack is maintained separately.

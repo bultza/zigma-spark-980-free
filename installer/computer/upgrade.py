@@ -23,7 +23,7 @@ BASE = '/root/zigma-free'
 BINARY_NAMES = ('free-zigma-agent-arm', 'zigma-observe-arm', 'zigma-core-arm',
                 'zigma-network-arm', 'zigma-area-arm', 'zigma-zones-arm',
                 'zigma-maps-arm', 'zigma-options-arm', 'zigma-curl-arm', 'zigmactl')
-WEB_NAMES = ('app.js', 'index.html', 'style.css', 'nor.js', 'favicon.svg', 'i18n.js', 'lang-manifest.json', 'lang-sources.json', *sorted(p.name for p in ((Path(__file__).resolve().parents[1]/'web/src') if (Path(__file__).resolve().parents[1]/'web/src').is_dir() else (Path(__file__).resolve().parents[2]/'src/web')).glob('lang-*.json') if re.fullmatch(r'lang-[a-z]{2}\.json', p.name)))
+WEB_NAMES = ('app.js', 'index.html', 'style.css', 'nor.js', 'favicon.svg', 'i18n.js', 'lang-sources.json', 'lang-en.json', 'lang-de.json', 'lang-es.json')
 # Only package-owned runtime files. Device records, credentials, jobs, vendor
 # wrappers and boot hooks are preserved (timezone hooks have their own migration).
 SCRIPT_NAMES = ('zigma-mode', 'zigma-mode-backend', 'zigma-free-service',

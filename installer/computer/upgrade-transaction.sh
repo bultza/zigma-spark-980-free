@@ -25,13 +25,13 @@ checkpath() {
  "$base/zigma-area-arm"|"$base/zigma-zones-arm"|"$base/zigma-maps-arm"|"$base/zigma-options-arm"|"$base/zigma-curl-arm"|\
  "$base/zigma-mode"|"$base/zigma-mode-backend"|"$base/zigma-free-service"|"$base/zigma-cron"|"$base/zigma-settings"|\
  "$base/activate"|"$base/firmware-profile.sh"|"$base/telegram-ca.pem"|"$base/licenses/transport.txt"|"$base/release.json"|\
- "$base/src/app.js"|"$base/src/index.html"|"$base/src/style.css"|"$base/src/nor.js"|"$base/src/favicon.svg"|"$base/src/i18n.js"|"$base/src/lang-manifest.json"|"$base/src/lang-sources.json"|"$base/src/lang-"[a-z][a-z]".json"|\
+ "$base/src/app.js"|"$base/src/index.html"|"$base/src/style.css"|"$base/src/nor.js"|"$base/src/favicon.svg"|"$base/src/i18n.js"|"$base/src/lang-sources.json"|"$base/src/lang-en.json"|"$base/src/lang-de.json"|"$base/src/lang-es.json"|\
  /root/etc/init.d/S04zigma-timezone|/root/etc/init.d/S51hoslam) :;; *) return 1;; esac
  case "$path" in *..*|*[!a-zA-Z0-9/._-]*) return 1;; esac
  test ! -L "$path" || return 1
  if test "$oldsha" = absent; then
   case "$path" in
-   "$base/src/app.js"|"$base/src/index.html"|"$base/src/style.css"|"$base/src/nor.js"|"$base/src/favicon.svg"|"$base/telegram-ca.pem"|"$base/licenses/transport.txt"|"$base/activate"|"$base/firmware-profile.sh"|/root/etc/init.d/S04zigma-timezone) :;;
+   "$base/src/app.js"|"$base/src/index.html"|"$base/src/style.css"|"$base/src/nor.js"|"$base/src/favicon.svg"|"$base/src/i18n.js"|"$base/src/lang-sources.json"|"$base/src/lang-en.json"|"$base/src/lang-de.json"|"$base/src/lang-es.json"|"$base/telegram-ca.pem"|"$base/licenses/transport.txt"|"$base/activate"|"$base/firmware-profile.sh"|/root/etc/init.d/S04zigma-timezone) :;;
    *) return 1;;
   esac
   test ! -e "$path" || test -f "$path" || return 1

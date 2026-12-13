@@ -7,6 +7,10 @@ function t(key){
  return typeof current==='string'?current:english;
 }
 function tf(key,...values){return t(key).replace(/\{(\d+)\}/g,(part,index)=>index<values.length?String(values[index]):part);}
+function languageName(code){
+ try{const name=new Intl.DisplayNames([code],{type:'language'}).of(code)||code;return name[0].toLocaleUpperCase(code)+name.slice(1);}
+ catch{return code;}
+}
 function translateStatic(){
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
@@ -25,17 +29,17 @@ function translateStatic(){
 async function loadJson(path){const result=await fetch(path);if(!result.ok)throw new Error(`Language file ${path}: ${result.status}`);return result.json();}
 function loadScript(path){return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path;script.onload=resolve;script.onerror=()=>reject(new Error(`Unable to load ${path}`));document.head.append(script);});}
 async function startI18n(){
+ try{zigmaI18n.english=await loadJson('/lang-en.json');}catch(error){console.warn(error);}
+ try{zigmaI18n.sources=await loadJson('/lang-sources.json');}catch(error){console.warn(error);}
  try{
-  const manifest=await loadJson('/lang-manifest.json');
-  if(Array.isArray(manifest.languages)&&manifest.languages.some(item=>item.code==='en'))zigmaI18n.languages=manifest.languages.filter(item=>/^[a-z]{2}$/.test(item.code)&&typeof item.name==='string');
-  zigmaI18n.english=await loadJson('/lang-en.json');
-  zigmaI18n.sources=await loadJson('/lang-sources.json');
-  const requested=localStorage.getItem('zigma-language')||'en';
-  if(zigmaI18n.languages.some(item=>item.code===requested))zigmaI18n.language=requested;
-  if(zigmaI18n.language!=='en'){
-   try{zigmaI18n.current=await loadJson(`/lang-${zigmaI18n.language}.json`);}catch(error){console.warn(error);}
-  }
+  const codes=await loadJson('/languages.json');
+  if(Array.isArray(codes)&&codes.includes('en'))zigmaI18n.languages=[...new Set(codes.filter(code=>typeof code==='string'&&/^[a-z]{2}$/.test(code)))].map(code=>({code,name:languageName(code)})).sort((a,b)=>a.code==='en'?-1:b.code==='en'?1:a.name.localeCompare(b.name));
  }catch(error){console.warn(error);}
+ const requested=localStorage.getItem('zigma-language')||'en';
+ if(zigmaI18n.languages.some(item=>item.code===requested))zigmaI18n.language=requested;
+ if(zigmaI18n.language!=='en'){
+  try{zigmaI18n.current=await loadJson(`/lang-${zigmaI18n.language}.json`);}catch(error){console.warn(error);}
+ }
  translateStatic();
  const select=document.getElementById('settings-language');
  if(select){

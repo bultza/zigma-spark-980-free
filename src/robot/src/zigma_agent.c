@@ -3,6 +3,7 @@
 #include "zigma_version.h"
 #include <arpa/inet.h>
 #include <ctype.h>
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
@@ -3551,6 +3552,40 @@ static void client_timeouts(int fd) {
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
 }
 
+static bool language_file(const char *name) {
+    return strlen(name) == 12 && !strncmp(name, "lang-", 5) &&
+           name[5] >= 'a' && name[5] <= 'z' && name[6] >= 'a' && name[6] <= 'z' &&
+           !strcmp(name + 7, ".json");
+}
+
+static void language_catalog(int fd) {
+    DIR *dir = opendir(web_dir);
+    if (!dir) {
+        error_response(fd, 503, "Language directory unavailable");
+        return;
+    }
+    bool found[26][26] = {{false}};
+    struct dirent *entry;
+    while ((entry = readdir(dir))) {
+        if (!language_file(entry->d_name))
+            continue;
+        struct stat st;
+        if (fstatat(dirfd(dir), entry->d_name, &st, AT_SYMLINK_NOFOLLOW) ||
+            !S_ISREG(st.st_mode) || st.st_size < 0 || st.st_size > 1024 * 1024)
+            continue;
+        found[entry->d_name[5] - 'a'][entry->d_name[6] - 'a'] = true;
+    }
+    closedir(dir);
+    cJSON *out = cJSON_CreateArray();
+    for (int first = 0; first < 26; first++)
+        for (int second = 0; second < 26; second++)
+            if (found[first][second]) {
+                char code[3] = {(char)('a' + first), (char)('a' + second), 0};
+                cJSON_AddItemToArray(out, cJSON_CreateString(code));
+            }
+    json_response(fd, 200, out);
+}
+
 static void handle(int fd) {
     static char req[720897];
     const size_t request_limit = sizeof(req) - 1;
@@ -3641,6 +3676,10 @@ static void handle(int fd) {
         error_response(fd, 405, "Method not allowed");
         return;
     }
+    if (!strcmp(url, "/languages.json")) {
+        language_catalog(fd);
+        return;
+    }
     const char *file = NULL, *type = NULL;
     if (!strcmp(url, "/") || !strcmp(url, "/index.html")) {
         file = "index.html";
@@ -3654,10 +3693,8 @@ static void handle(int fd) {
     } else if (!strcmp(url, "/i18n.js")) {
         file = "i18n.js";
         type = "text/javascript; charset=utf-8";
-    } else if (!strcmp(url, "/lang-sources.json") || !strcmp(url, "/lang-manifest.json") ||
-               (strlen(url) == 13 && !strncmp(url, "/lang-", 6) &&
-                url[6] >= 'a' && url[6] <= 'z' && url[7] >= 'a' && url[7] <= 'z' &&
-                !strcmp(url + 8, ".json"))) {
+    } else if (!strcmp(url, "/lang-sources.json") ||
+               (url[0] == '/' && language_file(url + 1))) {
         file = url + 1;
         type = "application/json; charset=utf-8";
     } else if (!strcmp(url, "/style.css")) {
@@ -3672,7 +3709,17 @@ static void handle(int fd) {
         return;
     }
     char p[1024];
-    snprintf(p, sizeof(p), "%s/%s", web_dir, file);
+    if (snprintf(p, sizeof(p), "%s/%s", web_dir, file) >= (int)sizeof(p)) {
+        error_response(fd, 404, "Recurso no disponible");
+        return;
+    }
+    if (language_file(file)) {
+        struct stat st;
+        if (lstat(p, &st) || !S_ISREG(st.st_mode) || st.st_size < 0 || st.st_size > 1024 * 1024) {
+            error_response(fd, 404, "Recurso no disponible");
+            return;
+        }
+    }
     char *s = read_file(p, 1024 * 1024);
     if (!s) {
         error_response(fd, 404, "Recurso no disponible");
