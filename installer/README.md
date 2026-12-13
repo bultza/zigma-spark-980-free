@@ -16,7 +16,7 @@ installation, commands, telemetry and map integration; see [current scope and li
 
 ## Optional Zigma registration
 
-**Start with N (recommended). Press Enter to use the normal local installation.** Most installations do not need Z. N does not contact a registration service. The wizard offers only **N** and **Z**; the former external-hosting Y option has been removed. Saved-session recovery and upgrades do not ask or register again.
+**Start with N (recommended). Press Enter to use the normal local installation.** Most installations do not need Z. N does not contact a registration service. The wizard offers only **N** and **Z**. Saved-session recovery and upgrades do not ask or register again.
 
 Consider **Z only on a new attempt** if the robot leaves pairing/setup mode but the installer never sees the SSH script download and cannot establish SSH. First check home Wi-Fi, firewall/client isolation and whether SSH already works. If it does, continue the saved session instead of pairing again. Z is experimental, specific to Spark 980, and not a confirmed fix for the unidentified client in Issue #43.
 
