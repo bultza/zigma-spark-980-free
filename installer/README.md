@@ -14,11 +14,17 @@ installation, commands, telemetry and map integration; see [current scope and li
 - Connect your computer to your home Wi-Fi before starting the wizard. We are going to emulate the Android app's pairing process, so the wizard needs your computer's IP address on that network before we start. The robot will join your Wi-Fi and download the installation files from your computer. Read [Wi-Fi networks during installation](#wi-fi-networks-during-installation) to see when to switch networks, and if your home has separate 2.4 GHz and 5 GHz networks or more than one router.
 - The wizard needs internet access on its first run to install Python dependencies. The robot does not need internet access to install Zigma Free. If your router lets you block internet access for the robot while keeping it reachable on your home network, you can do that before installation to avoid contact with the old cloud. The wizard redirects known vendor hostnames in the robot’s `/etc/hosts`. On a robot without SSH, this happens after its first connection to your home Wi-Fi. Direct IP connections are still possible.
 
-## Optional external registration
+## Optional Zigma registration
 
-For a new installation, the wizard asks **Use the external registration server? [y/N]**, default **No**. If an earlier attempt failed before SSH, check whether SSH already works before starting again; then you can try Yes. This experimental option sends registration to bultza.com, whose fixed response may replace vendor cloud credentials. It does not guarantee script download or SSH success. The service does not store registration requests or usage statistics. The SSH script remains on your PC. The wizard checks service availability before pairing and never retries pairing automatically.
+**Start with N (recommended). Press Enter to use the normal local installation.** Most installations do not need Z. N does not contact a registration service. The wizard offers only **N** and **Z**. Saved-session recovery and upgrades do not ask or register again.
 
-See [External registration server](https://github.com/bultza/zigma-spark-980-free/blob/main/installer-external-server/README.md) for deployment, response behavior. The service must be deployed before selecting Yes; the normal No path does not contact it.
+Consider **Z only on a new attempt** if the robot leaves pairing/setup mode but the installer never sees the SSH script download and cannot establish SSH. First check home Wi-Fi, firewall/client isolation and whether SSH already works. If it does, continue the saved session instead of pairing again. Z is experimental, specific to Spark 980, and not a confirmed fix for the unidentified client in Issue #43.
+
+Z generates a new synthetic identity, device name and **random 32-character hexadecimal Batch per session**; it does not reuse the Batch from the owner's QR. A PC probe with a random Batch received success and a matching certificate/key pair. This does not establish how an unknown robot client will handle that Batch, or the meaning of Batch in the vendor service.
+
+While the PC is still online, Z sends one legacy registration test to Zigma. It verifies the returned certificate/key pair and discards both. No app, real account, password or previous robot identity is used. This creates state in the vendor service. `official-registration.json` retains the synthetic pairing fields and test status, never returned keys. **If the PC test fails or its result is uncertain, the wizard displays a WARNING and continues with Z:** it still sends the official `Register_Url` and the same prepared identity, device name and Batch. It does not silently switch to N or retry the PC test. A warning is not confirmation of successful registration.
+
+The robot receives those fields alongside the unchanged local SSH script URL and MD5. It still performs its own registration if its firmware chooses that branch: PC success does not prove robot TLS compatibility or deliver the PC's discarded credentials to it. Registration may replace its vendor cloud configuration. Known clients prioritize the SSH script and may never call the registration URL. No MQTT connection is opened by the PC. The SSH script remains on your PC, and pairing is sent only once. Local session preparation errors and the installer's normal safety checks still apply.
 
 ## Wi-Fi networks during installation
 
@@ -76,27 +82,29 @@ Skip this if one Wi-Fi name covers both bands of your router.
 ### Already have SSH in pairing mode (Linux)
 
 If the robot already accepts your SSH key at `192.168.99.1`, use the separate
-`install-from-linux-pairing-ssh.sh` launcher from this package. This path does not
+`uart-only-variant/install-from-linux-step02-ssh.sh` launcher from this package. This path does not
 send pairing JSON or rely on the vendor script downloader. Connect the computer
 to the robot setup AP and provide the existing private key and its pinned host
 key file:
 
 ```sh
-sh install-from-linux-pairing-ssh.sh stage --key /path/to/robot_key --known-hosts /path/to/known_hosts --expected-mac AA:BB:CC:DD:EE:FF --check
-sh install-from-linux-pairing-ssh.sh stage --key /path/to/robot_key --known-hosts /path/to/known_hosts --expected-mac AA:BB:CC:DD:EE:FF
+sh uart-only-variant/install-from-linux-step02-ssh.sh stage
 ```
 
-The first invocation only checks the firmware and stores a private session on
-the computer. The second verifies a fresh two-pass NOR backup, installs the Full
-stack and leaves local mode inactive. Keep the printed session directory. The
-computer must remain connected to the setup AP while the bundle is transferred.
+The launcher lists the completed UART Step 01 sessions under `~/Zigma/` and
+asks which one to continue. It uses that session's generated key, captures the
+first Dropbear host key into the same session, and then performs the normal
+preflight. Add `--check` after `stage` for a preflight without installation.
+The computer must remain connected to the setup AP while the bundle is
+transferred. The older `--key ... --known-hosts ...` form remains available for
+robots whose SSH access was prepared outside Step 01.
 
 Replace `AA:BB:CC:DD:EE:FF` with the robot's observed `wlan0` MAC. When you can switch the computer promptly
 to home Wi-Fi and inspect the router's DHCP leases,
 run:
 
 ```sh
-sh install-from-linux-pairing-ssh.sh activate --session /path/to/saved/session
+sh uart-only-variant/install-from-linux-step02-ssh.sh activate --session /path/to/saved/session
 ```
 
 Activation starts a 240-second trial over pairing SSH and then checks the
@@ -106,6 +114,16 @@ and enter its IPv4 address. A known or reserved address may be passed with
 `--home-ip`. The installer verifies the same pinned SSH host key. If checks fail, the
 unaccepted trial recovers automatically. The installer does not change the
 vendor cloud `config.json` or copy credentials from another robot.
+
+### First access through UART
+
+For a robot without SSH, run
+`uart-only-variant/install-from-linux-step01-uart-ssh.sh` or the matching
+Windows launcher while connected to its UART. Step 01 sends the console unlock
+automatically, creates a local session and key, and installs only the persistent
+Dropbear startup hook and public key. It does not inspect the firmware catalogue,
+use Wi-Fi, or connect over SSH. Continue with Step 02 using the saved session
+after the robot's pairing network is available.
 
 After extracting the deployment archive, open its top-level folder. The Windows and Linux launchers are there.
 

@@ -53,25 +53,87 @@ def robot_for(host, key_path, known_path, directory):
     return robot
 
 
+def uart_sessions():
+    root = Path.home() / 'Zigma'
+    return sorted(path for path in root.glob('uart-ssh-*')
+                  if path.is_dir() and (path / 'state').read_text(errors='replace').strip() ==
+                  'ssh_bootstrap_ready')
+
+
+def choose_uart_session():
+    sessions = uart_sessions()
+    if not sessions:
+        raise ValueError('No completed UART Step 01 session was found under ' +
+                         str(Path.home() / 'Zigma'))
+    print('Choose the UART Step 01 session to continue:')
+    for index, session in enumerate(sessions, 1):
+        print(f'{index}: {session}')
+    try:
+        choice = int(input('Session number: ').strip())
+        session = sessions[choice - 1]
+    except (ValueError, EOFError, IndexError) as exc:
+        raise ValueError('Invalid UART session selection') from exc
+    return session
+
+
+def pin_first_host_key(host, path):
+    """Capture the host key after the physical UART bootstrap and pin it."""
+    if path.exists():
+        return pinned_key(path, host)
+    sock = socket.create_connection((host, 22), timeout=8)
+    transport = paramiko.Transport(sock)
+    try:
+        transport.start_client(timeout=8)
+        key = transport.get_remote_server_key()
+    finally:
+        transport.close()
+    keys = paramiko.HostKeys()
+    keys.add(host, key.get_name(), key)
+    keys.save(str(path))
+    path.chmod(0o600)
+    print('Pinned first SSH host key in ' + str(path))
+    return key
+
+
 def stage(args):
     root = Path(__file__).resolve().parents[1]
     wizard.verify_release(root)
     host = str(ipaddress.IPv4Address(args.host))
-    key_path = args.key.expanduser().resolve(strict=True)
-    known_path = args.known_hosts.expanduser().resolve(strict=True)
-    if not key_path.is_file() or not known_path.is_file():
-        raise ValueError('SSH key and known_hosts must be regular files')
+    uart_session = args.session.expanduser().resolve() if args.session else None
+    legacy = args.key is not None or args.known_hosts is not None
+    if legacy and (args.key is None or args.known_hosts is None):
+        raise ValueError('--key and --known-hosts must be supplied together')
+    if not legacy and uart_session is None:
+        uart_session = choose_uart_session()
+    if uart_session is not None:
+        if not (uart_session / 'state').is_file() or (uart_session / 'state').read_text().strip() != 'ssh_bootstrap_ready':
+            raise ValueError('The selected session is not a completed UART Step 01 session')
+        key_path = uart_session / 'zigma_key'
+        known_path = uart_session / 'known_hosts'
+    else:
+        key_path = args.key.expanduser().resolve(strict=True)
+        known_path = args.known_hosts.expanduser().resolve(strict=True)
+    if not key_path.is_file():
+        raise ValueError('SSH private key must be a regular file: ' + str(key_path))
+    if uart_session is None and not known_path.is_file():
+        raise ValueError('known_hosts must be a regular file: ' + str(known_path))
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,39}', args.name):
         raise ValueError('Robot name must be 1–40 safe characters')
     address = local_address(host)
-    session = (args.session or Path.home() / 'Zigma' /
-               ('pairing-ssh-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))).expanduser()
-    if session.exists():
-        raise ValueError('Session directory already exists: ' + str(session))
-    wizard.private_directory(session)
+    session = uart_session or (Path.home() / 'Zigma' /
+                               ('pairing-ssh-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))).expanduser()
+    if uart_session is None:
+        if session.exists():
+            raise ValueError('Session directory already exists: ' + str(session))
+        wizard.private_directory(session)
+    else:
+        wizard.private_directory(session)
     try:
-        shutil.copyfile(key_path, session / 'zigma_key')
-        (session / 'zigma_key').chmod(0o600)
+        if uart_session is None:
+            shutil.copyfile(key_path, session / 'zigma_key')
+            (session / 'zigma_key').chmod(0o600)
+        if not known_path.exists():
+            pin_first_host_key(host, known_path)
         robot = robot_for(host, session / 'zigma_key', known_path, session)
         # Authenticate and pin before reading or preparing any robot change.
         robot.command('cat /proc/sys/kernel/random/boot_id', timeout=8)
@@ -88,7 +150,8 @@ def stage(args):
         (session / 'plan.json').write_text(json.dumps(plan, indent=2) + '\n')
         (session / 'connection.txt').write_text('SSH: root@' + host + '\nPrivate key: ' +
                                                  str(session / 'zigma_key') + '\n')
-        (session / 'device.json').write_text(json.dumps({'pairing_host': host, 'wlan0_mac': mac,
+        (session / 'device.json').write_text(json.dumps({'stage': 'pairing-ssh',
+                                                         'pairing_host': host, 'wlan0_mac': mac,
                                                          'installer_ip': address}, indent=2) + '\n')
         # The generated script checks this exact native pair and all required components.
         with connect(robot) as client:
@@ -165,8 +228,8 @@ def main():
     sub = parser.add_subparsers(dest='action', required=True)
     first = sub.add_parser('stage', help='check and stage Full over existing pairing SSH')
     first.add_argument('--host', default='192.168.99.1')
-    first.add_argument('--key', required=True, type=Path)
-    first.add_argument('--known-hosts', required=True, type=Path)
+    first.add_argument('--key', type=Path, help='Legacy mode: existing private SSH key')
+    first.add_argument('--known-hosts', type=Path, help='Legacy mode: existing pinned host keys')
     first.add_argument('--name', default='Vacuum')
     first.add_argument('--expected-mac')
     first.add_argument('--session', type=Path)
