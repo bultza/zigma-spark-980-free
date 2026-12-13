@@ -29,15 +29,15 @@ const app = { connected:false, page:'control', status:null, map:null, schedules:
   editingId:null, days:new Set([1,2,3,4,5]), busy:false, apiBusy:false, key:sessionStorage.getItem('zigma-key') || '',
   view:{zoom:1, panX:0, panY:0}, drag:null, lastEvents:0, activeArea:null, editingZone:null, zoneBase:null, pendingZones:null, areaQueue:[] };
 try {const saved=JSON.parse(sessionStorage.getItem('zigma-area'));if(saved&&saved.rect&&!saved.rects)saved.rects=[saved.rect];if(saved&&Array.isArray(saved.rects)&&saved.rects.length&&saved.context&&Number.isFinite(saved.at))app.activeArea=saved;}catch{}
-const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const dayFull = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const dayNames = [t("app.sun.aed37d"),t("app.mon.0ed068"),t("app.tue.870b22"),t("app.wed.0ffcf3"),t("app.thu.daf4c7"),t("app.fri.d816c7"),t("app.sat.03a372")];
+const dayFull = [t("app.sunday.e94fc5"),t("app.monday.dfcaa4"),t("app.tuesday.abfaa4"),t("app.wednesday.baa306"),t("app.thursday.d0cd70"),t("app.friday.60978e"),t("app.saturday.e7ca74")];
 let robotTimezone='Europe/Madrid';
-let dateFormat = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-let timeFormat = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'});
-const states = {charging:['At the dock','Ready for the next clean'],PileCharging:['At the dock','Charging for the next clean'],
-  cleaning:['Cleaning','Cleaning in progress'],AutoClean:['Cleaning','Cleaning in progress'],PlanningRect:['Cleaning an area','Selected area cleaning in progress'],
-  paused:['Paused','Resume when you are ready'],Pause:['Paused','Resume when you are ready'],returning:['Returning to dock','Looking for the charging dock'],BackCharging:['Returning to dock','Looking for the charging dock'],
-  idle:['Ready','Ready to start'],Standby:['Standby','Waiting for a command'],unknown:['Unconfirmed state','Waiting for recent robot data']};
+let dateFormat = new Intl.DateTimeFormat(t("app.en_gb.55bcb0"),{timeZone:'Europe/Madrid',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+let timeFormat = new Intl.DateTimeFormat(t("app.en_gb.96f661"),{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'});
+const states = {charging:[t("app.at_the_dock.3f1ce0"),t("app.ready_for_the_next_clean.ff387b")],PileCharging:[t("app.at_the_dock.f9c340"),t("app.charging_for_the_next_clean.a65350")],
+  cleaning:[t("app.cleaning.079d49"),t("app.cleaning_in_progress.788b92")],AutoClean:[t("app.cleaning.63066e"),t("app.cleaning_in_progress.5a4f7a")],PlanningRect:[t("app.cleaning_an_area.e98542"),t("app.selected_area_cleaning_in_progress.a8ad51")],
+  paused:[t("app.paused.5d5835"),t("app.resume_when_you_are_ready.fa86c3")],Pause:[t("app.paused.5f1952"),t("app.resume_when_you_are_ready.6987e5")],returning:[t("app.returning_to_dock.0b8ea9"),t("app.looking_for_the_charging_dock.439cd0")],BackCharging:[t("app.returning_to_dock.d5aa93"),t("app.looking_for_the_charging_dock.578fbe")],
+  idle:[t("app.ready.af82b3"),t("app.ready_to_start.b466c7")],Standby:['Standby',t("app.waiting_for_a_command.74a9fc")],unknown:[t("app.unconfirmed_state.beecd4"),t("app.waiting_for_recent_robot_data.1759b3")]};
 function toast(message) { $('toast').textContent=message; $('toast').classList.remove('hidden'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>$('toast').classList.add('hidden'),4200); }
 const laserView={frame:null,received:0,error:'',timer:null,busy:false,generation:0,mode:'fixed',overlay:true,disconnected:false};
 function laserVisible(){return !manualHolding&&app.page==='control'&&app.mapView==='laser'&&!document.hidden&&Boolean(app.key);}
@@ -96,16 +96,16 @@ function drawLaser(ctx,bounds){
  const pose=frame?.navigation_pose,heading=pose?.heading;
  const fixed=laserView.mode==='fixed'&&Number.isFinite(heading);
  const overlay=laserView.overlay&&laserOverlayReady(app.map,pose,app.status);
- $('map-description').textContent=overlay?'Laser + simplified map · alignment preview':'Laser returns';$('position-legend').textContent='Robot · arrow points forward';
- $('map-source').textContent=state==='unavailable'?(frame?'OFFLINE':'NO DATA'):state==='changing'?'UPDATING':'RETAINED';
+ $('map-description').textContent=overlay?t("app.laser_simplified_map_alignment_preview.df1849"):t("app.laser_returns.bdc2b5");$('position-legend').textContent=t("app.robot_arrow_points_forward.bf0e8c");
+ $('map-source').textContent=state==='unavailable'?(frame?'OFFLINE':t("app.no_data.28f5e0")):state==='changing'?t("app.updating.78badd"):t("app.retained.9736c6");
  $('map-empty').classList.add('hidden');
- $('laser-rotate').textContent=laserView.mode==='fixed'?'Fixed frame':'Robot frame';
+ $('laser-rotate').textContent=laserView.mode==='fixed'?t("app.fixed_frame.e69070"):t("app.robot_frame.7b21a3");
  $('laser-rotate').setAttribute('aria-pressed',String(laserView.mode==='fixed'));
- $('laser-rotate').title='Switch between fixed map axes and robot facing up';
- $('laser-overlay').textContent=laserView.overlay?'Map overlay: on':'Map overlay: off';
+ $('laser-rotate').title=t("app.switch_between_fixed_map_axes_and_robot_.b82371");
+ $('laser-overlay').textContent=laserView.overlay?t("app.map_overlay_on.e3579b"):t("app.map_overlay_off.15c03b");
  $('laser-overlay').setAttribute('aria-pressed',String(laserView.overlay));
- $('map-freshness').textContent=(state==='unavailable'?(frame?'Offline · scan older than 3 s':'No scan received yet'):state==='changing'?'Readings changing':'Last scan · no recent changes')+(laserView.mode==='fixed'&&!fixed?' · heading unavailable: robot frame':fixed?' · fixed map axes':' · robot facing up')+(laserView.overlay&&!overlay?' · map overlay unavailable':'');
- $('map-instruction').textContent='Drag to explore · Scroll to zoom';
+ $('map-freshness').textContent=(state==='unavailable'?(frame?t("app.offline_scan_older_than_3_s.a7bf1f"):t("app.no_scan_received_yet.7dcd3f")):state==='changing'?t("app.readings_changing.960f80"):t("app.last_scan_no_recent_changes.29e2f5"))+(laserView.mode==='fixed'&&!fixed?t("app.heading_unavailable_robot_frame.bfd99d"):fixed?t("app.fixed_map_axes.8acc44"):t("app.robot_facing_up.0999d7"))+(laserView.overlay&&!overlay?t("app.map_overlay_unavailable.77bed2"):'');
+ $('map-instruction').textContent=t("app.drag_to_explore_scroll_to_zoom.a8555e");
  const scale=Math.min(bounds.width,bounds.height)/10*app.view.zoom,cx=bounds.width/2+app.view.panX,cy=bounds.height/2+app.view.panY;
  if(overlay)drawLaserOverlay(ctx,app.map,pose,fixed?'fixed':'robot',cx,cy,scale);
  ctx.strokeStyle='#b8c3af66';ctx.lineWidth=1;ctx.font='11px sans-serif';ctx.fillStyle='#536351';
@@ -124,7 +124,7 @@ async function api(url, options={}) {
   if(response.status===304&&url==='/api/map'&&app.map)return app.map;
   const value=await response.json();
   if(response.ok&&url==='/api/map')app.mapTag=response.headers.get('ETag');
-  if(!response.ok) { if(response.status===401 && !$('access-dialog').open) $('access-dialog').showModal(); throw new Error(value.error || 'The request could not be completed'); }
+  if(!response.ok) { if(response.status===401 && !$('access-dialog').open) $('access-dialog').showModal(); throw new Error(value.error || t("app.the_request_could_not_be_completed.2b13bd")); }
   return value;
 }
 function changePage(page) {
@@ -139,7 +139,7 @@ function changePage(page) {
  if(page==='about') loadSoftware().catch(showError);
  window.scrollTo({top:0,behavior:'smooth'});
 }
-function showError(error) { toast(error.name==='AbortError'?'The connection is taking too long. No command was repeated.':error.message); }
+function showError(error) { toast(error.name==='AbortError'?t("app.the_connection_is_taking_too_long_no_com.3d5d7b"):error.message); }
 function appName(){return app.status?.firmware_brand==='puron'?'PURON-FREE':'Zigma Free';}
 function renderBrand(){
  const puron=app.status?.firmware_brand==='puron',name=appName();
@@ -152,52 +152,52 @@ function renderBrand(){
 function renderStatus() {
  manualPad.update();
  const s=app.status;if(!s)return;
- if(s.map_reset_pending){if(app.activeArea){app.activeArea=null;saveArea();}app.selection=null;app.areaQueue=[];app.pendingZones=null;app.mapTag=null;app.map={available:false,reset_pending:true,warning:s.map_restore?'Master restoration pending. Waiting for native confirmation and a new map.':'Clear request recorded. Waiting for a new robot map.'};if(app.tool!=='pan')setTool('pan');}
+ if(s.map_reset_pending){if(app.activeArea){app.activeArea=null;saveArea();}app.selection=null;app.areaQueue=[];app.pendingZones=null;app.mapTag=null;app.map={available:false,reset_pending:true,warning:s.map_restore?t("app.master_restoration_pending_waiting_for_n.5c95cb"):t("app.clear_request_recorded_waiting_for_a_new.85099b")};if(app.tool!=='pan')setTool('pan');}
  const area=nextAreaState(app.activeArea,s);if(area!==app.activeArea){app.activeArea=area;saveArea();drawMap();}
- if(s.timezone&&s.timezone!==robotTimezone){robotTimezone=s.timezone;dateFormat=new Intl.DateTimeFormat('en-GB',{timeZone:robotTimezone,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});timeFormat=new Intl.DateTimeFormat('en-GB',{timeZone:robotTimezone,hour:'2-digit',minute:'2-digit'});}
+ if(s.timezone&&s.timezone!==robotTimezone){robotTimezone=s.timezone;dateFormat=new Intl.DateTimeFormat(t("app.en_gb.147aa4"),{timeZone:robotTimezone,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});timeFormat=new Intl.DateTimeFormat(t("app.en_gb.5f8c64"),{timeZone:robotTimezone,hour:'2-digit',minute:'2-digit'});}
  if($('settings-current-time'))$('settings-current-time').textContent=`${dateFormat.format(new Date(s.server_time*1000))} · ${robotTimezone}`;
  const feedback=s.command_feedback;
- const outcomes={running_reported:'Area cleaning reported after dispatch.',completion_reported:'Robot reported cleaning completion after the area started.',ended_unconfirmed:'Area activity ended; completion was not confirmed.',arrival_observed:'Fresh position observed at the destination.',target_cache_observed:'Cached position is near the destination. Physical arrival is unconfirmed.',unconfirmed_timeout:'No confirming report. The command was not retried.',interrupted:'Robot restarted or timing changed. Completion is unconfirmed.',error_reported:'Robot reported an error after dispatch.'};
+ const outcomes={running_reported:t("app.area_cleaning_reported_after_dispatch.52125e"),completion_reported:t("app.robot_reported_cleaning_completion_after.06535d"),ended_unconfirmed:t("app.area_activity_ended_completion_was_not_c.b7bbb7"),arrival_observed:t("app.fresh_position_observed_at_the_destinati.7178ad"),target_cache_observed:t("app.cached_position_is_near_the_destination_.0cfc8f"),unconfirmed_timeout:t("app.no_confirming_report_the_command_was_not.e7c103"),interrupted:t("app.robot_restarted_or_timing_changed_comple.984e0d"),error_reported:t("app.robot_reported_an_error_after_dispatch.7691b8")};
  if(feedback&&['goto','area_clean'].includes(feedback.action)&&outcomes[feedback.phase]&&(!app.pending||feedback.dispatched_at>=app.pending.at)){if(app.lastSpatialFeedback!==JSON.stringify(feedback)){app.lastSpatialFeedback=JSON.stringify(feedback);$('command-result').textContent=outcomes[feedback.phase];}if(feedback.phase!=='running_reported')app.pending=null;}
  const expected={area_clean:['PlanningRect'],clean:['AutoClean','PlanningRect','cleaning'],resume:['AutoClean','PlanningRect','cleaning'],pause:['Pause','paused','Standby','idle'],dock:['BackCharging','PileCharging','returning','charging']};
- if(app.pending&&s.command_feedback?.action===app.pending.action&&s.command_feedback?.dispatched_at>=app.pending.at&&s.command_feedback?.phase==='expected_state_reported'){$('command-result').textContent='Robot reported the requested state after dispatch.';app.pending=null;}
- if(app.pending&&s.command_feedback?.action===app.pending.action&&s.command_feedback?.dispatched_at>=app.pending.at&&s.command_feedback?.phase==='error_reported'){$('command-result').textContent='Robot reported an error after dispatch. Check its status.';app.pending=null;}
- if(app.pending&&s.server_time-app.pending.at>30&&!(s.command_feedback?.action===app.pending.action&&s.command_feedback?.phase==='running_reported')){$('command-result').textContent='No confirming report yet. The command was not retried.';app.pending=null;}
- if(app.pending&&s.command_feedback?.action!==app.pending.action&&s.fresh&&s.observed_at>=app.pending.at&&expected[app.pending.action]?.includes(s.working_status)){$('command-result').textContent=`New robot report: ${(states[s.working_status]||[s.working_status])[0]}`;app.pending=null;}
- const entry=states[s.working_status] || [s.working_status,'State reported by the robot'];
+ if(app.pending&&s.command_feedback?.action===app.pending.action&&s.command_feedback?.dispatched_at>=app.pending.at&&s.command_feedback?.phase==='expected_state_reported'){$('command-result').textContent=t("app.robot_reported_the_requested_state_after.fbfb41");app.pending=null;}
+ if(app.pending&&s.command_feedback?.action===app.pending.action&&s.command_feedback?.dispatched_at>=app.pending.at&&s.command_feedback?.phase==='error_reported'){$('command-result').textContent=t("app.robot_reported_an_error_after_dispatch_c.e79881");app.pending=null;}
+ if(app.pending&&s.server_time-app.pending.at>30&&!(s.command_feedback?.action===app.pending.action&&s.command_feedback?.phase==='running_reported')){$('command-result').textContent=t("app.no_confirming_report_yet_the_command_was.d451f8");app.pending=null;}
+ if(app.pending&&s.command_feedback?.action!==app.pending.action&&s.fresh&&s.observed_at>=app.pending.at&&expected[app.pending.action]?.includes(s.working_status)){$('command-result').textContent=tf("app.new_robot_report.d59a25", (states[s.working_status]||[s.working_status])[0]);app.pending=null;}
+ const entry=states[s.working_status] || [s.working_status,t("app.state_reported_by_the_robot.2b5a7b")];
  renderBrand();
  $('robot-name').textContent=s.robot;$('breadcrumb-name').textContent=s.robot;
- $('summary-state').textContent=s.fresh?entry[0]:'Stale data';$('robot-state-label').textContent=s.fresh?entry[0]:'';
- $('robot-state-detail').textContent=s.fresh?entry[1]:'State is old. Manual commands remain available while connected.';
- if(Number.isInteger(s.vendor_state_code)) $('robot-state-detail').textContent=s.fresh?entry[1]:s.observed_at>0?`Last report: ${entry[0]} · ${dateFormat.format(new Date(s.observed_at*1000))}`:'No timestamped robot report available';
- if(s.telemetry_state==='cached'){ $('robot-state-label').textContent=`${entry[0]} · cached`; $('summary-state').textContent='Cached robot state'; $('robot-state-detail').textContent=s.local_link_active?'Robot cache read successfully · local link active':'Robot cache read successfully · local link activity unconfirmed'; }
- if(s.telemetry_state==='missing')$('robot-state-detail').textContent='No timestamped robot report available';
- if(s.status_report_recent)$('robot-state-detail').textContent=`Local status report received ${s.status_report_age_s}s ago · sensor measurement time unknown`;
- if(s.telemetry_state==='clock_mismatch')$('robot-state-detail').textContent='Robot report time is in the future; state unconfirmed';
+ $('summary-state').textContent=s.fresh?entry[0]:t("app.stale_data.89c5bb");$('robot-state-label').textContent=s.fresh?entry[0]:'';
+ $('robot-state-detail').textContent=s.fresh?entry[1]:t("app.state_is_old_manual_commands_remain_avai.c87c90");
+ if(Number.isInteger(s.vendor_state_code)) $('robot-state-detail').textContent=s.fresh?entry[1]:s.observed_at>0?tf("app.last_report.d06718", entry[0], dateFormat.format(new Date(s.observed_at*1000))):t("app.no_timestamped_robot_report_available.234e9b");
+ if(s.telemetry_state==='cached'){ $('robot-state-label').textContent=tf("app.cached.424d7f", entry[0]); $('summary-state').textContent=t("app.cached_robot_state.b15d33"); $('robot-state-detail').textContent=s.local_link_active?t("app.robot_cache_read_successfully_local_link.67a432"):t("app.robot_cache_read_successfully_local_link.8c2e5a"); }
+ if(s.telemetry_state==='missing')$('robot-state-detail').textContent=t("app.no_timestamped_robot_report_available.5ac71e");
+ if(s.status_report_recent)$('robot-state-detail').textContent=tf("app.local_status_report_received_s_ago_senso.139a8e", s.status_report_age_s);
+ if(s.telemetry_state==='clock_mismatch')$('robot-state-detail').textContent=t("app.robot_report_time_is_in_the_future_state.976583");
  $('battery').replaceChildren(document.createTextNode(Number.isFinite(s.battery_level)?String(s.battery_level):'—'),unit('%'));
  const wifi=s.wifi;const wifiAvailable=wifi?.available&&Number.isFinite(wifi.signal_dbm);
  $('wifi-signal').replaceChildren(document.createTextNode(wifiAvailable?String(wifi.signal_dbm):'—'),unit('dBm'));
- $('wifi-signal').title=wifiAvailable?'Current Wi-Fi signal · closer to 0 is stronger':'Wi-Fi signal unavailable';
- $('battery').title=s.fresh?'Recent robot report':'Last reported battery; current value unconfirmed';
- $('clean-area').title=$('clean-time').title=s.statistics_available===false?`Statistics units unverified · raw area: ${s.vendor_clean_area_raw??'—'} · raw time: ${s.vendor_clean_time_raw??'—'}`:s.fresh?'Recent robot report':'Last reported statistics';
+ $('wifi-signal').title=wifiAvailable?t("app.current_wi_fi_signal_closer_to_0_is_stro.fcb647"):t("app.wi_fi_signal_unavailable.6a5c5a");
+ $('battery').title=s.fresh?t("app.recent_robot_report.e7fdad"):t("app.last_reported_battery_current_value_unco.9c17e4");
+ $('clean-area').title=$('clean-time').title=s.statistics_available===false?tf("app.statistics_units_unverified_raw_area_raw.22654e", s.vendor_clean_area_raw??'—', s.vendor_clean_time_raw??'—'):s.fresh?t("app.recent_robot_report.567f4f"):t("app.last_reported_statistics.23ddd3");
  $('battery-fill').style.height=`${Math.max(0,Math.min(100,s.battery_level || 0))}%`;
- $('clean-area').replaceChildren(document.createTextNode(Number.isFinite(s.clean_area_m2)?(s.clean_area_m2*(s.area_unit==='ft2'?10.7639104167:1)).toLocaleString('en-GB',{maximumFractionDigits:1}):'—'),unit(s.area_unit==='ft2'?'ft²':'m²'));
+ $('clean-area').replaceChildren(document.createTextNode(Number.isFinite(s.clean_area_m2)?(s.clean_area_m2*(s.area_unit==='ft2'?10.7639104167:1)).toLocaleString(t("app.en_gb.65a651"),{maximumFractionDigits:1}):'—'),unit(s.area_unit==='ft2'?'ft²':'m²'));
  $('clean-time').replaceChildren(document.createTextNode(Number.isFinite(s.clean_time_s)?String(Math.floor(s.clean_time_s/60)):'—'),unit('min'));
- const demo=s.mode==='demo';$('mode-badge').textContent=demo?'LOCAL SIMULATION':'LOCAL AGENT';
- $('footer-note').textContent=demo?'Prototype · simulated controls and data':'Local control · check the state after sending a command';
- $('local-note-text').textContent=demo?'Demo with simulated data. No robot is connected.':s.fresh?'Local control.':'Last reported state.';
- $('connection-label').textContent=demo?'Prototype connected':'Agent connected';
+ const demo=s.mode==='demo';$('mode-badge').textContent=demo?t("app.local_simulation.c16deb"):t("app.local_agent.b367fb");
+ $('footer-note').textContent=demo?t("app.prototype_simulated_controls_and_data.0379fe"):t("app.local_control_check_the_state_after_send.d4caa0");
+ $('local-note-text').textContent=demo?t("app.demo_with_simulated_data_no_robot_is_con.a484ea"):s.fresh?t("app.local_control.40755d"):t("app.last_reported_state.c8b0b6");
+ $('connection-label').textContent=demo?t("app.prototype_connected.4cd33b"):t("app.agent_connected.2b6cc1");
  $('clock').textContent=timeFormat.format(new Date(s.server_time*1000));
- document.querySelector('.schedule-banner strong').textContent=`Robot local time · ${robotTimezone}`;document.querySelector('.schedule-time-row strong').textContent=robotTimezone;
+ document.querySelector('.schedule-banner strong').textContent=tf("app.robot_local_time.30c2f1", robotTimezone);document.querySelector('.schedule-time-row strong').textContent=robotTimezone;
  const paused=['paused','Pause'].includes(s.working_status),cleaning=['cleaning','AutoClean','PlanningRect'].includes(s.working_status),docked=['charging','PileCharging'].includes(s.working_status);
  const mopping=s.accessory==='water_tank';
  renderMoppingOptions(s);
  $('accessory-badge').dataset.accessory=s.accessory||'unknown';
- $('accessory-badge').textContent=mopping?'Water tank · mopping':s.accessory==='dustbin'?'Dustbin · vacuuming':'Accessory unknown';
- $('accessory-badge').title=mopping?`Water tank detected${s.water?.name&&s.water.name!=='unknown'?` · water flow ${s.water.name}`:''}`:s.accessory==='dustbin'?'Dustbin detected':'The robot has not reported which accessory is fitted';
+ $('accessory-badge').textContent=mopping?t("app.water_tank_mopping.16f610"):s.accessory==='dustbin'?t("app.dustbin_vacuuming.dc5df1"):t("app.accessory_unknown.3a1176");
+ $('accessory-badge').title=mopping?tf("app.water_tank_detected.6a1b43", s.water?.name&&s.water.name!=='unknown'?tf("app.water_flow.748ff5", s.water.name):''):s.accessory==='dustbin'?t("app.dustbin_detected.42d0e4"):t("app.the_robot_has_not_reported_which_accesso.3ce1d5");
  $('clean-fan-field').classList.toggle('hidden',mopping);$('clean-water-field').classList.toggle('hidden',!mopping);
  if(mopping&&[1,2,3].includes(s.water?.level)&&s.water.level!==app.reportedWater){app.reportedWater=s.water.level;$('clean-water-level').value=String(s.water.level);}
- $('primary-command-label').textContent=paused?(mopping?'Resume mopping':'Resume cleaning'):mopping?'Start mopping':s.accessory==='dustbin'?'Start vacuuming':'Start cleaning';
+ $('primary-command-label').textContent=paused?(mopping?t("app.resume_mopping.3213a3"):t("app.resume_cleaning.844796")):mopping?t("app.start_mopping.25a25a"):s.accessory==='dustbin'?t("app.start_vacuuming.976f64"):t("app.start_cleaning.20b1bd");
  $('clean-fan-power').disabled=app.busy||!app.connected||!s.capabilities.basic_control;
  $('clean-water-level').disabled=$('accessory-recheck').disabled=app.busy||!app.connected||!s.capabilities.basic_control;
  $('primary-command').disabled=app.busy || !app.connected || !s.capabilities.basic_control;
@@ -205,7 +205,7 @@ function renderStatus() {
  $('dock-command').disabled=app.busy || !app.connected || !s.capabilities.basic_control;
  document.querySelector('[data-tool="goto"]').disabled=!gotoReady();
  document.querySelector('[data-tool="area"]').disabled=!editableMapFrame()||!app.map?.available||app.busy||Boolean(app.activeArea?.locked)||!app.connected||!s.capabilities.area_clean||!geometryIdle(s,true);
- const zoneButton=document.querySelector('[data-tool="zone"]');zoneButton.disabled=!zoneEditingReady();zoneButton.title=zoneEditingReady()?'Create a no-go zone':!app.connected?'Connect to the robot first':!s.capabilities.map_edit?'Reload the page to load the zone editor':!(s.fresh||(s.cache_available&&s.local_link_active))?'Waiting for recent robot status and local communication':app.activeArea?.locked?'Waiting for area cleaning to finish':app.pendingZones?'Waiting for the robot to confirm the previous zone update':'Zone editing requires an idle robot with no error';
+ const zoneButton=document.querySelector('[data-tool="zone"]');zoneButton.disabled=!zoneEditingReady();zoneButton.title=zoneEditingReady()?t("app.create_a_no_go_zone.a19df8"):!app.connected?t("app.connect_to_the_robot_first.139bcf"):!s.capabilities.map_edit?t("app.reload_the_page_to_load_the_zone_editor.6682e5"):!(s.fresh||(s.cache_available&&s.local_link_active))?t("app.waiting_for_recent_robot_status_and_loca.88312e"):app.activeArea?.locked?t("app.waiting_for_area_cleaning_to_finish.4210a6"):app.pendingZones?t("app.waiting_for_the_robot_to_confirm_the_pre.b53822"):t("app.zone_editing_requires_an_idle_robot_with.2d4b10");
 }
 // Configure both options with any accessory: Y-pattern can be prepared before
 // fitting the tank, and DND is useful during vacuuming too.
@@ -215,24 +215,24 @@ function renderMoppingOptions(s){
   const input=$(id),known=typeof s[key]==='boolean';
   input.checked=s[key]===true;input.indeterminate=!known;
   input.disabled=app.busy||!app.connected||!s.options_editable;
-  $(label).textContent=known?`Last reported: ${s[key]?'on':'off'}`:'State unavailable';
+  $(label).textContent=known?tf("app.last_reported.a19540", s[key]?t("app.on.769f94"):t("app.off.8bea62")):t("app.state_unavailable.d9152d");
  }
 }
 async function sendMoppingOption(key,value){
  if(app.busy||!app.connected||!app.status?.options_editable||!['y_mop','dnd'].includes(key))return;
  app.busy=true;renderStatus();
- const result=$('mopping-options-result');result.textContent='Sending…';
+ const result=$('mopping-options-result');result.textContent=t("app.sending.e654b1");
  try{
   const reply=await api('/api/commands',{method:'POST',body:JSON.stringify({action:'setoption',[key]:value})});
-  result.textContent='Sent. Waiting for robot feedback.';
+  result.textContent=t("app.sent_waiting_for_robot_feedback.a204fd");
   let confirmed=false;
   for(let i=0;i<5;i++){
    if(i)await new Promise(resolve=>setTimeout(resolve,1300));
    const actual=await api('/api/status');app.status=actual;renderStatus();
    if(actual[key]===value&&(reply.result==='simulated'||actual.options_read_at>=reply.dispatched_at)){confirmed=true;break;}
   }
-  result.textContent=confirmed?(reply.result==='simulated'?'Updated in demo.':'Robot reports the requested setting.'):'Sent, but not confirmed. Check the robot before retrying.';
- }catch(error){result.textContent=error.message+' Check the reported state before retrying.';}
+  result.textContent=confirmed?(reply.result==='simulated'?t("app.updated_in_demo.ca6fbd"):t("app.robot_reports_the_requested_setting.32ead9")):t("app.sent_but_not_confirmed_check_the_robot_b.8d05f1");
+ }catch(error){result.textContent=error.message+t("app.check_the_reported_state_before_retrying.7d8a05");}
  finally{app.busy=false;renderStatus();}
 }
 function sTime(){return app.status?.server_time || Math.floor(Date.now()/1000);}
@@ -244,7 +244,7 @@ async function sendCommand(action,extra={}) {
   dispatched=true;
   if(!['setfan','setwater'].includes(action))app.pending=result.result==='simulated'||['set_forbidden'].includes(action)?null:{action,at:result.dispatched_at || sTime()};
   if(action==='area_clean'){app.areaQueue=[];app.activeArea={rects:extra.rects.map(r=>({...r})),context:extra.map_context,at:result.dispatched_at||sTime(),started:result.result==='simulated',locked:true};saveArea();setTool('pan');}
-  const message=result.result==='simulated'?'Done · simulated action':action==='setfan'?'Fan power sent. Cleaning mode unchanged.':action==='setwater'?(extra.recheck?'Water flow sent. The robot will report the fitted accessory shortly.':'Water flow sent. Cleaning mode unchanged.'):action==='goto'?'Destination dispatched. Arrival has not been confirmed.':'Command dispatched. Waiting for robot feedback.';
+  const message=result.result==='simulated'?t("app.done_simulated_action.a2aecf"):action==='setfan'?t("app.fan_power_sent_cleaning_mode_unchanged.993dad"):action==='setwater'?(extra.recheck?t("app.water_flow_sent_the_robot_will_report_th.06aef0"):t("app.water_flow_sent_cleaning_mode_unchanged.a392e3")):action==='goto'?t("app.destination_dispatched_arrival_has_not_b.1c0c54"):t("app.command_dispatched_waiting_for_robot_fee.e807ef");
   $('command-result').textContent=message;$('command-result').classList.remove('hidden');toast(message);
   await refresh();await loadEvents();return true;
  } catch(error) {
@@ -257,12 +257,12 @@ async function sendCommand(action,extra={}) {
 async function refresh() {
  if(manualHolding||app.apiBusy)return;app.apiBusy=true;
  try { const previousDisplay=displayedMap();const previous=app.map;const previousPose=app.status?.navigation_pose;const status=await api('/api/status');if(manualHolding)return;const map=app.page==='control'&&(app.mapView!=='laser'||laserView.overlay)?await api('/api/map'):app.map;if(manualHolding)return;app.status=status;app.map=map;app.connected=true;if(app.mapView==='detailed')await loadDetailedMap();const nextDisplay=displayedMap();if(previousDisplay.geometry!==nextDisplay.geometry||JSON.stringify(mapContext(previousDisplay.map))!==JSON.stringify(mapContext(nextDisplay.map)))app.view={zoom:1,panX:0,panY:0};if(displayedMap().geometry&&app.tool!=='pan')setTool('pan');
-  if((app.selection||app.areaQueue.length)&&JSON.stringify(app.selectionContext)!==JSON.stringify(mapContext(map))){app.selection=null;app.areaQueue=[];app.drag=null;app.selectionContext=null;renderSelection();toast('The map changed. Draw the area again.');}
+  if((app.selection||app.areaQueue.length)&&JSON.stringify(app.selectionContext)!==JSON.stringify(mapContext(map))){app.selection=null;app.areaQueue=[];app.drag=null;app.selectionContext=null;renderSelection();toast(t("app.the_map_changed_draw_the_area_again.bfdf2e"));}
   updateZoneFeedback();
-  if(app.tool==='zone'&&app.selection&&app.zoneBase&&zoneSignature(app.zoneBase)!==zoneSignature(map?.zones||[])){setTool('pan');toast('Zones changed on the robot. Select again.');}
+  if(app.tool==='zone'&&app.selection&&app.zoneBase&&zoneSignature(app.zoneBase)!==zoneSignature(map?.zones||[])){setTool('pan');toast(t("app.zones_changed_on_the_robot_select_again.f84f83"));}
   $('connection-error').classList.add('hidden');renderStatus();renderSelection();renderZones();if(map!==previous||displayedMap().geometry||app.mapView==='geometry'){drawMap();renderZones();}else if(map?.position_estimate||status.navigation_pose||previousPose){drawMap();}
- } catch(error) { app.connected=false;manualPad.release();$('connection-label').textContent='Disconnected';$('connection-error').textContent='No recent agent data. Commands are not retried automatically.';$('connection-error').classList.remove('hidden');
-  if(app.status) {app.status.fresh=false;renderStatus();$('connection-label').textContent='Disconnected';}
+ } catch(error) { app.connected=false;manualPad.release();$('connection-label').textContent=t("app.disconnected.668bef");$('connection-error').textContent=t("app.no_recent_agent_data_commands_are_not_re.881e49");$('connection-error').classList.remove('hidden');
+  if(app.status) {app.status.fresh=false;renderStatus();$('connection-label').textContent=t("app.disconnected.7230a2");}
   ['primary-command','pause-command','dock-command','apply-selection'].forEach(id=>$(id).disabled=true);
   if(error.name!=='AbortError' && !error.message.includes('clave')) console.info('Agent unavailable');
  } finally {app.apiBusy=false;}
@@ -276,29 +276,29 @@ async function loadCleaningReports() {
  const host=$('cleaning-reports');if(!host)return;
  const data=await api('/api/sessions'),signature=JSON.stringify([data,app.status?.area_unit]);if(host.dataset.catalog===signature)return;host.dataset.catalog=signature;host.replaceChildren();
  if(!data.available)return;
- if(!data.items.length){if(data.integrity_errors||data.unassociated_records){const note=document.createElement('p');note.textContent='Records are present, but none can be associated reliably with a cleaning report.';host.append(note);}return;}
- const title=document.createElement('h2');title.textContent='Cleaning reports';host.append(title);
+ if(!data.items.length){if(data.integrity_errors||data.unassociated_records){const note=document.createElement('p');note.textContent=t("app.records_are_present_but_none_can_be_asso.9e670b");host.append(note);}return;}
+ const title=document.createElement('h2');title.textContent=t("app.cleaning_reports.b88c26");host.append(title);
  for(const report of [...data.items].sort((a,b)=>String(b.started).localeCompare(String(a.started)))){
   const row=document.createElement('article');row.className='activity-row cleaning-report';
   const body=document.createElement('div');body.className='report-content';const heading=document.createElement('strong'),details=document.createElement('p');
-  const outcome={local_finish_reported:'Cleaning finished · local report',finished_reported:'Finish reported by robot',partial_reported:'Partial cleaning report',recorded_completion_unknown:'Cleaning record · completion unknown',conflicting_reports:'Conflicting cleaning records'}[report.outcome]||'Cleaning record';
+  const outcome={local_finish_reported:t("app.cleaning_finished_local_report.d090f1"),finished_reported:t("app.finish_reported_by_robot.2e2f65"),partial_reported:t("app.partial_cleaning_report.2dc646"),recorded_completion_unknown:t("app.cleaning_record_completion_unknown.0971c8"),conflicting_reports:t("app.conflicting_cleaning_records.2519d0")}[report.outcome]||t("app.cleaning_record.cbcfc4");
   heading.textContent=outcome;
-  const units=app.status?.area_unit==='ft2';const stats=Number.isFinite(report.clean_area_m2)&&Number.isFinite(report.clean_time_s)?`${(report.clean_area_m2*(units?10.7639104:1)).toFixed(1)} ${units?'ft²':'m²'} · ${(report.clean_time_s/60).toFixed(0)} min`:report.source==='local_report'&&report.summary?'Statistics in saved report':'Statistics unavailable';
-  details.textContent=`${report.started} → ${report.ended} · ${stats}${report.time_basis==='native_local_time_timezone_unknown'?' · Robot local time; timezone unknown':''}`;
+  const units=app.status?.area_unit==='ft2';const stats=Number.isFinite(report.clean_area_m2)&&Number.isFinite(report.clean_time_s)?`${(report.clean_area_m2*(units?10.7639104:1)).toFixed(1)} ${units?'ft²':'m²'} · ${(report.clean_time_s/60).toFixed(0)} min`:report.source==='local_report'&&report.summary?t("app.statistics_in_saved_report.cbe854"):t("app.statistics_unavailable.e59094");
+  details.textContent=`${report.started} → ${report.ended} · ${stats}${report.time_basis==='native_local_time_timezone_unknown'?t("app.robot_local_time_timezone_unknown.11795f"):''}`;
   body.append(heading,details);
   if(report.source==='local_report'&&report.summary){const summary=document.createElement('p');summary.textContent=report.summary;body.append(summary);}
   row.append(body);host.append(row);
   if(report.map_available){
-   const button=document.createElement('button');button.className='secondary-button';button.textContent='View cleaning map';body.append(button);
+   const button=document.createElement('button');button.className='secondary-button';button.textContent=t("app.view_cleaning_map.5e2190");body.append(button);
    button.addEventListener('click',async()=>{button.disabled=true;try{
-    const map=await api(`/api/sessions/${report.id}/map`),canvas=document.createElement('canvas');canvas.width=map.width;canvas.height=map.height;canvas.className='cleaning-report-map';canvas.setAttribute('aria-label','Historical cleaning map');canvas.setAttribute('role','img');
+    const map=await api(`/api/sessions/${report.id}/map`),canvas=document.createElement('canvas');canvas.width=map.width;canvas.height=map.height;canvas.className='cleaning-report-map';canvas.setAttribute('aria-label',t("app.historical_cleaning_map.e5ff31"));canvas.setAttribute('role','img');
     const ctx=canvas.getContext('2d'),image=ctx.createImageData(map.width,map.height),colors=[[237,243,240],[64,79,74],[220,228,224],[255,255,255]];
     map.cells.forEach((v,i)=>{image.data.set([...colors[v],255],i*4);});ctx.putImageData(image,0,0);
     ctx.strokeStyle='#087f71';ctx.lineWidth=1.5;ctx.beginPath();(map.path||[]).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();body.append(canvas);button.remove();
    }catch(error){button.disabled=false;showError(error);}});
   }
  }
- if(data.integrity_errors||data.unassociated_records){const note=document.createElement('p');note.textContent='Some records could not be associated reliably; they are not shown as completed reports.';host.append(note);}
+ if(data.integrity_errors||data.unassociated_records){const note=document.createElement('p');note.textContent=t("app.some_records_could_not_be_associated_rel.54a21a");host.append(note);}
 }
 async function loadEvents() {
  if(manualHolding)return;
@@ -306,48 +306,48 @@ async function loadEvents() {
  $('activity-list').replaceChildren(...data.items.map(e=>eventElement(e)));app.lastEvents=Date.now();if(app.page==='activity')await loadCleaningReports();
 }
 function daySummary(days) {
- if(days.length===7)return 'Every day';if([1,2,3,4,5].every(d=>days.includes(d))&&days.length===5)return 'Monday to Friday';
+ if(days.length===7)return t("app.every_day.8f1b75");if([1,2,3,4,5].every(d=>days.includes(d))&&days.length===5)return t("app.monday_to_friday.839609");
  return [1,2,3,4,5,6,0].filter(d=>days.includes(d)).map(d=>dayNames[d]).join(' · ');
 }
 async function loadSchedules() { const data=await api('/api/schedules');app.schedules=data.items;app.scheduleSongs=data.songs||[];renderSchedules(data); }
-function scheduleActionLabel(job){return job.action==='random_song'?'Random song':job.action==='play_song'?`Play song · ${job.song}`:job.action==='custom_command'?`Custom command · ${job.command}`:job.action==='dock'?'Return to dock':job.action==='reboot'?'Reboot robot':job.action==='restore_master'?`Restore master · ${job.master_name||'Unavailable copy'}`:`Full clean · Fan ${job.fan_power??3}`;}
+function scheduleActionLabel(job){return job.action==='random_song'?t("app.random_song.e0bf4b"):job.action==='play_song'?tf("app.play_song.b056a5", job.song):job.action==='custom_command'?tf("app.custom_command.736dfd", job.command):job.action==='dock'?t("app.return_to_dock.66ed40"):job.action==='reboot'?t("app.reboot_robot.4213d2"):job.action==='restore_master'?tf("app.restore_master.3facea", job.master_name||t("app.unavailable_copy.bd0a28")):tf("app.full_clean_fan.832c78", job.fan_power??3);}
 function renderExternalCron(data){
  const list=$('external-cron-list');list.replaceChildren();
- $('external-cron-status').textContent=data.external_available?`${data.external_entries.length} entries outside ${appName()} · Read only${data.external_truncated?' · More entries are available in the raw table':''}`:(data.external_error||'Robot crontab is unavailable.');
- for(const entry of data.external_entries||[]){const card=document.createElement('article');card.className='external-cron-entry';const label=document.createElement('strong'),raw=document.createElement('pre');label.textContent=entry.label||'Custom command';raw.textContent=entry.raw;card.append(label,raw);list.append(card);}
- if(data.external_available&&!data.external_entries.length)list.textContent='No additional entries.';
+ $('external-cron-status').textContent=data.external_available?tf("app.entries_outside_read_only.9d55a0", data.external_entries.length, appName(), data.external_truncated?t("app.more_entries_are_available_in_the_raw_ta.4dfcd4"):''):(data.external_error||t("app.robot_crontab_is_unavailable.afa7ce"));
+ for(const entry of data.external_entries||[]){const card=document.createElement('article');card.className='external-cron-entry';const label=document.createElement('strong'),raw=document.createElement('pre');label.textContent=entry.label||t("app.custom_command.79a5d5");raw.textContent=entry.raw;card.append(label,raw);list.append(card);}
+ if(data.external_available&&!data.external_entries.length)list.textContent=t("app.no_additional_entries.9a4828");
 }
 function renderSchedules(data) {
  $('schedule-count').textContent=String(app.schedules.filter(j=>j.enabled).length);
- $('cron-preview').textContent=data.crontab_raw??data.cron_preview;$('cron-table-title').textContent=data.crontab_raw!==undefined?'Robot crontab (raw)':'Generated crontab block';renderExternalCron(data);
- $('schedule-installation').textContent=data.installed?'Cron is running · Schedules installed on the robot.':data.cron?.available&&!data.cron?.running?'Cron is installed but not running. Saving schedules will try to start it.':app.status?.mode==='demo'?'Schedules are saved in this prototype. No robot crontab is installed yet.':'Schedules saved; crontab installation pending.';
+ $('cron-preview').textContent=data.crontab_raw??data.cron_preview;$('cron-table-title').textContent=data.crontab_raw!==undefined?t("app.robot_crontab_raw.8b40c0"):t("app.generated_crontab_block.44ba62");renderExternalCron(data);
+ $('schedule-installation').textContent=data.installed?t("app.cron_is_running_schedules_installed_on_t.f0ce70"):data.cron?.available&&!data.cron?.running?t("app.cron_is_installed_but_not_running_saving.8ac041"):app.status?.mode==='demo'?t("app.schedules_are_saved_in_this_prototype_no.b8cd04"):t("app.schedules_saved_crontab_installation_pen.1e2f92");
  const list=$('schedule-list');list.replaceChildren();
  if(!app.schedules.length) {
-  const empty=document.createElement('div');empty.className='empty-schedules';empty.innerHTML=`<span>${icon('calendar')}</span><h2>No schedules</h2><button class="primary-button fit">Create a schedule</button>`;empty.querySelector('button').addEventListener('click',()=>openSchedule());list.append(empty);
+  const empty=document.createElement('div');empty.className='empty-schedules';empty.innerHTML=tf("app.span_span_h2_no_schedules_h2_button_clas.620b3b", icon('calendar'));empty.querySelector('button').addEventListener('click',()=>openSchedule());list.append(empty);
  }
  for(const job of app.schedules) {
   const row=document.createElement('article');row.className=`schedule-row${job.enabled?'':' off'}`;
   const hour=document.createElement('div');hour.className='schedule-hour';hour.textContent=job.time;
-  const info=document.createElement('div'),title=document.createElement('h3'),days=document.createElement('p');title.textContent=job.label;days.textContent=`${daySummary(job.days)} · ${scheduleActionLabel(job)}${job.execution_method==='direct_control'?' · Direct cron command':job.last_result?` · Last: ${job.last_result.replaceAll('_',' ')}`:''}`;info.append(title,days);
-  const next=document.createElement('div');next.className='schedule-next';const small=document.createElement('small');small.textContent='NEXT RUN';next.append(small,document.createTextNode(job.next_run?dateFormat.format(new Date(job.next_run*1000)):'Disabled'));
+  const info=document.createElement('div'),title=document.createElement('h3'),days=document.createElement('p');title.textContent=job.label;days.textContent=`${daySummary(job.days)} · ${scheduleActionLabel(job)}${job.execution_method==='direct_control'?t("app.direct_cron_command.237244"):job.last_result?tf("app.last.f6a929", job.last_result.replaceAll('_',' ')):''}`;info.append(title,days);
+  const next=document.createElement('div');next.className='schedule-next';const small=document.createElement('small');small.textContent=t("app.next_run.05f41e");next.append(small,document.createTextNode(job.next_run?dateFormat.format(new Date(job.next_run*1000)):t("app.disabled.55c91b")));
   const actions=document.createElement('div');actions.className='schedule-row-actions';
-  const toggle=document.createElement('button');toggle.className=`switch${job.enabled?' on':''}`;toggle.role='switch';toggle.setAttribute('aria-checked',String(job.enabled));toggle.setAttribute('aria-label',`${job.enabled?'Desactivar':'Activar'} ${job.label}`);
+  const toggle=document.createElement('button');toggle.className=`switch${job.enabled?' on':''}`;toggle.role='switch';toggle.setAttribute('aria-checked',String(job.enabled));toggle.setAttribute('aria-label',`${job.enabled?t("app.desactivar.31dcfb"):t("app.activar.0131d8")} ${job.label}`);
   toggle.addEventListener('click',()=>saveSchedules(app.schedules.map(x=>x.id===job.id?{...x,enabled:!x.enabled}:x)));
-  const edit=document.createElement('button');edit.className='icon-button';edit.innerHTML=icon('edit');edit.setAttribute('aria-label',`Edit ${job.label}`);edit.addEventListener('click',()=>openSchedule(job));
-  const remove=document.createElement('button');remove.className='icon-button';remove.innerHTML=icon('trash');remove.setAttribute('aria-label',`Delete ${job.label}`);remove.addEventListener('click',()=>{if(window.confirm(`Delete schedule “${job.label}”?`))saveSchedules(app.schedules.filter(x=>x.id!==job.id));});
+  const edit=document.createElement('button');edit.className='icon-button';edit.innerHTML=icon('edit');edit.setAttribute('aria-label',tf("app.edit.1cc5a7", job.label));edit.addEventListener('click',()=>openSchedule(job));
+  const remove=document.createElement('button');remove.className='icon-button';remove.innerHTML=icon('trash');remove.setAttribute('aria-label',tf("app.delete.99ef4f", job.label));remove.addEventListener('click',()=>{if(window.confirm(tf("app.delete_schedule.edcae1", job.label)))saveSchedules(app.schedules.filter(x=>x.id!==job.id));});
   actions.append(toggle,edit,remove);row.append(hour,info,next,actions);list.append(row);
  }
  const next=app.schedules.filter(j=>j.enabled&&j.next_run).sort((a,b)=>a.next_run-b.next_run)[0];
- $('next-routine-time').textContent='At your own pace';
+ $('next-routine-time').textContent=t("app.at_your_own_pace.a1aad6");
  // Use the server epoch with an explicit timezone, not the browser weekday.
- if(next)$('next-routine-time').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:robotTimezone,weekday:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(next.next_run*1000));
- $('next-routine-detail').textContent=next?next.label:'No schedules yet.';
+ if(next)$('next-routine-time').textContent=new Intl.DateTimeFormat(t("app.en_gb.9c0e44"),{timeZone:robotTimezone,weekday:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(next.next_run*1000));
+ $('next-routine-detail').textContent=next?next.label:t("app.no_schedules_yet.fbbd55");
 }
 function schedulePayload(job){const {id,label,time,days,enabled,action,confirm_action,master_uid,master_revision,master_name,fan_power,song,command}=job;return {id,label,time,days,enabled,action:action||'clean',confirm_action:Boolean(confirm_action),master_uid,master_revision,master_name,...((action||'clean')==='clean'&&fan_power!==undefined?{fan_power}:{}),...(action==='play_song'?{song}:{}),...(action==='custom_command'?{command}:{})};}
 async function saveSchedules(items) {
  if(app.busy)return false;app.busy=true;
  const clean=items.map(schedulePayload);
- try { const data=await api('/api/schedules',{method:'PUT',body:JSON.stringify({items:clean})});app.schedules=data.items;renderSchedules(data);await loadEvents();toast(data.installed?'Schedules installed in crontab':'Schedules saved; check cron status');return true;
+ try { const data=await api('/api/schedules',{method:'PUT',body:JSON.stringify({items:clean})});app.schedules=data.items;renderSchedules(data);await loadEvents();toast(data.installed?t("app.schedules_installed_in_crontab.e6bde8"):t("app.schedules_saved_check_cron_status.1c920d"));return true;
  } catch(error) {showError(error);await loadSchedules().catch(()=>{});return false;}finally{app.busy=false;}
 }
 function renderDays() { const picker=$('day-picker');picker.replaceChildren();for(const day of [1,2,3,4,5,6,0]) {const b=document.createElement('button');b.type='button';b.textContent=dayNames[day];b.className=app.days.has(day)?'selected':'';b.setAttribute('aria-label',dayFull[day]);b.setAttribute('aria-pressed',String(app.days.has(day)));b.addEventListener('click',()=>{app.days.has(day)?app.days.delete(day):app.days.add(day);renderDays();});picker.append(b);} }
@@ -358,19 +358,19 @@ function updateScheduleAction(){
  $('schedule-fan-field').classList.toggle('hidden',action!=='clean');
  $('schedule-master-field').classList.toggle('hidden',!restore);$('schedule-master').required=restore;
  $('schedule-confirm-field').classList.toggle('hidden',!special);$('schedule-action-confirm').required=special;
- $('schedule-action-note').textContent=action==='random_song'?'Plays a random MP3 using play_random_song.sh at the selected time.':action==='play_song'?'Plays the selected file from the songs folder using audio_player.':action==='custom_command'?'Runs your shell command as root on the robot at the selected time. Use absolute paths.':action==='dock'?'Stops cleaning and returns to the base at the selected time. Requires recent, error-free status.':action==='reboot'?'Reboots both controllers directly at the selected time, including during cleaning. The web disconnects and restarts.':restore?'Restores this protected copy without starting a clean. Working maps are backed up first. A deleted or unavailable master is skipped.':'Sends zigmactl clean directly at the selected time, without waiting for a recent status report.';
+ $('schedule-action-note').textContent=action==='random_song'?t("app.plays_a_random_mp3_using_play_random_son.3feb2e"):action==='play_song'?t("app.plays_the_selected_file_from_the_songs_f.7e23b3"):action==='custom_command'?t("app.runs_your_shell_command_as_root_on_the_r.9deb97"):action==='dock'?t("app.stops_cleaning_and_returns_to_the_base_a.da6cb3"):action==='reboot'?t("app.reboots_both_controllers_directly_at_the.3d0500"):restore?t("app.restores_this_protected_copy_without_sta.fa916d"):t("app.sends_zigmactl_clean_directly_at_the_sel.12e28e");
 }
 $('schedule-action').addEventListener('change',()=>{$('schedule-action-confirm').checked=false;updateScheduleAction();});
 async function openSchedule(job=null) {
  let copies=[];try{copies=(await api('/api/map-library')).items.filter(copy=>!copy.deleted&&copy.verified!==false);}catch(error){/* Full clean and reboot remain available if the library is unavailable. */}
- const select=$('schedule-master');select.replaceChildren();for(const copy of copies){const option=document.createElement('option');option.value=copy.uid;option.textContent=`${copy.name} · Map ${copy.id}`;option.dataset.revision=copy.revision;select.append(option);}
- if(!copies.length||job?.master_uid&&!copies.some(copy=>copy.uid===job.master_uid)){const option=document.createElement('option');option.value=job?.master_uid||'';option.textContent=job?.master_uid?'Saved copy unavailable — choose another':'No verified master copies';option.dataset.revision=job?.master_revision||'';select.prepend(option);}
+ const select=$('schedule-master');select.replaceChildren();for(const copy of copies){const option=document.createElement('option');option.value=copy.uid;option.textContent=tf("app.map.4b478a", copy.name, copy.id);option.dataset.revision=copy.revision;select.append(option);}
+ if(!copies.length||job?.master_uid&&!copies.some(copy=>copy.uid===job.master_uid)){const option=document.createElement('option');option.value=job?.master_uid||'';option.textContent=job?.master_uid?t("app.saved_copy_unavailable_choose_another.3ff5fd"):t("app.no_verified_master_copies.dd9e31");option.dataset.revision=job?.master_revision||'';select.prepend(option);}
  if(job?.master_uid)select.value=job.master_uid;
  $('schedule-song').value=job?.song||'';$('schedule-command').value=job?.command||'';const songs=$('schedule-song-list');songs.replaceChildren();for(const name of [...(app.scheduleSongs||[])].sort()){const option=document.createElement('option');option.value=name;songs.append(option);}
  $('schedule-fan-power').value=String(job?.fan_power??3);$('schedule-action').value=job?.action||'clean';$('schedule-action-confirm').checked=Boolean(job?.confirm_action);updateScheduleAction();
- app.editingId=job?.id??null;app.days=new Set(job?.days || [1,2,3,4,5]);$('schedule-dialog-title').textContent=job?'Edit schedule':'New schedule';$('schedule-label').value=job?.label || '';$('schedule-time').value=job?.time || '09:30';$('schedule-error').classList.add('hidden');renderDays();$('schedule-dialog').showModal();
+ app.editingId=job?.id??null;app.days=new Set(job?.days || [1,2,3,4,5]);$('schedule-dialog-title').textContent=job?t("app.edit_schedule.01950b"):t("app.new_schedule.936006");$('schedule-label').value=job?.label || '';$('schedule-time').value=job?.time || '09:30';$('schedule-error').classList.add('hidden');renderDays();$('schedule-dialog').showModal();
 }
-$('schedule-form').addEventListener('submit',async event=>{event.preventDefault();const label=$('schedule-label').value.trim();if(!app.days.size||!label){$('schedule-error').textContent='Choose at least one day and enter a name.';$('schedule-error').classList.remove('hidden');return;}
+$('schedule-form').addEventListener('submit',async event=>{event.preventDefault();const label=$('schedule-label').value.trim();if(!app.days.size||!label){$('schedule-error').textContent=t("app.choose_at_least_one_day_and_enter_a_name.2bb638");$('schedule-error').classList.remove('hidden');return;}
  const old=app.schedules.find(x=>x.id===app.editingId);const item={id:app.editingId,label,time:$('schedule-time').value,days:[...app.days].sort(),enabled:old?.enabled??true,action:$('schedule-action').value,song:$('schedule-song').value.trim(),command:$('schedule-command').value,...($('schedule-action').value==='clean'?{fan_power:Number($('schedule-fan-power').value)}:{}),confirm_action:$('schedule-action-confirm').checked,master_uid:$('schedule-master').value,master_revision:$('schedule-master').selectedOptions[0]?.dataset.revision||''};
  const items=app.editingId?app.schedules.map(x=>x.id===app.editingId?item:x):[...app.schedules,item];
  const button=event.submitter;button.disabled=true;try{if(await saveSchedules(items))$('schedule-dialog').close();}finally{button.disabled=false;}
@@ -386,17 +386,17 @@ function displayedMap() {if(app.mapView==='laser')return {geometry:true,map:{ava
 async function loadDetailedMap() {
  if(app.detailBusy||app.mapView!=='detailed'||app.page!=='control'||document.hidden)return;
  if(app.map?.reset_pending||app.status?.map_reset_pending){app.detailMap=null;return;}
- app.detailBusy=true;app.detailError='Reading saved occupancy…';
+ app.detailBusy=true;app.detailError=t("app.reading_saved_occupancy.ad29fb");
  try {
   let id=app.map?.map_id,referenceId=null,standalone=false;const frameBefore=app.map?.map_id;
-  if(!id||!/^\d+$/.test(String(id))){const catalog=await api('/api/maps');if(catalog.reset_pending)throw new Error('Map change pending');id=catalog.native_active_id;const slot=savedReferenceSlot(catalog);if(!id&&slot!==null){id=slot;referenceId=catalog.native_reference_id;}if(!id&&catalog.items?.length===1&&(catalog.read_only||catalog.items[0].read_only)){id=catalog.items[0].id;standalone=true;}}
-  if(!id||!/^\d+$/.test(String(id)))throw new Error('No saved active map is available');
+  if(!id||!/^\d+$/.test(String(id))){const catalog=await api('/api/maps');if(catalog.reset_pending)throw new Error(t("app.map_change_pending.d7bc29"));id=catalog.native_active_id;const slot=savedReferenceSlot(catalog);if(!id&&slot!==null){id=slot;referenceId=catalog.native_reference_id;}if(!id&&catalog.items?.length===1&&(catalog.read_only||catalog.items[0].read_only)){id=catalog.items[0].id;standalone=true;}}
+  if(!id||!/^\d+$/.test(String(id)))throw new Error(t("app.no_saved_active_map_is_available.86a692"));
   id=String(id);const preview=await api(`/api/maps/${encodeURIComponent(id)}/preview`);
-  if(preview.id!==id||(referenceId&&preview.native_reference_id!==referenceId))throw new Error('Saved map identity changed');
+  if(preview.id!==id||(referenceId&&preview.native_reference_id!==referenceId))throw new Error(t("app.saved_map_identity_changed.d382e1"));
   if(app.mapView!=='detailed'||app.map?.reset_pending||app.status?.map_reset_pending||(standalone?app.map?.map_id!==frameBefore:referenceId?(app.map?.map_id!==frameBefore||app.status?.native_map_reference?.id!==referenceId):(app.map?.map_id&&String(app.map.map_id)!==id)))return;
   if(app.detailMap?.revision!==preview.revision||app.detailMap?.map_id!==id||app.detailMap?.reference_id!==referenceId||app.detailMap?.bound_frame!==(standalone?frameBefore:undefined)){const pixels=savedPreviewPixels(preview),raster=document.createElement('canvas');raster.width=preview.preview_width;raster.height=preview.preview_height;raster.getContext('2d').putImageData(new ImageData(pixels,raster.width,raster.height),0,0);app.detailMap={available:true,map_id:id,reference_id:referenceId,standalone_saved_preview:standalone,bound_frame:standalone?frameBefore:undefined,revision:preview.revision,width:raster.width,height:raster.height,raster,grid_origin:preview.grid_origin,preview_step:preview.preview_step,resolution_m:preview.resolution_m};}
   app.detailError='';
- }catch(error){app.detailMap=null;app.detailError=error.name==='AbortError'?'Saved map read timed out':error.message;}
+ }catch(error){app.detailMap=null;app.detailError=error.name==='AbortError'?t("app.saved_map_read_timed_out.ad75f8"):error.message;}
  finally{app.detailBusy=false;if(app.mapView==='detailed')drawMap();}
 }
 function geometry() {const map=displayedMap().map;if(!map?.available)return null;const canvas=$('map'),rect=canvas.getBoundingClientRect(),pad=24;const scale=Math.min((rect.width-pad*2)/map.width,(rect.height-pad*2)/map.height)*app.view.zoom;return {scale,left:rect.width/2-map.width*scale/2+app.view.panX,top:rect.height/2-map.height*scale/2+app.view.panY,rect};}
@@ -416,10 +416,11 @@ function selectedRobotPosition(map,status,now=Date.now()/1000){
  return p?{x:p.x,y:p.y,heading:null,map_id:map.map_id,width:map.width,height:map.height,map_origin:map.map_origin,source,quality}:null;
 }
 function robotPoseText(pose){
- if(!pose||!Array.isArray(pose.map_origin)||pose.map_origin.length!==2||![pose.x,pose.y,...pose.map_origin].every(Number.isFinite))return 'Robot · position unavailable';
+ if(!pose||!Array.isArray(pose.map_origin)||pose.map_origin.length!==2||![pose.x,pose.y,...pose.map_origin].every(Number.isFinite))return t("app.robot_position_unavailable.061c80");
  const degrees=((pose.heading*180/Math.PI+90)%360+360)%360;
- const heading=Number.isFinite(pose.heading)?`Heading: ${(Math.round(degrees*10)/10%360).toFixed(1)}°`:'Heading unavailable';
- return `Robot X: ${(pose.x-pose.map_origin[0]).toFixed(1)}  Y: ${(pose.y-pose.map_origin[1]).toFixed(1)} · ${heading} · ${pose.quality||'cached'}`;
+ const heading=Number.isFinite(pose.heading)?tf("app.heading.c433a2", (Math.round(degrees*10)/10%360).toFixed(1)):t("app.heading_unavailable.fb3a32");
+ const quality=pose.quality||'cached';
+ return tf('app.pose_position',(pose.x-pose.map_origin[0]).toFixed(1),(pose.y-pose.map_origin[1]).toFixed(1),heading,['reported','estimated','recorded','cached'].includes(quality)?t('app.pose_quality_'+quality):quality);
 }
 function renderRobotPose(){
  $('robot-coordinates').textContent=robotPoseText(selectedRobotPosition(app.map,app.status));
@@ -428,9 +429,9 @@ function drawMap() {
  renderRobotPose();
  if(app.hoverScreen)showMapCoordinates(app.hoverScreen);else $('map-coordinates').textContent='X: —  Y: —';
  const canvas=$('map'),bounds=canvas.getBoundingClientRect();if(!bounds.width||!bounds.height)return;const ratio=Math.min(devicePixelRatio || 1,2);canvas.width=Math.round(bounds.width*ratio);canvas.height=Math.round(bounds.height*ratio);const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);ctx.clearRect(0,0,bounds.width,bounds.height);
- document.querySelector('.map-panel').classList.toggle('detailed-view',app.mapView==='detailed');document.querySelector('.map-panel').classList.toggle('laser-view',app.mapView==='laser');$('laser-rotate').classList.toggle('hidden',app.mapView!=='laser');$('laser-overlay').classList.toggle('hidden',app.mapView!=='laser');document.querySelector('.map-panel h2').textContent=app.mapView==='laser'?'Live LIDAR':'Your map';if(app.mapView==='laser'){drawLaser(ctx,bounds);return;}
- const display=displayedMap();let map=display.map;const geometryOnly=display.geometry;document.querySelector('.map-panel').classList.toggle('detailed-view',Boolean(display.detailed));$('map-empty').classList.toggle('hidden',Boolean(map?.available));if(!map?.available){$('map-empty').textContent=app.map?.reset_pending?app.map.warning:app.mapView==='detailed'?(app.detailError||'Saved occupancy is not available yet.'):app.mapView==='geometry'?'Usable path data is not available yet.':'The map is not available yet.';$('map-description').textContent=app.map?.reset_pending?'Waiting for a new robot map':'Map unavailable';$('position-legend').textContent='Position unavailable';$('map-source').textContent='UNAVAILABLE';$('map-freshness').textContent=app.map?.reset_pending?'Old map hidden during map change':'';return;}
- let g=geometry();if(display.detailed){ctx.imageSmoothingEnabled=false;ctx.drawImage(map.raster,g.left,g.top,map.width*g.scale,map.height*g.scale);$('map-description').textContent=editableMapFrame()?'Detailed occupancy · editing in the current map frame':'Detailed occupancy · saved map · read only';$('map-source').textContent='SAVED GRID';$('map-freshness').textContent='Saved occupancy · overlays unavailable for this frame';$('position-legend').textContent='Position unavailable';const overlay=detailedOverlayGeometry(map,app.map,app.status,g);if(!overlay)return;g=overlay;map=app.map;ctx.save();const frame=geometry();ctx.beginPath();ctx.rect(frame.left,frame.top,display.map.width*frame.scale,display.map.height*frame.scale);ctx.clip();}
+ document.querySelector('.map-panel').classList.toggle('detailed-view',app.mapView==='detailed');document.querySelector('.map-panel').classList.toggle('laser-view',app.mapView==='laser');$('laser-rotate').classList.toggle('hidden',app.mapView!=='laser');$('laser-overlay').classList.toggle('hidden',app.mapView!=='laser');document.querySelector('.map-panel h2').textContent=app.mapView==='laser'?t("app.live_lidar.4374b8"):t("app.your_map.4870e2");if(app.mapView==='laser'){drawLaser(ctx,bounds);return;}
+ const display=displayedMap();let map=display.map;const geometryOnly=display.geometry;document.querySelector('.map-panel').classList.toggle('detailed-view',Boolean(display.detailed));$('map-empty').classList.toggle('hidden',Boolean(map?.available));if(!map?.available){$('map-empty').textContent=app.map?.reset_pending?app.map.warning:app.mapView==='detailed'?(app.detailError||t("app.saved_occupancy_is_not_available_yet.3ba446")):app.mapView==='geometry'?t("app.usable_path_data_is_not_available_yet.7fd9e6"):t("app.the_map_is_not_available_yet.ba6505");$('map-description').textContent=app.map?.reset_pending?t("app.waiting_for_a_new_robot_map.94873b"):t("app.map_unavailable.91fbb0");$('position-legend').textContent=t("app.position_unavailable.c08ff5");$('map-source').textContent=t("app.unavailable.cc1f15");$('map-freshness').textContent=app.map?.reset_pending?t("app.old_map_hidden_during_map_change.9257c3"):'';return;}
+ let g=geometry();if(display.detailed){ctx.imageSmoothingEnabled=false;ctx.drawImage(map.raster,g.left,g.top,map.width*g.scale,map.height*g.scale);$('map-description').textContent=editableMapFrame()?t("app.detailed_occupancy_editing_in_the_curren.7cf61f"):t("app.detailed_occupancy_saved_map_read_only.6cb753");$('map-source').textContent=t("app.saved_grid.3952cf");$('map-freshness').textContent=t("app.saved_occupancy_overlays_unavailable_for.857ead");$('position-legend').textContent=t("app.position_unavailable.743b81");const overlay=detailedOverlayGeometry(map,app.map,app.status,g);if(!overlay)return;g=overlay;map=app.map;ctx.save();const frame=geometry();ctx.beginPath();ctx.rect(frame.left,frame.top,display.map.width*frame.scale,display.map.height*frame.scale);ctx.clip();}
  if(!geometryOnly){
  if(app.gridCache?.cells!==map.cells){const raster=document.createElement('canvas');raster.width=map.width;raster.height=map.height;const paint=raster.getContext('2d'),palette=['#fafaf5','#b8c3af','#d9bd8b',null];for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++){const color=palette[map.cells[y*map.width+x]];if(color){paint.fillStyle=color;paint.fillRect(x,y,1,1);}}app.gridCache={cells:map.cells,raster};}
  ctx.imageSmoothingEnabled=false;ctx.drawImage(app.gridCache.raster,g.left,g.top,map.width*g.scale,map.height*g.scale);
@@ -445,10 +446,10 @@ function drawMap() {
  if(marker){const p=toScreen(marker,g);ctx.fillStyle=nav?'#487b98':marker&&marker.quality!=='recorded'?'#436b53':'#b4a181';ctx.shadowBlur=10;ctx.shadowColor='#456a4433';ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(p.x,p.y,10,0,Math.PI*2);ctx.strokeStyle='#456a4425';ctx.lineWidth=2;ctx.stroke();}
  if(nav){const p=toScreen(nav,g);ctx.strokeStyle='#487b98';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+18*Math.cos(nav.heading),p.y+18*Math.sin(nav.heading));ctx.stroke();}
  document.querySelector('.legend-robot').style.background=nav?'#487b98':marker&&marker.quality!=='recorded'?'#436b53':'#b4a181';
- $('position-legend').textContent=nav?'Navigation position · cached':marker?.quality==='reported'?'Reported position':estimate?'Position estimate · updating':marker?'Last recorded point · not live':'Position unavailable';
- $('map-description').textContent=map.source==='synthetic'?'An example home, without private data':'Map received from the agent';$('map-source').textContent=map.source==='synthetic'?'SIMULATED':'LOCAL MAP';$('map-freshness').textContent=map.source==='synthetic'?'Simulated data':(nav?'Navigation pose and heading from cache · physical sampling time unknown':(map.warning || 'Last received path · freshness unknown'));
- if(geometryOnly&&!display.detailed){$('map-description').textContent=app.status?.working_status==='Relocation'?'Relocating · path view':app.mapView==='geometry'?'Path · read only':'Current map unavailable · showing path';$('map-source').textContent=map.source==='local_core_geometry'?'RECEIVED PATH':'CACHED PATH';$('map-freshness').textContent=map.frame==='native_geometry_bounds'?'Native zone geometry · units and measurement time unknown · border is view extent':'Path and available zones · measurement time unknown · border is map extent';}
- if(display.detailed){ctx.restore();$('map-description').textContent=editableMapFrame()?'Detailed occupancy · editing in the current map frame':'Detailed occupancy · saved map · read only';$('map-source').textContent='SAVED GRID + OVERLAYS';$('map-freshness').textContent='Saved occupancy · cached overlays · alignment preview';}
+ $('position-legend').textContent=nav?t("app.navigation_position_cached.d93b02"):marker?.quality==='reported'?t("app.reported_position.bbaf69"):estimate?t("app.position_estimate_updating.2d1684"):marker?t("app.last_recorded_point_not_live.832ece"):t("app.position_unavailable.036e44");
+ $('map-description').textContent=map.source==='synthetic'?t("app.an_example_home_without_private_data.03fef1"):t("app.map_received_from_the_agent.dad0f3");$('map-source').textContent=map.source==='synthetic'?t("app.simulated.40f7a2"):t("app.local_map.8c0e3c");$('map-freshness').textContent=map.source==='synthetic'?t("app.simulated_data.509c08"):(nav?t("app.navigation_pose_and_heading_from_cache_p.c92a76"):(map.warning || t("app.last_received_path_freshness_unknown.c2732b")));
+ if(geometryOnly&&!display.detailed){$('map-description').textContent=app.status?.working_status==='Relocation'?t("app.relocating_path_view.873d25"):app.mapView==='geometry'?t("app.path_read_only.692a72"):t("app.current_map_unavailable_showing_path.816abe");$('map-source').textContent=map.source==='local_core_geometry'?t("app.received_path.20d7a4"):t("app.cached_path.b886a5");$('map-freshness').textContent=map.frame==='native_geometry_bounds'?t("app.native_zone_geometry_units_and_measureme.74f5c8"):t("app.path_and_available_zones_measurement_tim.97521c");}
+ if(display.detailed){ctx.restore();$('map-description').textContent=editableMapFrame()?t("app.detailed_occupancy_editing_in_the_curren.112542"):t("app.detailed_occupancy_saved_map_read_only.e4dc0c");$('map-source').textContent=t("app.saved_grid_overlays.557702");$('map-freshness').textContent=t("app.saved_occupancy_cached_overlays_alignmen.4054c8");}
 
 }
 function drawZone(ctx,zone,g){if(zone.kind==='virtual_wall'&&zone.points?.length===2){const a=toScreen(zone.points[0],g),b=toScreen(zone.points[1],g);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#ba6d5d';ctx.lineWidth=2.5;ctx.stroke();return;}if(!Array.isArray(zone.points)){drawRect(ctx,zone,g,'#c47e6c',true);return;}if(zone.points.length!==4)return;const color=zone.can_clean?'#c79a51':'#ba6d5d';ctx.beginPath();zone.points.forEach((p,i)=>{const q=toScreen(p,g);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);});ctx.closePath();ctx.fillStyle=`${color}33`;ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.fill();ctx.stroke();}
@@ -466,7 +467,7 @@ function setTool(tool) {
  if((tool==='zone'||tool==='wall')&&!zoneEditingReady())return;
  app.editingZone=null;app.zoneBase=(tool==='zone'||tool==='wall')?structuredClone(app.map.zones||[]):null;if(tool==='zone')$('zone-restriction').value='all';
  if(tool!=='area'||app.tool!=='area')app.areaQueue=[];
- app.tool=tool;app.selection=null;app.drag=null;canvas.style.cursor='';renderSelection();document.querySelectorAll('.map-tool').forEach(el=>el.classList.toggle('selected',el.dataset.tool===tool));document.querySelector('.map-stage').classList.toggle('drawing',tool!=='pan');$('map-instruction').textContent=tool==='pan'?'Drag to explore · Scroll to zoom':tool==='area'?'Draw the rectangle you want to clean':tool==='goto'?'Click a point to send the robot there':tool==='wall'?'Drag between the two wall endpoints':'Draw a no-go zone';
+ app.tool=tool;app.selection=null;app.drag=null;canvas.style.cursor='';renderSelection();document.querySelectorAll('.map-tool').forEach(el=>el.classList.toggle('selected',el.dataset.tool===tool));document.querySelector('.map-stage').classList.toggle('drawing',tool!=='pan');$('map-instruction').textContent=tool==='pan'?t("app.drag_to_explore_scroll_to_zoom.a22dfc"):tool==='area'?t("app.draw_the_rectangle_you_want_to_clean.f81d73"):tool==='goto'?t("app.click_a_point_to_send_the_robot_there.91b584"):tool==='wall'?t("app.drag_between_the_two_wall_endpoints.04f52c"):t("app.draw_a_no_go_zone.4420d7");
  app.selectionContext=null;drawMap();
 }
 function saveArea() {try {sessionStorage.setItem('zigma-area',JSON.stringify(app.activeArea));}catch{}}
@@ -480,21 +481,21 @@ function addArea() {
 }
 function renderAreaList() {
  const list=$('area-list');if(!list)return;const show=app.tool==='area'&&app.areaQueue.length>0;list.classList.toggle('hidden',!show);list.replaceChildren();if(!show)return;
- app.areaQueue.forEach((r,index)=>{const chip=document.createElement('span');chip.className='zone-chip area-chip';const label=document.createElement('span');label.textContent=`Area ${index+1}`;label.title=`${r.width} × ${r.height} map cells`;const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label',`Remove area ${index+1}`);remove.disabled=app.busy;remove.addEventListener('click',()=>{app.areaQueue.splice(index,1);if(!app.areaQueue.length&&!app.selection)app.selectionContext=null;renderSelection();drawMap();});chip.append(label,remove);list.append(chip);});
+ app.areaQueue.forEach((r,index)=>{const chip=document.createElement('span');chip.className='zone-chip area-chip';const label=document.createElement('span');label.textContent=tf("app.area.28865a", index+1);label.title=tf("app.map_cells.8fada3", r.width, r.height);const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label',tf("app.remove_area.5f9d64", index+1));remove.disabled=app.busy;remove.addEventListener('click',()=>{app.areaQueue.splice(index,1);if(!app.areaQueue.length&&!app.selection)app.selectionContext=null;renderSelection();drawMap();});chip.append(label,remove);list.append(chip);});
 }
 function renderSelection() {
  const unclassified=app.status?.capabilities.zone_restriction_classes===false;if(unclassified)$('zone-restriction').value='all';$('zone-restriction-field').classList.toggle('hidden',app.tool!=='zone'||unclassified);
- const wall=app.tool==='wall';for(const key of ['width','height']){$(`rect-${key}`).min=wall?'-2048':'2';$(`rect-${key}`).parentElement.firstChild.textContent=wall?(key==='width'?'End X offset':'End Y offset'):(key==='width'?'Width':'Height');}
+ const wall=app.tool==='wall';for(const key of ['width','height']){$(`rect-${key}`).min=wall?'-2048':'2';$(`rect-${key}`).parentElement.firstChild.textContent=wall?(key==='width'?t("app.end_x_offset.331568"):t("app.end_y_offset.2ff60a")):(key==='width'?t("app.width.5618f4"):t("app.height.f0b949"));}
  renderAreaList();
  const area=app.tool==='area',queued=area?app.areaQueue.length:0,limit=area?areaLimit():1;
  $('selection-panel').classList.toggle('hidden',!app.selection&&!queued);$('add-area').classList.add('hidden');if(!app.selection&&!queued)return;const r=app.selection;
  $('selection-coordinates').classList.toggle('hidden',!r);
  const rects=areaRects(),total=rects.length;
- if(r)$('map-instruction').textContent=wall?'Drag the line to move it · Drag elsewhere to draw again':`Drag inside the ${area?'blue':'orange'} rectangle to move it · Drag outside to draw again`;else $('map-instruction').textContent=queued<limit?`Draw area ${queued+1} of up to ${limit}, or clean the ${queued===1?'area':'areas'} you have`:`Maximum of ${limit} areas reached`;
- $('selection-title').textContent=wall?(app.editingZone===null?'New virtual wall':`Edit wall ${app.editingZone+1}`):app.tool==='zone'?(app.editingZone===null?'New no-go zone':`Edit zone ${app.editingZone+1}`):limit>1?(r?`Area ${queued+1} of up to ${limit}`:`${queued} ${queued===1?'area':'areas'} selected`):'Selected area';$('selection-size').textContent=r?`${r.width} × ${r.height} map cells`:'';
+ if(r)$('map-instruction').textContent=wall?t("app.drag_the_line_to_move_it_drag_elsewhere_.dc8516"):tf("app.drag_inside_the_rectangle_to_move_it_dra.b7b79f", area?t("app.blue.075764"):t("app.orange.58b9fc"));else $('map-instruction').textContent=queued<limit?tf("app.draw_area_of_up_to_or_clean_the_you_have.ce398a", queued+1, limit, queued===1?t("app.area.97af33"):t("app.areas.e4eae8")):tf("app.maximum_of_areas_reached.1f8655", limit);
+ $('selection-title').textContent=wall?(app.editingZone===null?t("app.new_virtual_wall.b5496f"):tf("app.edit_wall.e6dfb3", app.editingZone+1)):app.tool==='zone'?(app.editingZone===null?t("app.new_no_go_zone.bc0a0f"):tf("app.edit_zone.badd82", app.editingZone+1)):limit>1?(r?tf("app.area_of_up_to.48b185", queued+1, limit):tf("app.selected.f7aebc", queued, queued===1?t("app.area.b72085"):t("app.areas.d78163"))):t("app.selected_area.24b401");$('selection-size').textContent=r?tf("app.map_cells.5691db", r.width, r.height):'';
  if(r)for(const key of ['x','y','width','height'])$(`rect-${key}`).value=String(Math.round(r[key]));
  $('add-area').classList.toggle('hidden',!area||limit<2||!r);$('add-area').disabled=app.busy||!r||r.width<2||r.height<2||queued+1>=limit;
- $('apply-selection').textContent=wall?'Save wall':app.tool==='zone'?'Save zone':total>1?`Clean ${total} areas`:'Clean this area';$('apply-selection').disabled=app.busy||!app.connected||((app.tool==='zone'||wall)&&!zoneEditingReady())||(r&&(wall?Math.hypot(r.width,r.height)<1:r.width<2||r.height<2))||(area&&(total<1||total>limit||app.activeArea?.locked||!app.status?.capabilities.area_clean||!geometryIdle(app.status,true)));
+ $('apply-selection').textContent=wall?t("app.save_wall.0383b0"):app.tool==='zone'?t("app.save_zone.53b62e"):total>1?tf("app.clean_areas.bf8056", total):t("app.clean_this_area.92ad11");$('apply-selection').disabled=app.busy||!app.connected||((app.tool==='zone'||wall)&&!zoneEditingReady())||(r&&(wall?Math.hypot(r.width,r.height)<1:r.width<2||r.height<2))||(area&&(total<1||total>limit||app.activeArea?.locked||!app.status?.capabilities.area_clean||!geometryIdle(app.status,true)));
 }
 function zoneEditingReady() {const s=app.status;return Boolean(!app.map?.zones_read_only&&editableMapFrame()&&app.connected&&!app.busy&&!app.pendingZones&&!app.activeArea?.locked&&s?.capabilities.map_edit&&(s.mode==='demo'||app.map?.zones_available)&&(s.fresh||(s.cache_available&&s.local_link_active))&&s.error==='NoError'&&geometryIdle(s));}
 function zoneSignature(zones) {return JSON.stringify((zones||[]).map(z=>{const points=z.points||rectangleZone(z,{}).points,xy=points.map(p=>[snapGridCell(p.x),snapGridCell(p.y)]),variants=[];for(const order of [xy,[...xy].reverse()])for(let i=0;i<order.length;i++)variants.push(JSON.stringify([...order.slice(i),...order.slice(0,i)]));return {polygon:variants.sort()[0],can_clean:z.can_clean,can_mop:z.can_mop};}));}
@@ -503,7 +504,7 @@ function snapGridCell(value) {return Number.isFinite(value)&&Math.abs(value-Math
 function wallZone(r) {return {kind:'virtual_wall',points:[{x:r.x,y:r.y},{x:r.x+r.width,y:r.y+r.height}],can_clean:null,can_mop:null};}
 function wallSelection(a,b,map) {const clamp=(v,max)=>Math.max(0,Math.min(max-1,Math.round(v)));const x=clamp(a.x,map.width),y=clamp(a.y,map.height);return {x,y,width:clamp(b.x,map.width)-x,height:clamp(b.y,map.height)-y,wall:true};}
 function zoneRectangle(z) {if(z.kind==='virtual_wall'&&z.points?.length===2){const [a,b]=z.points;return {x:a.x,y:a.y,width:b.x-a.x,height:b.y-a.y,wall:true};}const p=z.points?.map(v=>({x:snapGridCell(v.x),y:snapGridCell(v.y)}));if(!p)return {x:z.x,y:z.y,width:z.width,height:z.height};if(p.length!==4||p.some(v=>!Number.isInteger(v.x)||!Number.isInteger(v.y))||new Set(p.map(v=>v.x)).size!==2||new Set(p.map(v=>v.y)).size!==2||new Set(p.map(v=>`${v.x},${v.y}`)).size!==4)return null;const x=Math.min(...p.map(v=>v.x)),y=Math.min(...p.map(v=>v.y));return {x,y,width:Math.max(...p.map(v=>v.x))-x,height:Math.max(...p.map(v=>v.y))-y};}
-function editZone(index) {if(!zoneEditingReady())return;const z=app.map.zones[index];if(z.read_only)return;const r=zoneRectangle(z);if(!r){toast('This polygon can be preserved or deleted; rectangle editing is unavailable.');return;}setTool(z.kind==='virtual_wall'?'wall':'zone');app.editingZone=index;app.selection=r;app.selectionContext=mapContext(app.map);$('zone-restriction').value=z.can_clean?'mop':z.can_mop?'vacuum':'all';renderSelection();drawMap();}
+function editZone(index) {if(!zoneEditingReady())return;const z=app.map.zones[index];if(z.read_only)return;const r=zoneRectangle(z);if(!r){toast(t("app.this_polygon_can_be_preserved_or_deleted.ff8b24"));return;}setTool(z.kind==='virtual_wall'?'wall':'zone');app.editingZone=index;app.selection=r;app.selectionContext=mapContext(app.map);$('zone-restriction').value=z.can_clean?'mop':z.can_mop?'vacuum':'all';renderSelection();drawMap();}
 async function changeZone(operation,index=null) {
  if(!zoneEditingReady()||(index!==null&&app.map.zones[index]?.read_only))return false;
  const classified=app.status?.capabilities.zone_restriction_classes!==false;const flags={can_clean:classified&&$('zone-restriction').value==='mop',can_mop:classified&&$('zone-restriction').value==='vacuum'};
@@ -511,13 +512,13 @@ async function changeZone(operation,index=null) {
  if(!base)return false;const target=structuredClone(base);if(operation==='delete')target.splice(index,1);else {const z=app.tool==='wall'?wallZone(rect):rectangleZone(rect,flags);if(operation==='add')target.push(z);else target[index]=z;}
  if(app.status?.capabilities.virtual_walls)target.sort((a,b)=>Number(b.kind==='virtual_wall')-Number(a.kind==='virtual_wall'));
  const ok=await sendCommand('set_forbidden',{operation,index,rect,flags,...(app.tool==='wall'&&rect?{kind:'virtual_wall',line:wallZone(rect).points}:{}),base_zones:base,map_context:context});
- if(ok){app.pendingZones={target,base,context,at:Date.now()};setTool('pan');$('command-result').textContent='Zone update sent. Waiting for the robot map.';renderStatus();renderZones();updateZoneFeedback();}return ok;
+ if(ok){app.pendingZones={target,base,context,at:Date.now()};setTool('pan');$('command-result').textContent=t("app.zone_update_sent_waiting_for_the_robot_m.1d565a");renderStatus();renderZones();updateZoneFeedback();}return ok;
 }
-function updateZoneFeedback() {const p=app.pendingZones;if(!p||!app.map?.available)return;const sameMap=JSON.stringify(p.context)===JSON.stringify(mapContext(app.map));if(sameMap&&zoneSignature(p.target)===zoneSignature(app.map.zones)){$('command-result').textContent='Zones confirmed in the robot map.';toast('Zones confirmed by the robot');app.pendingZones=null;}else if(!sameMap||zoneSignature(p.base)!==zoneSignature(app.map.zones)||Date.now()-p.at>30000){$('command-result').textContent='Zone update not confirmed exactly. Review the robot map before retrying.';toast('Review the zones returned by the robot');app.pendingZones=null;}}
+function updateZoneFeedback() {const p=app.pendingZones;if(!p||!app.map?.available)return;const sameMap=JSON.stringify(p.context)===JSON.stringify(mapContext(app.map));if(sameMap&&zoneSignature(p.target)===zoneSignature(app.map.zones)){$('command-result').textContent=t("app.zones_confirmed_in_the_robot_map.7254c9");toast(t("app.zones_confirmed_by_the_robot.eee70c"));app.pendingZones=null;}else if(!sameMap||zoneSignature(p.base)!==zoneSignature(app.map.zones)||Date.now()-p.at>30000){$('command-result').textContent=t("app.zone_update_not_confirmed_exactly_review.57a971");toast(t("app.review_the_zones_returned_by_the_robot.dd8219"));app.pendingZones=null;}}
 function renderZones() {
  document.querySelector('[data-tool=wall]').classList.toggle('hidden',!app.status?.capabilities.virtual_walls);
  const zones=app.map?.zones || [];const list=$('zone-list');list.classList.toggle('hidden',!zones.length);list.replaceChildren();
- zones.forEach((zone,index)=>{const chip=document.createElement('span');chip.className='zone-chip';const edit=document.createElement('button');edit.textContent=`${zone.kind==='virtual_wall'?'Wall':'Zone'} ${index+1}`;edit.setAttribute('aria-label',`Edit ${zone.kind==='virtual_wall'?'wall':'zone'} ${index+1}`);edit.disabled=zone.read_only||!zoneEditingReady();edit.addEventListener('click',()=>editZone(index));chip.append(edit);const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label',`Remove ${zone.kind==='virtual_wall'?'wall':'zone'} ${index+1}`);remove.title=`Delete ${zone.kind==='virtual_wall'?'wall':'zone'} ${index+1}`;remove.disabled=zone.read_only||!zoneEditingReady();remove.addEventListener('click',()=>changeZone('delete',index));chip.append(remove);chip.title=zone.read_only?(zone.kind==='virtual_wall'?'Virtual wall · read only':'Forbidden polygon · restriction classes unknown · read only'):zone.kind==='virtual_wall'?'Virtual wall · × to delete':zone.can_clean?'No mopping':zone.can_mop?'No vacuuming':'No cleaning or mopping';list.append(chip);});
+ zones.forEach((zone,index)=>{const chip=document.createElement('span');chip.className='zone-chip';const edit=document.createElement('button');edit.textContent=`${zone.kind==='virtual_wall'?t("app.wall.a53e1b"):'Zone'} ${index+1}`;edit.setAttribute('aria-label',tf("app.edit.15af7f", zone.kind==='virtual_wall'?t("app.wall.d1269e"):t("app.zone.3a7306"), index+1));edit.disabled=zone.read_only||!zoneEditingReady();edit.addEventListener('click',()=>editZone(index));chip.append(edit);const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label',tf("app.remove.93dd20", zone.kind==='virtual_wall'?t("app.wall.a2bbd7"):t("app.zone.73f92f"), index+1));remove.title=tf("app.delete.e00282", zone.kind==='virtual_wall'?t("app.wall.d3e5f6"):t("app.zone.522d2c"), index+1);remove.disabled=zone.read_only||!zoneEditingReady();remove.addEventListener('click',()=>changeZone('delete',index));chip.append(remove);chip.title=zone.read_only?(zone.kind==='virtual_wall'?t("app.virtual_wall_read_only.b910a7"):t("app.forbidden_polygon_restriction_classes_un.6dc3be")):zone.kind==='virtual_wall'?t("app.virtual_wall_to_delete.e7b84b"):zone.can_clean?t("app.no_mopping.835538"):zone.can_mop?t("app.no_vacuuming.a89c91"):t("app.no_cleaning_or_mopping.3a98bc");list.append(chip);});
 }
 function visibleMapZones(map) {return (map.zones||[]).filter((zone,index)=>!((app.tool==='zone'||app.tool==='wall')&&app.selection&&app.editingZone===index));}
 function zoneAtPoint(point,map) {for(let index=(map.zones||[]).length-1;index>=0;index--){const rect=zoneRectangle(map.zones[index]);if(rect&&insideSelection(point,rect))return index;}return null;}
@@ -590,7 +591,7 @@ document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click'
 document.querySelectorAll('[data-tool]').forEach(el=>el.addEventListener('click',()=>setTool(el.dataset.tool)));
 $('add-schedule').addEventListener('click',()=>openSchedule());for(const id of ['close-schedule','cancel-schedule'])$(id).addEventListener('click',()=>$('schedule-dialog').close());
 $('weekdays-preset').addEventListener('click',()=>{app.days=new Set([1,2,3,4,5]);renderDays();});$('everyday-preset').addEventListener('click',()=>{app.days=new Set([0,1,2,3,4,5,6]);renderDays();});
-$('copy-cron').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('cron-preview').textContent);toast('Crontab copied');}catch{toast('Select the crontab text to copy it.');}});
+$('copy-cron').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('cron-preview').textContent);toast(t("app.crontab_copied.0dde62"));}catch{toast(t("app.select_the_crontab_text_to_copy_it.598b8a"));}});
 $('access-button').addEventListener('click',()=>$('access-dialog').showModal());$('close-access').addEventListener('click',()=>$('access-dialog').close());
 $('clear-access').addEventListener('click',()=>{app.key='';laserSchedule();sessionStorage.removeItem('zigma-key');$('access-key').value='';$('access-dialog').close();refresh();});
 $('access-form').addEventListener('submit',async event=>{event.preventDefault();app.key=$('access-key').value.trim();try{await api('/api/status');sessionStorage.setItem('zigma-key',app.key);laserSchedule();$('access-error').classList.add('hidden');$('access-dialog').close();await refresh();await loadSchedules();await loadEvents();}catch(error){$('access-error').textContent=error.message;$('access-error').classList.remove('hidden');}});
@@ -603,25 +604,25 @@ $('laser-rotate').addEventListener('click',()=>{laserView.mode=laserView.mode===
 function renderTimezones(){
  const select=$('settings-timezone'),selected=select.value||app.settings?.timezone;select.replaceChildren();
  const zones=[...new Set([app.settings.timezone,...(app.settings.timezones||[])])].sort();let group=null,region='';
- for(const zone of zones){const next=zone.includes('/')?zone.split('/')[0]:'Other';if(next!==region){group=document.createElement('optgroup');group.label=next;select.append(group);region=next;}const option=document.createElement('option');option.value=zone;option.textContent=zone.replaceAll('_',' ');group.append(option);}
+ for(const zone of zones){const next=zone.includes('/')?zone.split('/')[0]:t("app.other.47f222");if(next!==region){group=document.createElement('optgroup');group.label=next;select.append(group);region=next;}const option=document.createElement('option');option.value=zone;option.textContent=zone.replaceAll('_',' ');group.append(option);}
  select.value=selected;
 }
 function renderOptionValues(s){
  for(const [key,id] of [['over_ridge','settings-over-ridge'],['continue_clean','settings-continue-clean']]){const input=$(id);input.disabled=!s.options_editable||typeof s[key]!=='boolean';input.checked=s[key]===true;}
  $('settings-volume').disabled=!s.options_editable||!Number.isFinite(s.volume);$('audio-save').disabled=$('settings-volume').disabled;
- if(Number.isFinite(s.volume))$('settings-volume').value=s.volume;$('volume-value').textContent=Number.isFinite(s.volume)?`${s.volume}%`:'Unavailable';
- $('options-status').textContent=typeof s.over_ridge==='boolean'&&typeof s.continue_clean==='boolean'?'':'Waiting for robot settings.';
+ if(Number.isFinite(s.volume))$('settings-volume').value=s.volume;$('volume-value').textContent=Number.isFinite(s.volume)?`${s.volume}%`:t("app.unavailable.e9b46b");
+ $('options-status').textContent=typeof s.over_ridge==='boolean'&&typeof s.continue_clean==='boolean'?'':t("app.waiting_for_robot_settings.209148");
 }
-function renderNtp(s){$('ntp-status').textContent=`${s.ntp_enabled?'Automatic time':'Automatic sync not confirmed'} · ${{requested:'Sync requested…',running:'Syncing…',success:'Synced',failed:'Sync failed',idle:'Ready'}[s.ntp_sync_status]||'Ready'}`;$('ntp-sync').disabled=!s.editable||['requested','running'].includes(s.ntp_sync_status);}
+function renderNtp(s){$('ntp-status').textContent=`${s.ntp_enabled?t("app.automatic_time.2f8246"):t("app.automatic_sync_not_confirmed.ebc4ef")} · ${{requested:t("app.sync_requested.5e75a6"),running:t("app.syncing.a9e7b3"),success:t("app.synced.45c0d4"),failed:t("app.sync_failed.df18d9"),idle:t("app.ready.b26143")}[s.ntp_sync_status]||t("app.ready.9fb908")}`;$('ntp-sync').disabled=!s.editable||['requested','running'].includes(s.ntp_sync_status);}
 function renderExperiments(s){
  $('experimental-auto-wakeup').checked=s.experimental_auto_wakeup===true;
  $('experimental-manual-control').checked=s.experimental_manual_control===true;
  for(const id of ['experimental-auto-wakeup','experimental-manual-control','experimental-save'])$(id).disabled=s.experimental_editable!==true;
- if(!s.experimental_editable)$('experimental-result').textContent='Experimental configuration is invalid or unavailable.';
+ if(!s.experimental_editable)$('experimental-result').textContent=t("app.experimental_configuration_is_invalid_or.a9c518");
 }
 async function loadSettings(){
  const s=await api('/api/settings');app.settings=s;$('settings-name').value=s.robot_name;$('settings-timezone').replaceChildren();renderTimezones();$('settings-timezone').value=s.timezone;$('settings-ntp-server').value=s.ntp_server||'';$('settings-area-unit').value=s.area_unit||'m2';
- $('settings-mode').textContent=s.simulated?'SIMULATED':'LOCAL';$('settings-current-time').textContent=`${s.local_datetime.replace('T',' ')} · ${s.timezone}`;
+ $('settings-mode').textContent=s.simulated?t("app.simulated.f4207b"):t("app.local.93c147");$('settings-current-time').textContent=`${s.local_datetime.replace('T',' ')} · ${s.timezone}`;
  $('general-save').disabled=!s.editable||!s.options_editable||typeof s.over_ridge!=='boolean'||typeof s.continue_clean!=='boolean';
  $('ssh-submit').disabled=!s.ssh_available;renderExperiments(s);renderOptionValues(s);renderNtp(s);await Promise.all([loadVoices(),loadTelegram()]);
 }
@@ -630,17 +631,17 @@ async function saveSetting(action,value,button){
  try{
   const s=await api('/api/settings',{method:'PUT',body:JSON.stringify({action,value})});app.settings=s;
   const option=['volume','continue_clean','over_ridge'].includes(action);
-  result.textContent=s.simulated?'Saved in demo.':option?'Sent. Waiting for the robot to confirm.':action==='ntp_sync'?'Sync requested.':'Saved.';result.classList.remove('hidden');
+  result.textContent=s.simulated?t("app.saved_in_demo.36074a"):option?t("app.sent_waiting_for_the_robot_to_confirm.dd0bcf"):action==='ntp_sync'?t("app.sync_requested.e23274"):t("app.saved.c61873");result.classList.remove('hidden');
   await refresh();renderNtp(s);
-  if(option&&!s.simulated){let confirmed=false;for(let i=0;i<5;i++){await new Promise(resolve=>setTimeout(resolve,1300));const actual=await api('/api/settings');if(String(actual[action])===String(value)){confirmed=true;app.settings=actual;renderOptionValues(actual);break;}}result.textContent=confirmed?'Robot setting confirmed.':'Sent, but not confirmed. Refresh before retrying.';}
-  if(action==='ntp_sync'&&!s.simulated){for(let i=0;i<15;i++){await new Promise(resolve=>setTimeout(resolve,2000));const actual=await api('/api/settings');renderNtp(actual);if(['success','failed'].includes(actual.ntp_sync_status)){result.textContent=actual.ntp_sync_status==='success'?'Clock synchronized.':'Synchronization failed.';break;}}}
+  if(option&&!s.simulated){let confirmed=false;for(let i=0;i<5;i++){await new Promise(resolve=>setTimeout(resolve,1300));const actual=await api('/api/settings');if(String(actual[action])===String(value)){confirmed=true;app.settings=actual;renderOptionValues(actual);break;}}result.textContent=confirmed?t("app.robot_setting_confirmed.dc7690"):t("app.sent_but_not_confirmed_refresh_before_re.d44532");}
+  if(action==='ntp_sync'&&!s.simulated){for(let i=0;i<15;i++){await new Promise(resolve=>setTimeout(resolve,2000));const actual=await api('/api/settings');renderNtp(actual);if(['success','failed'].includes(actual.ntp_sync_status)){result.textContent=actual.ntp_sync_status==='success'?t("app.clock_synchronized.f28eec"):t("app.synchronization_failed.2eea3c");break;}}}
  }catch(error){result.textContent=error.message;result.classList.remove('hidden');}finally{button.disabled=false;}
 }
 // Submit changed fields only; preserve existing names accepted by the installer.
 // Checkboxes remain drafts until Save.
 async function saveSettingsGroup(formId,resultId,values,afterSave){
  const form=$(formId),result=$(resultId),controls=[...form.querySelectorAll('input,select,button')],disabled=controls.map(c=>c.disabled);
- const completed=[];controls.forEach(c=>c.disabled=true);result.textContent='Saving…';
+ const completed=[];controls.forEach(c=>c.disabled=true);result.textContent=t("app.saving.b8ff06");
  try{
   let latest=app.settings;
   const changed=values.filter(([action,value])=>String(app.settings?.[action==='name'?'robot_name':action])!==String(value));
@@ -650,8 +651,8 @@ async function saveSettingsGroup(formId,resultId,values,afterSave){
   const options=changed.filter(([key])=>['volume','over_ridge','continue_clean'].includes(key));
   let confirmed=latest.simulated||!options.length;
   for(let i=0;!confirmed&&i<5;i++){await new Promise(resolve=>setTimeout(resolve,1300));const actual=await api('/api/settings');confirmed=options.every(([key,value])=>String(actual[key])===value);}
-  result.textContent=confirmed?'Saved.':'Saved; robot options await confirmation.';
- }catch(error){result.textContent=(completed.length?'Some settings were saved. ':'')+error.message+' Check before retrying.';}
+  result.textContent=confirmed?t("app.saved.129a80"):t("app.saved_robot_options_await_confirmation.55d952");
+ }catch(error){result.textContent=(completed.length?t("app.some_settings_were_saved.f8d707"):'')+error.message+t("app.check_before_retrying.17c028");}
  finally{controls.forEach((c,i)=>c.disabled=disabled[i]);}
 }
 $('general-form').addEventListener('submit',e=>{
@@ -674,7 +675,7 @@ $('audio-form').addEventListener('submit',async e=>{
  await saveSettingsGroup('audio-form','audio-result',[['volume',$('settings-volume').value]],async()=>{
   for(const [name,change] of pending){
    if(change.restore)await api('/api/voices/restore',{method:'POST',body:JSON.stringify({name})});
-   else {const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(new Error('Could not read '+change.file.name));r.readAsDataURL(change.file);});await api('/api/voices',{method:'PUT',body:JSON.stringify({name,data})});}
+   else {const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(new Error(t("app.could_not_read.016758")+change.file.name));r.readAsDataURL(change.file);});await api('/api/voices',{method:'PUT',body:JSON.stringify({name,data})});}
    pendingVoices.delete(name);
   }
  });
@@ -684,47 +685,47 @@ $('ntp-sync').addEventListener('click',e=>saveSetting('ntp_sync','',e.currentTar
 let voiceObjectURL=null;
 async function loadVoices(){app.voices=await api('/api/voices');renderVoices();}
 function renderVoices(){
- const list=$('voices-list');list.replaceChildren();if(!app.voices?.available){list.textContent='Voice files unavailable.';return;}
+ const list=$('voices-list');list.replaceChildren();if(!app.voices?.available){list.textContent=t("app.voice_files_unavailable.47a441");return;}
  const query=$('voice-search').value.toLowerCase();
  for(const item of [...app.voices.items].sort((a,b)=>a.name.localeCompare(b.name))){if(!item.name.toLowerCase().includes(query))continue;
   const row=document.createElement('div');row.className='voice-row';row.setAttribute('role','listitem');const title=document.createElement('strong');title.textContent=item.name;row.append(title);const actions=document.createElement('div');actions.className='voice-actions';
   const add=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className='quiet-button';b.textContent=text;b.addEventListener('click',async()=>{b.disabled=true;try{await fn();}catch(error){showError(error);}finally{b.disabled=false;}});actions.append(b);return b;};
-  add('Play',async()=>{const r=await fetch(`/api/voices/${encodeURIComponent(item.name)}`,{headers:{Authorization:`Bearer ${app.key}`}});if(!r.ok)throw new Error('Voice could not be loaded.');if(voiceObjectURL)URL.revokeObjectURL(voiceObjectURL);voiceObjectURL=URL.createObjectURL(await r.blob());const player=$('voice-player');player.src=voiceObjectURL;player.classList.remove('hidden');await player.play();});
+  add(t("app.play.46bd57"),async()=>{const r=await fetch(`/api/voices/${encodeURIComponent(item.name)}`,{headers:{Authorization:`Bearer ${app.key}`}});if(!r.ok)throw new Error(t("app.voice_could_not_be_loaded.294aef"));if(voiceObjectURL)URL.revokeObjectURL(voiceObjectURL);voiceObjectURL=URL.createObjectURL(await r.blob());const player=$('voice-player');player.src=voiceObjectURL;player.classList.remove('hidden');await player.play();});
   const upload=document.createElement('input');upload.type='file';upload.accept='.mp3,audio/mpeg';upload.hidden=true;row.append(upload);
-  add('Replace',()=>upload.click());
-  upload.addEventListener('change',()=>{const file=upload.files[0];if(!file)return;if(file.size>app.voices.max_bytes){showError(new Error('Maximum MP3 size: 512 KB.'));return;}pendingVoices.set(item.name,{file});renderVoices();});
-  const restore=add('Restore original',()=>{pendingVoices.set(item.name,{restore:true});renderVoices();});restore.disabled=!item.original_available;
+  add(t("app.replace.46d5de"),()=>upload.click());
+  upload.addEventListener('change',()=>{const file=upload.files[0];if(!file)return;if(file.size>app.voices.max_bytes){showError(new Error(t("app.maximum_mp3_size_512_kb.d21f3b")));return;}pendingVoices.set(item.name,{file});renderVoices();});
+  const restore=add(t("app.restore_original.53ce3e"),()=>{pendingVoices.set(item.name,{restore:true});renderVoices();});restore.disabled=!item.original_available;
   const pending=pendingVoices.get(item.name);
-  if(pending){const note=document.createElement('small');note.className='voice-pending';note.textContent=pending.restore?'Restore original on Save':`On Save: ${pending.file.name}`;row.append(note);add('Undo',()=>{pendingVoices.delete(item.name);renderVoices();});}
+  if(pending){const note=document.createElement('small');note.className='voice-pending';note.textContent=pending.restore?t("app.restore_original_on_save.169817"):tf("app.on_save.5b9271", pending.file.name);row.append(note);add(t("app.undo.7e304a"),()=>{pendingVoices.delete(item.name);renderVoices();});}
   if(audioSaving)actions.querySelectorAll('button').forEach(b=>b.disabled=true);
   row.append(actions);list.append(row);
  }
 }
 $('voice-search').addEventListener('input',renderVoices);
-$('ssh-form').addEventListener('submit',async e=>{e.preventDefault();const file=$('ssh-public-key').files[0];if(!file)return;if(file.size>8192){$('ssh-result').textContent='Choose a public key file up to 8 KB.';return;}e.submitter.disabled=true;try{const result=await api('/api/ssh-keys',{method:'POST',body:JSON.stringify({public_key:await file.text()})});$('ssh-result').textContent=result.added?'Public key added. Existing keys kept.':'This key is already installed.';$('ssh-form').reset();}catch(error){$('ssh-result').textContent=error.message;}finally{e.submitter.disabled=false;}});
+$('ssh-form').addEventListener('submit',async e=>{e.preventDefault();const file=$('ssh-public-key').files[0];if(!file)return;if(file.size>8192){$('ssh-result').textContent=t("app.choose_a_public_key_file_up_to_8_kb.3633c4");return;}e.submitter.disabled=true;try{const result=await api('/api/ssh-keys',{method:'POST',body:JSON.stringify({public_key:await file.text()})});$('ssh-result').textContent=result.added?t("app.public_key_added_existing_keys_kept.73dcc9"):t("app.this_key_is_already_installed.ecf098");$('ssh-form').reset();}catch(error){$('ssh-result').textContent=error.message;}finally{e.submitter.disabled=false;}});
 
-$('password-form').addEventListener('submit',async event=>{event.preventDefault();const next=$('password-new').value;if(next!==$('password-repeat').value){toast('New passwords do not match');return;}const button=event.submitter;button.disabled=true;try{await api('/api/access-key',{method:'PUT',body:JSON.stringify({current_key:$('password-current').value,new_key:next})});app.key=next;sessionStorage.setItem('zigma-key',next);$('password-form').reset();toast('Access password changed. Other tabs must sign in again.');await loadEvents();}catch(error){showError(error);}finally{button.disabled=false;}});
+$('password-form').addEventListener('submit',async event=>{event.preventDefault();const next=$('password-new').value;if(next!==$('password-repeat').value){toast(t("app.new_passwords_do_not_match.872123"));return;}const button=event.submitter;button.disabled=true;try{await api('/api/access-key',{method:'PUT',body:JSON.stringify({current_key:$('password-current').value,new_key:next})});app.key=next;sessionStorage.setItem('zigma-key',next);$('password-form').reset();toast(t("app.access_password_changed_other_tabs_must_.d6e526"));await loadEvents();}catch(error){showError(error);}finally{button.disabled=false;}});
 
 // Saved maps and master copies never replace the live control canvas.
 const savedPreviewCache=new Map();
 let savedCatalogGeneration=0,savedMapMutation=false;
 function savedPreviewPixels(preview) {
  const w=preview.preview_width,h=preview.preview_height,hex=preview.pixels;
- if(preview.orientation!=='row0_top_v2'||preview.encoding!=='occupancy-u8-hex'||!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>400||h>400||typeof hex!=='string'||hex.length!==w*h*2||!/^[0-9a-f]+$/.test(hex))throw new Error('Invalid or outdated saved-map preview. Reload the page.');
+ if(preview.orientation!=='row0_top_v2'||preview.encoding!=='occupancy-u8-hex'||!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>400||h>400||typeof hex!=='string'||hex.length!==w*h*2||!/^[0-9a-f]+$/.test(hex))throw new Error(t("app.invalid_or_outdated_saved_map_preview_re.d56fb2"));
  const rgba=new Uint8ClampedArray(w*h*4);
  for(let i=0;i<w*h;i++){const value=parseInt(hex.slice(i*2,i*2+2),16),offset=i*4;const colour=value===0?[235,238,233]:[value,value,value];rgba.set([...colour,255],offset);}
  return rgba;
 }
 async function showSavedPreview(item,card,generation) {
  const button=card.querySelector('.saved-preview-button'),canvas=card.querySelector('canvas'),note=card.querySelector('.saved-preview-note');
- button.disabled=true;note.textContent='Reading saved map…';
+ button.disabled=true;note.textContent=t("app.reading_saved_map.7e58eb");
  try {
   const key=previewKey(item);let preview=savedPreviewCache.get(key);
-  if(!preview){preview=await api(item.uid?`/api/map-library/${item.uid}/preview`:`/api/maps/${item.id}/preview`);if(preview.id!==item.id||preview.revision!==item.revision||(item.uid&&preview.uid!==item.uid))throw new Error('The saved map changed. Refresh the catalog.');savedPreviewPixels(preview);savedPreviewCache.set(key,preview);}
+  if(!preview){preview=await api(item.uid?`/api/map-library/${item.uid}/preview`:`/api/maps/${item.id}/preview`);if(preview.id!==item.id||preview.revision!==item.revision||(item.uid&&preview.uid!==item.uid))throw new Error(t("app.the_saved_map_changed_refresh_the_catalo.30c6f0"));savedPreviewPixels(preview);savedPreviewCache.set(key,preview);}
   if(generation!==savedCatalogGeneration)return;
   canvas.width=preview.preview_width;canvas.height=preview.preview_height;canvas.getContext('2d').putImageData(new ImageData(savedPreviewPixels(preview),canvas.width,canvas.height),0,0);canvas.classList.remove('hidden');
-  button.textContent='Preview loaded';note.textContent=item.uid?'Protected copy · unchanged by cleaning':'Saved floor geometry';
- }catch(error){if(generation===savedCatalogGeneration){note.textContent=error.message;button.textContent='Load preview';button.disabled=false;}}
+  button.textContent=t("app.preview_loaded.fa67ce");note.textContent=item.uid?t("app.protected_copy_unchanged_by_cleaning.e2265e"):t("app.saved_floor_geometry.b882d9");
+ }catch(error){if(generation===savedCatalogGeneration){note.textContent=error.message;button.textContent=t("app.load_preview.fbaa32");button.disabled=false;}}
 }
 function previewKey(item){return `${item.uid?'master:'+item.uid:'robot:'+item.id}:${item.revision}:row0_top_v2`;}
 function newCopyId(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');}
@@ -739,91 +740,91 @@ async function mapMutation(button,work){
 }
 function mapCard(item,generation){
  const card=document.createElement('article');card.className='saved-map-card';
- card.innerHTML='<div class="saved-map-heading"><h2></h2><span class="tiny-badge hidden"></span></div><div class="saved-map-preview"><canvas class="hidden" role="img"></canvas><button class="quiet-button saved-preview-button">Load preview</button><p class="saved-preview-note">Preview loads on demand</p></div><p class="saved-map-details"></p><div class="saved-map-actions"></div>';
- card.querySelector('h2').textContent=item.name||`Map ${item.id}`;card.querySelector('canvas').setAttribute('aria-label',`Saved floor geometry for ${item.name||'map '+item.id}`);
- const at=item.uid?item.created_at:item.saved_at;card.querySelector('.saved-map-details').textContent=`${item.uid?'Copied':'Saved'} ${dateFormat.format(new Date(at*1000))} · Map ${item.id} · ${item.width} × ${item.height} cells`;
+ card.innerHTML=t("app.div_class_saved_map_heading_h2_h2_span_c.5129a7");
+ card.querySelector('h2').textContent=item.name||tf("app.map.2479cc", item.id);card.querySelector('canvas').setAttribute('aria-label',tf("app.saved_floor_geometry_for.29ebb6", item.name||t("app.map.cfceeb")+item.id));
+ const at=item.uid?item.created_at:item.saved_at;card.querySelector('.saved-map-details').textContent=tf("app.map_cells.8e8aad", item.uid?t("app.copied.d315ad"):t("app.saved.f333fb"), dateFormat.format(new Date(at*1000)), item.id, item.width, item.height);
  card.querySelector('.saved-preview-button').addEventListener('click',()=>showSavedPreview(item,card,generation));return card;
 }
 function mapButton(parent,label,primary=false){const button=document.createElement('button');button.type='button';button.className=primary?'primary-button small':'quiet-button';button.textContent=label;parent.append(button);return button;}
 function mapNameForm(card,item,save){
- const form=document.createElement('form');form.className='saved-map-name';form.innerHTML=`<label class="field">Name in ${appName()}<input maxlength="48" required autocomplete="off"></label><button type="submit" class="quiet-button">Save name</button><p class="saved-name-result" role="status"></p>`;
- const input=form.querySelector('input');input.value=item.name||'';input.placeholder=`Map ${item.id}`;input.setAttribute('aria-label',`Name for ${item.uid?'master copy':'map'} ${item.name||item.id}`);
+ const form=document.createElement('form');form.className='saved-map-name';form.innerHTML=tf("app.label_class_field_name_in_input_maxlengt.35f933", appName());
+ const input=form.querySelector('input');input.value=item.name||'';input.placeholder=tf("app.map.197496", item.id);input.setAttribute('aria-label',tf("app.name_for.7f2a28", item.uid?t("app.master_copy.077c5e"):t("app.map.defd33"), item.name||item.id));
  form.addEventListener('submit',event=>{event.preventDefault();mapMutation(form.querySelector('button'),()=>save(input.value.trim()));});card.querySelector('.saved-map-actions').append(form);return input;
 }
 function renderRobotMap(item,catalog,list,generation){
  const card=mapCard(item,generation),actions=card.querySelector('.saved-map-actions'),badge=card.querySelector('.tiny-badge');
- if(item.id===(catalog.native_active_id||catalog.last_observed_active_id)){badge.classList.remove('hidden');badge.textContent=catalog.native_active_id?'ACTIVE · ROBOT CACHE':'LAST OBSERVED ACTIVE';}
- if(item.native_reference_id){const note=document.createElement('p');note.textContent=`File slot ${item.id} · Native reference ${item.native_reference_id}${catalog.reference_file_slot===item.id?' · Matches the cached reference; alignment unconfirmed':catalog.reference_ambiguous?' · Reference shared by several files':''}`;actions.append(note);}
- if(catalog.read_only){const note=document.createElement('p');const reference=catalog.native_map_reference;note.textContent='Saved map · read only · position and trajectory unavailable';
-  if(reference&&/^[1-9][0-9]*$/.test(reference.id))note.textContent+=` · Robot map reference ${reference.id} ${savedReferenceSlot(catalog)===item.id?'(cached reference matches; alignment unconfirmed)':'(cached; not matched to this saved file)'}`;actions.append(note);list.append(card);if(catalog.items.length===1)showSavedPreview(item,card,generation);return;}
- const input=mapNameForm(card,item,async name=>{await api('/api/maps/name',{method:'PUT',body:JSON.stringify({id:item.id,revision:item.revision,previous_name:item.name,name})});return `Name saved in ${appName()}.`;});
- const save=mapButton(actions,'Save master copy',true);save.disabled=!catalog.library_available;
- save.addEventListener('click',()=>mapMutation(save,async()=>{item.saveUid ||= newCopyId();await api('/api/map-library/save',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,uid:item.saveUid,name:input.value.trim()||item.name||`Map ${item.id}`})});return 'Master copy saved separately on the robot. Cleaning will not overwrite it.';}));
+ if(item.id===(catalog.native_active_id||catalog.last_observed_active_id)){badge.classList.remove('hidden');badge.textContent=catalog.native_active_id?t("app.active_robot_cache.efa01f"):t("app.last_observed_active.c21e11");}
+ if(item.native_reference_id){const note=document.createElement('p');note.textContent=tf("app.file_slot_native_reference.b8bdf7", item.id, item.native_reference_id, catalog.reference_file_slot===item.id?t("app.matches_the_cached_reference_alignment_u.58245c"):catalog.reference_ambiguous?t("app.reference_shared_by_several_files.50bdc1"):'');actions.append(note);}
+ if(catalog.read_only){const note=document.createElement('p');const reference=catalog.native_map_reference;note.textContent=t("app.saved_map_read_only_position_and_traject.327149");
+  if(reference&&/^[1-9][0-9]*$/.test(reference.id))note.textContent+=tf("app.robot_map_reference.6d3e14", reference.id, savedReferenceSlot(catalog)===item.id?t("app.cached_reference_matches_alignment_uncon.738462"):t("app.cached_not_matched_to_this_saved_file.72238b"));actions.append(note);list.append(card);if(catalog.items.length===1)showSavedPreview(item,card,generation);return;}
+ const input=mapNameForm(card,item,async name=>{await api('/api/maps/name',{method:'PUT',body:JSON.stringify({id:item.id,revision:item.revision,previous_name:item.name,name})});return tf("app.name_saved_in.cb94e8", appName());});
+ const save=mapButton(actions,t("app.save_master_copy.93e528"),true);save.disabled=!catalog.library_available;
+ save.addEventListener('click',()=>mapMutation(save,async()=>{item.saveUid ||= newCopyId();await api('/api/map-library/save',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,uid:item.saveUid,name:input.value.trim()||item.name||tf("app.map.10e663", item.id)})});return t("app.master_copy_saved_separately_on_the_robo.455552");}));
  if(item.id===catalog.native_active_id){
-  const clear=mapButton(actions,'Clear current map · start fresh');clear.classList.add('destructive-map-button');clear.disabled=!savedMapClearReady(item,catalog,app.status);
-  clear.addEventListener('click',async()=>{if(!await confirmMapAction('Clear the current robot map?',`${item.name||'Map '+item.id} will be discarded from navigation. Choose whether to save a protected backup first; existing master copies are kept. Plan to map your home again on the next full clean, and review no-go zones afterward. No cleaning starts automatically.`,'Clear map','CLEAR',true))return;
+  const clear=mapButton(actions,t("app.clear_current_map_start_fresh.cfa914"));clear.classList.add('destructive-map-button');clear.disabled=!savedMapClearReady(item,catalog,app.status);
+  clear.addEventListener('click',async()=>{if(!await confirmMapAction(t("app.clear_the_current_robot_map.d11902"),tf("app.will_be_discarded_from_navigation_choose.19fb79", item.name||t("app.map.31656e")+item.id),t("app.clear_map.baa631"),'CLEAR',true))return;
    const backup=$('map-action-backup').checked;
-   mapMutation(clear,async()=>{item.clearUid ||= newCopyId();await api('/api/maps/clear',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,active_id:catalog.native_active_id,uid:item.clearUid,name:`Before clear · ${item.name||'Map '+item.id}`.slice(0,48),confirm:true,backup,confirmation_text:'CLEAR'})});app.mapTag=null;app.map={available:false,reset_pending:true,warning:'Clear request sent. Waiting for a new map.'};app.activeArea=null;app.selection=null;app.pendingZones=null;saveArea();setTool('pan');renderZones();drawMap();return `Clear request dispatched. ${backup?'Backup kept.':'No new backup saved.'} The old map is hidden while waiting for a new robot map; start a full clean yourself when ready.`;});
+   mapMutation(clear,async()=>{item.clearUid ||= newCopyId();await api('/api/maps/clear',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,active_id:catalog.native_active_id,uid:item.clearUid,name:tf("app.before_clear.7c467d", item.name||t("app.map.10040e")+item.id).slice(0,48),confirm:true,backup,confirmation_text:'CLEAR'})});app.mapTag=null;app.map={available:false,reset_pending:true,warning:t("app.clear_request_sent_waiting_for_a_new_map.ddd7ba")};app.activeArea=null;app.selection=null;app.pendingZones=null;saveArea();setTool('pan');renderZones();drawMap();return tf("app.clear_request_dispatched_the_old_map_is_.b73585", backup?t("app.backup_kept.2181be"):t("app.no_new_backup_saved.e299eb"));});
   });
  }
  if(item.id!==catalog.native_active_id){
- const remove=mapButton(actions,'Delete from robot');remove.disabled=!savedMapDeleteReady(item,catalog,app.status);remove.title=item.id===catalog.native_active_id?'The active map cannot be deleted':'Requires an idle robot and confirmed map identity';
- remove.addEventListener('click',async()=>{if(!await confirmMapAction('Delete this robot map?',`${item.name||'Map '+item.id} will be removed from the robot catalog. Choose whether to save a protected backup first. Existing protected copies are kept.`,'Delete map','',true))return;
+ const remove=mapButton(actions,t("app.delete_from_robot.dc90b4"));remove.disabled=!savedMapDeleteReady(item,catalog,app.status);remove.title=item.id===catalog.native_active_id?t("app.the_active_map_cannot_be_deleted.92e2bf"):t("app.requires_an_idle_robot_and_confirmed_map.9461d1");
+ remove.addEventListener('click',async()=>{if(!await confirmMapAction(t("app.delete_this_robot_map.76cff9"),tf("app.will_be_removed_from_the_robot_catalog_c.7c2071", item.name||t("app.map.8a8b77")+item.id),t("app.delete_map.45a0fb"),'',true))return;
   const backup=$('map-action-backup').checked;
-  mapMutation(remove,async()=>{item.deleteUid ||= newCopyId();await api('/api/maps/delete',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,active_id:catalog.native_active_id,uid:item.deleteUid,name:`Backup · ${item.name||'Map '+item.id}`.slice(0,48),confirm:true,backup})});return `Deletion dispatched. ${backup?'Backup kept in the master library.':'No new backup saved.'} Refresh to confirm removal; do not repeat the order automatically.`;});
+  mapMutation(remove,async()=>{item.deleteUid ||= newCopyId();await api('/api/maps/delete',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,active_id:catalog.native_active_id,uid:item.deleteUid,name:tf("app.backup.f5198a", item.name||t("app.map.1a25d8")+item.id).slice(0,48),confirm:true,backup})});return tf("app.deletion_dispatched_refresh_to_confirm_r.4d6091", backup?t("app.backup_kept_in_the_master_library.eebf12"):t("app.no_new_backup_saved.cd93b7"));});
  });
  }
  list.append(card);if(catalog.items.length===1||savedPreviewCache.has(previewKey(item)))showSavedPreview(item,card,generation);
 }
 function renderMasterMap(item,list,generation,catalog){
- const card=mapCard(item,generation),actions=card.querySelector('.saved-map-actions'),badge=card.querySelector('.tiny-badge');badge.classList.remove('hidden');badge.textContent=item.verified===false?'VERIFY COPY':item.deleted?'TRASH':item.kind==='reset_backup'?'BEFORE CLEAR':item.kind==='deletion_backup'?'DELETION BACKUP':'MASTER COPY';
+ const card=mapCard(item,generation),actions=card.querySelector('.saved-map-actions'),badge=card.querySelector('.tiny-badge');badge.classList.remove('hidden');badge.textContent=item.verified===false?t("app.verify_copy.867ebb"):item.deleted?t("app.trash.79bcf8"):item.kind==='reset_backup'?t("app.before_clear.88c40c"):item.kind==='deletion_backup'?t("app.deletion_backup.a9fab8"):t("app.master_copy.7aed34");
  if(!item.deleted){
-  const activate=mapButton(actions,'Restore master to robot',true);
+  const activate=mapButton(actions,t("app.restore_master_to_robot.480f7f"),true);
   activate.disabled=item.verified===false||!catalog?.restore_available||!app.status||( !app.status.fresh&&!(app.status.cache_available&&app.status.local_link_active))||app.status.error!=='NoError';
-  activate.title='Requires an idle robot. The master remains protected; working maps are backed up before replacement.';
+  activate.title=t("app.requires_an_idle_robot_the_master_remain.a4fee4");
   activate.addEventListener('click',async()=>{
-   if(!await confirmMapAction('Restore this master to the robot?',`${item.name} (map ${item.id}) will become the robot’s working map, including the restrictions stored in that copy. Working maps that may be replaced will be backed up first. Use this copy only in its original floor and layout. The robot will not start cleaning. Type RESTORE to continue.`,'Restore master','RESTORE'))return;
+   if(!await confirmMapAction(t("app.restore_this_master_to_the_robot.bc461e"),tf("app.map_will_become_the_robot_s_working_map_.5b53d0", item.name, item.id),t("app.restore_master.0c9a59"),'RESTORE'))return;
    mapMutation(activate,async()=>{
     const result=await api('/api/map-library/activate',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,active_id:catalog.restore_context.id,operation_uid:newCopyId(),active_backup_uid:newCopyId(),target_backup_uid:newCopyId(),confirm:true,confirmation_text:'RESTORE'})});
-    if(result.accepted){app.mapTag=null;app.map={available:false,reset_pending:true,warning:'Master restore sent. Waiting for native confirmation and a new map.'};app.activeArea=null;app.selection=null;app.pendingZones=null;saveArea();setTool('pan');renderZones();drawMap();}
-    return 'Restoration dispatched. No cleaning started. Refresh maps to check native confirmation; do not repeat the order automatically.';
+    if(result.accepted){app.mapTag=null;app.map={available:false,reset_pending:true,warning:t("app.master_restore_sent_waiting_for_native_c.d178a4")};app.activeArea=null;app.selection=null;app.pendingZones=null;saveArea();setTool('pan');renderZones();drawMap();}
+    return t("app.restoration_dispatched_no_cleaning_start.46923c");
    });
   });
-  mapNameForm(card,item,async name=>{await api('/api/map-library/rename',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,name})});return 'Master copy renamed.';});
-  const remove=mapButton(actions,'Move to Trash');remove.addEventListener('click',async()=>{if(!await confirmMapAction('Move this copy to Trash?',`${item.name} will leave the master library. You can recover it from Trash. The robot map is not affected.`,'Move to Trash'))return;
-   mapMutation(remove,async()=>{await api('/api/map-library/trash',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,confirm:true})});return 'Master copy moved to Trash.';});
+  mapNameForm(card,item,async name=>{await api('/api/map-library/rename',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,name})});return t("app.master_copy_renamed.49aa22");});
+  const remove=mapButton(actions,t("app.move_to_trash.5df9a4"));remove.addEventListener('click',async()=>{if(!await confirmMapAction(t("app.move_this_copy_to_trash.6e4c6f"),tf("app.will_leave_the_master_library_you_can_re.cd40dc", item.name),t("app.move_to_trash.a23d4a")))return;
+   mapMutation(remove,async()=>{await api('/api/map-library/trash',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,confirm:true})});return t("app.master_copy_moved_to_trash.254f67");});
   });
  }else{
-  const restore=mapButton(actions,'Recover copy',true);restore.addEventListener('click',()=>mapMutation(restore,async()=>{await api('/api/map-library/restore',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version})});return 'Copy recovered to the master library. The active robot map was not changed.';}));
-  const purge=mapButton(actions,'Delete permanently');purge.addEventListener('click',async()=>{if(!await confirmMapAction('Permanently delete this copy?',`${item.name} will be permanently removed to free storage. This cannot be undone. Other master copies and the robot map are not affected.`,'Delete permanently'))return;
-   mapMutation(purge,async()=>{await api('/api/map-library/purge',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,confirm:true})});return 'Trashed copy permanently deleted.';});
+  const restore=mapButton(actions,t("app.recover_copy.f56cd5"),true);restore.addEventListener('click',()=>mapMutation(restore,async()=>{await api('/api/map-library/restore',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version})});return t("app.copy_recovered_to_the_master_library_the.4634be");}));
+  const purge=mapButton(actions,t("app.delete_permanently.7e126e"));purge.addEventListener('click',async()=>{if(!await confirmMapAction(t("app.permanently_delete_this_copy.0304b2"),tf("app.will_be_permanently_removed_to_free_stor.d142f9", item.name),t("app.delete_permanently.c8c77e")))return;
+   mapMutation(purge,async()=>{await api('/api/map-library/purge',{method:'POST',body:JSON.stringify({uid:item.uid,version:item.version,confirm:true})});return t("app.trashed_copy_permanently_deleted.0701c9");});
   });
  }
  list.append(card);if(savedPreviewCache.has(previewKey(item)))showSavedPreview(item,card,generation);
 }
 function renderClearAllMaps(catalog,list){
  if(!catalog.clear_all_available)return;
- if(catalog.clear_all){const note=document.createElement('p');note.textContent=catalog.clear_all.phase==='catalog_empty_observed'?'The native catalog is now empty and its reference is zero.':catalog.clear_all.phase==='not_sent'?'The previous Clear all request was not sent.':'Clear all was requested; completion is not confirmed. Refresh to inspect the catalog.';list.append(note);}
- const action=mapButton(list,'Clear all robot maps');action.classList.add('destructive-map-button');
+ if(catalog.clear_all){const note=document.createElement('p');note.textContent=catalog.clear_all.phase==='catalog_empty_observed'?t("app.the_native_catalog_is_now_empty_and_its_.129ad4"):catalog.clear_all.phase==='not_sent'?t("app.the_previous_clear_all_request_was_not_s.f13386"):t("app.clear_all_was_requested_completion_is_no.362f62");list.append(note);}
+ const action=mapButton(list,t("app.clear_all_robot_maps.5b8b85"));action.classList.add('destructive-map-button');
  action.addEventListener('click',async()=>{
-  if(!await confirmMapAction('Clear ALL robot maps?','This removes the native map catalog and resets navigation. Existing master copies are kept. You can save a protected copy of every map first. No cleaning starts automatically.','Clear all maps','CLEAR ALL',true))return;
+  if(!await confirmMapAction(t("app.clear_all_robot_maps.b0cffd"),t("app.this_removes_the_native_map_catalog_and_.56e78f"),t("app.clear_all_maps.6cba45"),'CLEAR ALL',true))return;
   const backup=$('map-action-backup').checked;
-  await mapMutation(action,async()=>{await api('/api/maps/clear-all',{method:'POST',body:JSON.stringify({active_id:catalog.native_reference_id,operation_uid:newCopyId(),confirm:true,confirmation_text:'CLEAR ALL',backup})});app.mapTag=null;app.map={available:false,warning:'Clear all dispatched; completion not confirmed.'};drawMap();return 'Clear all request dispatched. Completion is not confirmed; refresh before taking another map action.';});
+  await mapMutation(action,async()=>{await api('/api/maps/clear-all',{method:'POST',body:JSON.stringify({active_id:catalog.native_reference_id,operation_uid:newCopyId(),confirm:true,confirmation_text:'CLEAR ALL',backup})});app.mapTag=null;app.map={available:false,warning:t("app.clear_all_dispatched_completion_not_conf.4487ec")};drawMap();return t("app.clear_all_request_dispatched_completion_.75aae5");});
  });
 }
 async function loadSavedMaps() {
  const generation=++savedCatalogGeneration,status=$('saved-maps-status'),list=$('saved-maps-list'),masters=$('master-maps-list'),trash=$('master-trash-list'),libraryStatus=$('master-maps-status');
- status.textContent='Reading robot maps…';libraryStatus.textContent='Reading master copies…';$('refresh-saved-maps').disabled=true;list.replaceChildren();masters.replaceChildren();trash.replaceChildren();
+ status.textContent=t("app.reading_robot_maps.cb3eac");libraryStatus.textContent=t("app.reading_master_copies.473cbd");$('refresh-saved-maps').disabled=true;list.replaceChildren();masters.replaceChildren();trash.replaceChildren();
  try{
   const [robotResult,libraryResult]=await Promise.allSettled([api('/api/maps'),api('/api/map-library')]);if(generation!==savedCatalogGeneration)return;
   const all=[];
-  if(robotResult.status==='fulfilled'){const catalog=robotResult.value;all.push(...catalog.items);status.textContent=catalog.restoration?(catalog.restoration.phase==='native_restored'?'Native map import confirmed. Active raster alignment is not established. No cleaning started.':catalog.restoration.phase==='new_map_observed'?'Master restored: native success and new map confirmed. No cleaning started.':catalog.restoration.phase==='superseded'?'Old restoration superseded by the current robot map. Restoration success was not confirmed.':catalog.restoration.phase==='restore_failed'?'Native restore failed. Old geometry remains hidden; inspect the robot before retrying.':'Master restoration pending. Old geometry is hidden. Refresh to check confirmation.') :catalog.reset_pending?'Clear request recorded. Waiting for a new robot map; old geometry is hidden.':`${catalog.items.length} saved robot map${catalog.items.length===1?'':'s'}${catalog.unreadable_count?` · ${catalog.unreadable_count} unreadable file(s)`:''}`;renderClearAllMaps(catalog,list);for(const item of catalog.items)renderRobotMap(item,catalog,list,generation);}
+  if(robotResult.status==='fulfilled'){const catalog=robotResult.value;all.push(...catalog.items);status.textContent=catalog.restoration?(catalog.restoration.phase==='native_restored'?t('app.map_import_confirmed'):catalog.restoration.phase==='new_map_observed'?t('app.master_restored'):catalog.restoration.phase==='superseded'?t('app.old_restoration_superseded'):catalog.restoration.phase==='restore_failed'?t('app.native_restore_failed'):t('app.master_restoration_pending')) :catalog.reset_pending?t('app.clear_request_recorded'):(tf(catalog.items.length===1?'app.saved_robot_map_one':'app.saved_robot_map_many',catalog.items.length)+(catalog.unreadable_count?tf(catalog.unreadable_count===1?'app.unreadable_one':'app.unreadable_many',catalog.unreadable_count):''));renderClearAllMaps(catalog,list);for(const item of catalog.items)renderRobotMap(item,catalog,list,generation);}
   else status.textContent=robotResult.reason.message;
   if(libraryResult.status==='fulfilled'){const library=libraryResult.value;all.push(...library.items);const kept=library.items.filter(item=>!item.deleted),removed=library.items.filter(item=>item.deleted);kept.sort((a,b)=>b.created_at-a.created_at);
-   libraryStatus.textContent=`${kept.length} protected cop${kept.length===1?'y':'ies'} · ${Math.ceil(library.used_bytes/1024)} KB of ${library.quota_bytes/1024/1024} MB · Up to ${library.max_copies} copies including Trash${library.unreadable_count?' · Some copies could not be verified':''}${library.orphan_count?' · An incomplete copy needs inspection':''}`;
+   libraryStatus.textContent=tf("app.protected_cop_kb_of_mb_up_to_copies_incl.c1f41a", kept.length, kept.length===1?t("app.y.bd13e2"):t("app.ies.9168f1"), Math.ceil(library.used_bytes/1024), library.quota_bytes/1024/1024, library.max_copies, library.unreadable_count?t("app.some_copies_could_not_be_verified.9700c6"):'', library.orphan_count?t("app.an_incomplete_copy_needs_inspection.728520"):'');
    for(const item of kept)renderMasterMap(item,masters,generation,robotResult.status==='fulfilled'?robotResult.value:null);for(const item of removed)renderMasterMap(item,trash,generation,null);
-   if(!kept.length)masters.textContent='When the map looks right, choose Save master copy above. You can keep several versions or floors.';
-   if(!removed.length)trash.textContent='Trash is empty.';$('master-trash-count').textContent=String(removed.length);
+   if(!kept.length)masters.textContent=t("app.when_the_map_looks_right_choose_save_mas.9ac5ce");
+   if(!removed.length)trash.textContent=t("app.trash_is_empty.5f5469");$('master-trash-count').textContent=String(removed.length);
   }else libraryStatus.textContent=libraryResult.reason.message;
   const keys=new Set(all.map(previewKey));for(const key of savedPreviewCache.keys())if(!keys.has(key))savedPreviewCache.delete(key);
  }finally{if(generation===savedCatalogGeneration)$('refresh-saved-maps').disabled=false;}
@@ -832,10 +833,10 @@ $('refresh-saved-maps').addEventListener('click',()=>loadSavedMaps().catch(showE
 
 function renderTelegram(s, fields=false) {
  if(fields){for(const key of ['finished','errors','map','activity','battery','system','commands','docking'])$(`telegram-${key}`).checked=!!s[key];$('telegram-token').value='';}
- $('telegram-token').placeholder=s.token_configured?'Saved token · leave blank to keep':'Paste token from BotFather';
- $('telegram-receiver').textContent=s.commands?`Commands: ${s.receiver}`:'';
- $('telegram-chat').textContent=s.linked?`Chat: ${s.chat}`:'No chat linked';
- $('telegram-result').textContent=s.available?s.status:'Telegram transport unavailable';
+ $('telegram-token').placeholder=s.token_configured?t("app.saved_token_leave_blank_to_keep.dd6139"):t("app.paste_token_from_botfather.eed567");
+ $('telegram-receiver').textContent=s.commands?tf("app.commands.80f1e1", s.receiver):'';
+ $('telegram-chat').textContent=s.linked?`Chat: ${s.chat}`:t("app.no_chat_linked.434ffd");
+ $('telegram-result').textContent=s.available?(s.status==='Ready'?t('app.telegram_ready'):s.status):t('app.telegram_transport_unavailable');
  $('telegram-save').disabled=!s.available;
  $('telegram-link').disabled=!s.available||!s.token_configured||s.busy;
  $('telegram-test').disabled=!s.available||!s.linked||s.busy||s.pending>0||!!s.pairing_code;
@@ -862,14 +863,14 @@ setInterval(async()=>{
 $('telegram-select-commands').addEventListener('click',()=>{const field=$('telegram-botfather');field.focus();field.select();});
 
 async function loadSoftware(){
- const status=$('software-status');status.textContent='Checking installed software…';$('installer-version').textContent='Loading…';
- try{const data=await api('/api/about');$('installer-version').textContent=data.installer_version||'Not recorded';const rows=[];
-  for(const item of [...(data.items||[])].sort((a,b)=>a.name.localeCompare(b.name,'en',{sensitivity:'base',numeric:true}))){const row=document.createElement('tr'),name=document.createElement('td');
+ const status=$('software-status');status.textContent=t("app.checking_installed_software.f5d4de");$('installer-version').textContent=t("app.loading.dbac60");
+ try{const data=await api('/api/about');$('installer-version').textContent=data.installer_version||t("app.not_recorded.3925b5");const rows=[];
+  for(const item of [...(data.items||[])].sort((a,b)=>a.name.localeCompare(b.name,t("app.en.8f379b"),{sensitivity:'base',numeric:true}))){const row=document.createElement('tr'),name=document.createElement('td');
    const label=document.createElement('strong');label.textContent=item.name;const path=document.createElement('code');path.textContent=item.path;name.append(label,path);row.append(name);
-   const date=item.compiled_at?new Date(item.compiled_at).toLocaleString('en-GB',{timeZone:robotTimezone}):item.prepared_at?'Packaged '+new Date(item.prepared_at).toLocaleString('en-GB',{timeZone:robotTimezone}):'Not recorded (legacy build)';
-   for(const [heading,value] of [['Version',item.version||'Unknown'],['Build date',date],['Status',item.status]]){const cell=document.createElement('td');cell.dataset.label=heading;cell.textContent=value;row.append(cell);}rows.push(row);
-  }$('software-list').replaceChildren(...rows);status.textContent=data.available?'Installed files checked against the release manifest. Dates use '+robotTimezone+'.':'No release manifest installed.';
- }catch(error){$('installer-version').textContent='Unavailable';status.textContent='Software versions could not be checked.';throw error;}
+   const date=item.compiled_at?new Date(item.compiled_at).toLocaleString(t("app.en_gb.147cd1"),{timeZone:robotTimezone}):item.prepared_at?t("app.packaged.84fdbd")+new Date(item.prepared_at).toLocaleString(t("app.en_gb.991a21"),{timeZone:robotTimezone}):t("app.not_recorded_legacy_build.1ba268");
+   for(const [heading,value] of [['Version',item.version||t("app.unknown.dbd273")],[t("app.build_date.89493f"),date],['Status',item.status]]){const cell=document.createElement('td');cell.dataset.label=heading;cell.textContent=value;row.append(cell);}rows.push(row);
+  }$('software-list').replaceChildren(...rows);status.textContent=data.available?t("app.installed_files_checked_against_the_rele.46f6b0")+robotTimezone+'.':t("app.no_release_manifest_installed.bd10d1");
+ }catch(error){$('installer-version').textContent=t("app.unavailable.b765c9");status.textContent=t("app.software_versions_could_not_be_checked.ef6110");throw error;}
 }
 
 
@@ -879,18 +880,18 @@ $('nor-cancel').addEventListener('click',()=>norController?.abort());
 $('nor-start').addEventListener('click',async()=>{
   norUrls.forEach(url=>URL.revokeObjectURL(url));norUrls=[];$('nor-files').replaceChildren();
   norController=new AbortController();const timer=setTimeout(()=>norController.abort(),600000);
-  $('nor-start').disabled=true;$('nor-cancel').hidden=false;$('nor-status').textContent='Opening NOR read-only. Keep the robot idle…';
+  $('nor-start').disabled=true;$('nor-cancel').hidden=false;$('nor-status').textContent=t("app.opening_nor_read_only_keep_the_robot_idl.8e235d");
   try{
     const response=await fetch('/api/backup/nor',{headers:{Authorization:`Bearer ${app.key}`},signal:norController.signal});
-    if(!response.ok){const error=await response.json();throw new Error(error.error||'Backup unavailable.');}
-    if(!response.body)throw new Error('Streaming downloads are not supported by this browser.');
+    if(!response.ok){const error=await response.json();throw new Error(error.error||t("app.backup_unavailable.027e92"));}
+    if(!response.body)throw new Error(t("app.streaming_downloads_are_not_supported_by.6074fc"));
     const result=await readNorBackup(response.body.getReader(),(phase,done,total)=>{$('nor-status').textContent=`${phase}: ${Math.floor(done/1048576)} / ${total/1048576} MiB`;});
     const name='zigma-nor-'+new Date().toISOString().replace(/[:.]/g,'-');
     for(const [suffix,body,type] of [['.bin',result.data,'application/octet-stream'],['.json',JSON.stringify(result.manifest,null,2),'application/json']]){
-      const url=URL.createObjectURL(new Blob([body],{type}));norUrls.push(url);const a=document.createElement('a');a.href=url;a.download=name+suffix;a.textContent=suffix==='.bin'?'Save verified NOR (32 MiB)':'Save verification manifest';a.className='primary-button fit';$('nor-files').append(a,document.createTextNode(' '));
+      const url=URL.createObjectURL(new Blob([body],{type}));norUrls.push(url);const a=document.createElement('a');a.href=url;a.download=name+suffix;a.textContent=suffix==='.bin'?t("app.save_verified_nor_32_mib.60a179"):t("app.save_verification_manifest.cb4a1d");a.className='primary-button fit';$('nor-files').append(a,document.createTextNode(' '));
     }
-    $('nor-status').textContent='Verified: both complete reads match. Save the backup and its manifest below. SHA256: '+result.manifest.first_sha256;
-  }catch(error){norController.abort();$('nor-status').textContent=error.name==='AbortError'?'Backup cancelled or timed out. Nothing was saved.':error.message;}
+    $('nor-status').textContent=t("app.verified_both_complete_reads_match_save_.f1a424")+result.manifest.first_sha256;
+  }catch(error){norController.abort();$('nor-status').textContent=error.name==='AbortError'?t("app.backup_cancelled_or_timed_out_nothing_wa.06ab5d"):error.message;}
   finally{clearTimeout(timer);norController=null;$('nor-start').disabled=false;$('nor-cancel').hidden=true;}
 });
 
@@ -902,7 +903,7 @@ const manualPad=(()=>{
   const flags=app.status?.experimental,enabled=true,manual=enabled&&flags?.manual_control===true,auto=enabled&&flags?.auto_wakeup===true;
   $('manual-controls').classList.toggle('hidden',!manual);
   $('manual-wake').classList.toggle('hidden',!auto);
-  if(active&&!manual)release('Manual control disabled.');
+  if(active&&!manual)release(t("app.manual_control_disabled.3fa63a"));
   for(const button of document.querySelectorAll('[data-drive]'))button.disabled=!manual||waking||(active?active.button!==button||!active.pressed:!available('Standby'));
   $('manual-stop').disabled=!active;
   $('manual-wake').disabled=!auto||Boolean(active)||waking||!available('Hibernating');
@@ -914,11 +915,11 @@ const manualPad=(()=>{
   s.finishing=true;
   try{
    let result=await request('stop',{session:s.session},true);
-   note('Release requested; waiting for controller exit.');
+   note(t("app.release_requested_waiting_for_controller.9b3eeb"));
    const deadline=performance.now()+5000;
    while(result.state!=='ended'&&performance.now()<deadline){await new Promise(resolve=>setTimeout(resolve,150));result=await request('status',{session:s.session});}
-   note(result.state==='ended'?(result.exit_code===0?(s.failure?'Stopped: '+s.failure+' Controller session ended.':'Controller session ended.'):`Manual control ended with code ${result.exit_code}. ${result.detail||''}`):'Controller exit not yet confirmed.');
-  }catch(e){note('Controller exit unconfirmed: '+e.message);}
+   note(result.state==='ended'?(result.exit_code===0?(s.failure?t("app.stopped.91eec9")+s.failure+t("app.controller_session_ended.f26abd"):t("app.controller_session_ended.8f4518")):tf("app.manual_control_ended_with_code.3bd958", result.exit_code, result.detail||'')):t("app.controller_exit_not_yet_confirmed.bf60c4"));
+  }catch(e){note(t("app.controller_exit_unconfirmed.3b997f")+e.message);}
   finally{if(active===s){active=null;manualHolding=false;update();laserSchedule();}}
  }
  function release(reason){const s=active;if(!s)return;if(s.pressed&&typeof reason==='string'&&!s.failure)s.failure=reason;s.pressed=false;clearTimeout(s.timer);s.button?.classList.remove('pressed');finish(s);}
@@ -927,14 +928,14 @@ const manualPad=(()=>{
   try{
    const result=await request('renew',{session:s.session,sequence:++s.sequence});
    if(!s.pressed||active!==s)return;
-   if(result.state!=='awaiting_renewal')throw new Error('Manual session ended');
-   note('Direction requested · release to stop');
+   if(result.state!=='awaiting_renewal')throw new Error(t("app.manual_session_ended.ea9aca"));
+   note(t("app.direction_requested_release_to_stop.b5085a"));
    s.timer=setTimeout(()=>renew(s),100);
   }catch(e){s.failure=e.message;release();}
  }
  async function press(button){
   if(app.status?.experimental?.manual_control!==true||active||waking||!available('Standby')||app.page!=='control'||document.hidden)return;
-  const s={pressed:true,button,session:null,sequence:0,timer:null,finishing:false};active=s;manualHolding=true;update();laserSchedule();button.classList.add('pressed');note('Preparing manual session…');
+  const s={pressed:true,button,session:null,sequence:0,timer:null,finishing:false};active=s;manualHolding=true;update();laserSchedule();button.classList.add('pressed');note(t("app.preparing_manual_session.e05480"));
   try{
    const result=await request('start',{direction:button.dataset.drive});s.session=result.session;
    if(!s.pressed||document.hidden||app.page!=='control'){s.pressed=false;await finish(s);return;}
@@ -944,23 +945,23 @@ const manualPad=(()=>{
  for(const button of document.querySelectorAll('[data-drive]')){
   button.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();if(active)return;button.setPointerCapture(e.pointerId);press(button);});
   button.addEventListener('pointerup',()=>release());
-  for(const event of ['pointercancel','lostpointercapture'])button.addEventListener(event,()=>release('Button interaction cancelled ('+event+').'));
+  for(const event of ['pointercancel','lostpointercapture'])button.addEventListener(event,()=>release(t("app.button_interaction_cancelled.1e0312")+event+').'));
   button.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)press(button);}});
   button.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();release();}});
-  button.addEventListener('blur',()=>release('Button lost focus.'));
+  button.addEventListener('blur',()=>release(t("app.button_lost_focus.887007")));
   button.addEventListener('contextmenu',e=>e.preventDefault());
  }
  $('manual-wake').addEventListener('click',async()=>{
   if(app.status?.experimental?.auto_wakeup!==true||active||waking||!available('Hibernating'))return;
-  waking=true;manualHolding=true;app.busy=true;update();laserSchedule();note('Waking the robot…');
-  try{await api('/api/manual/wake',{method:'POST',body:'{}',timeoutMs:25000});note('Wake confirmed. Waiting for Standby status.');}
+  waking=true;manualHolding=true;app.busy=true;update();laserSchedule();note(t("app.waking_the_robot.787620"));
+  try{await api('/api/manual/wake',{method:'POST',body:'{}',timeoutMs:25000});note(t("app.wake_confirmed_waiting_for_standby_statu.be02fe"));}
   catch(e){note(e.message);}
   finally{waking=false;manualHolding=false;app.busy=false;update();laserSchedule();await refresh();}
  });
  $('manual-stop').addEventListener('click',release);
- $('manual-controls').addEventListener('toggle',()=>{if(!$('manual-controls').open)release('Manual controls collapsed.');});
- window.addEventListener('blur',()=>release('Window lost focus.'));window.addEventListener('pagehide',()=>release('Page closed.'));
- document.addEventListener('visibilitychange',()=>{if(document.hidden)release('Page hidden.');});
+ $('manual-controls').addEventListener('toggle',()=>{if(!$('manual-controls').open)release(t("app.manual_controls_collapsed.5baac4"));});
+ window.addEventListener('blur',()=>release(t("app.window_lost_focus.569231")));window.addEventListener('pagehide',()=>release(t("app.page_closed.98f8eb")));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)release(t("app.page_hidden.eb3a53"));});
  update();
  return {release,update};
 })();

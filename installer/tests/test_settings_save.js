@@ -1,3 +1,4 @@
+require('./i18n_test_helper').install(require('node:vm'));
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const path=require('path');
 const repo=path.resolve(__dirname,'../..');

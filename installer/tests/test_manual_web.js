@@ -1,3 +1,4 @@
+require('./i18n_test_helper').install(require('node:vm'));
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../../src/web/app.js'),'utf8').split('const manualPad=')[1];
 function element(){return {handlers:{},classList:{add(){},remove(){},toggle(name,value){this[name]=value;}},addEventListener(e,f){this.handlers[e]=f;},setPointerCapture(){}};}

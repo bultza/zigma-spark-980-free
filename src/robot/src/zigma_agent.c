@@ -3651,6 +3651,15 @@ static void handle(int fd) {
     } else if (!strcmp(url, "/app.js")) {
         file = "app.js";
         type = "text/javascript; charset=utf-8";
+    } else if (!strcmp(url, "/i18n.js")) {
+        file = "i18n.js";
+        type = "text/javascript; charset=utf-8";
+    } else if (!strcmp(url, "/lang-sources.json") || !strcmp(url, "/lang-manifest.json") ||
+               (strlen(url) == 13 && !strncmp(url, "/lang-", 6) &&
+                url[6] >= 'a' && url[6] <= 'z' && url[7] >= 'a' && url[7] <= 'z' &&
+                !strcmp(url + 8, ".json"))) {
+        file = url + 1;
+        type = "application/json; charset=utf-8";
     } else if (!strcmp(url, "/style.css")) {
         file = "style.css";
         type = "text/css; charset=utf-8";

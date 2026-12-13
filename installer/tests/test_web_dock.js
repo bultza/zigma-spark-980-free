@@ -1,3 +1,4 @@
+require('./i18n_test_helper').install(require('node:vm'));
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const full=fs.readFileSync(path.join(__dirname,'../../src/web/app.js'),'utf8');
 const source=full.slice(full.indexOf('async function sendCommand('),full.indexOf('async function refresh('));

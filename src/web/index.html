@@ -7,8 +7,7 @@
   <title>Zigma Free</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
-  <script src="/nor.js" defer></script>
-  <script src="/app.js" defer></script>
+  <script src="/i18n.js" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -90,6 +89,7 @@
     <section class="page hidden" id="page-settings">
       <div class="page-heading"><h1>Robot settings</h1><span class="tiny-badge" id="settings-mode">LOCAL</span></div>
       <div class="settings-grid compact-settings">
+        <section class="settings-card"><h2>Language</h2><label class="field">Language<select id="settings-language"></select></label></section>
         <form id="general-form" class="settings-card"><h2>General</h2>
           <div class="setting-row"><label class="field">Robot name<input id="settings-name" maxlength="48" required autocomplete="off"></label></div>
           <div class="setting-row"><label class="field">Timezone<select id="settings-timezone" required></select></label></div>

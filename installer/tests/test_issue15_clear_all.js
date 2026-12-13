@@ -1,3 +1,4 @@
+require('./i18n_test_helper').install(require('node:vm'));
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
 const source=fs.readFileSync(path.join(__dirname,'../../src/web/app.js'),'utf8');
 let click,confirmed=true,backup=true,calls=[];

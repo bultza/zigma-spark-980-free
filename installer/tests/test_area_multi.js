@@ -1,3 +1,4 @@
+require('./i18n_test_helper').install(require('node:vm'));
 // Multi-area queue in the web UI; no browser or robot commands.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const text=fs.readFileSync(path.join(__dirname,'../../src/web/app.js'),'utf8');
