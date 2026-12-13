@@ -65,10 +65,15 @@ assets. Use these versions or later versions retaining this support. The RC28/RC
 owner report below used an external helper; it does not mean those packages
 included these Zigma Free controls. See the [per-variant compatibility tables](../../robot-variants/README.md).
 
-The Home card exposes **Y-pattern mopping** and **Do not disturb** only when
-`accessory` is `water_tank`, alongside water flow. Both controls disappear for a
-reported dustbin or unknown accessory. Hiding them does not send a command or
-reset the stored settings: DND can remain enabled outside a mopping run.
+The Home card exposes **Y-pattern mopping** and **Do not disturb** regardless
+of the reported accessory, including unknown detection. Y-pattern can be
+configured before fitting the tank; its hint explains that it only applies
+while mopping with the water tank. DND remains accessible during vacuuming.
+Changing accessories does not reset either setting. Water-flow and fan controls
+still follow accessory detection.
+
+This visibility update is in current source (13 December 2026). RC32 used the
+earlier tank-only visibility; the API/CLI contract is unchanged.
 
 `POST /api/commands` accepts one boolean option per request:
 
@@ -100,7 +105,7 @@ Invalid values, failed reads, unknown profiles, or API snapshots older than
 15 seconds (including future timestamps) produce `null`, never an assumed off.
 
 Offline inspection verified the same command handlers, queue type, and field
-positions in all six currently supported app-server binaries:
+positions in the six app-server binaries reviewed for the original implementation:
 
 | App profile | SHA-256 prefix | Cached Y / DND offsets |
 | --- | --- | --- |
@@ -116,9 +121,13 @@ profiles. Readers now expose that detection for the 88-, 92- and 96-byte layouts
 as well as the existing 100-byte layouts. This establishes software support,
 not physical mopping capability on every model.
 
-[Issue 36](https://github.com/bultza/zigma-spark-980-free/issues/36) reports both
-settings changing on Issue04 with RC28/RC30 and a visible Y-pattern while mopping.
-No physical tests on the other variants were performed for this change; detailed
-DND behavior remains firmware-dependent. Regression coverage:
+[Issue 36](https://github.com/bultza/zigma-spark-980-free/issues/36) initially
+reported native setting changes and visible Y-pattern mopping via a helper on
+Issue04 with RC28/RC30. On 11 December, the owner confirmed the RC30-to-RC32
+Windows upgrade, preserved settings across accessory swaps, and DND muting
+voice prompts. The request to configure both options before fitting the tank
+motivated the current visibility update. This is owner-reported physical
+evidence for Issue04, not validation of every variant or of the newer UI.
+Regression coverage:
 `make -C src/robot test-mop-options` and
 `node installer/tests/test_web_mop_options.js`.

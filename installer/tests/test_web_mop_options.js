@@ -11,11 +11,16 @@ function fixture(){
  return {app,$,calls,render:ctx.renderStatus,send:ctx.sendMoppingOption,status:fn=>status=fn,dispatch:fn=>dispatch=fn};
 }
 (async()=>{
- for(const accessory of ['dustbin','unknown',undefined]){
-  const f=fixture();f.app.status.accessory=accessory;f.render();
-  assert.equal(f.$('mopping-options').classList.hidden,true);
-  assert.equal(f.$('clean-y-mop').disabled,true);assert.equal(f.$('clean-dnd').disabled,true);
-  await f.send('dnd',false);assert.equal(f.calls.length,0);assert.equal(f.app.status.dnd,true);
+ // Options can be configured before fitting the tank, including while vacuuming.
+ for(const accessory of ['water_tank','dustbin','unknown',undefined]){
+  for(const key of ['y_mop','dnd']){
+   const f=fixture(),value=key==='y_mop';f.app.status.accessory=accessory;f.render();
+   assert.equal(f.$('mopping-options').classList.hidden,false);
+   assert.equal(f.$('clean-y-mop').disabled,false);assert.equal(f.$('clean-dnd').disabled,false);
+   f.status(()=>({...f.app.status,[key]:value,options_read_at:101}));
+   await f.send(key,value);assert.deepEqual(f.calls,[{action:'setoption',[key]:value}]);
+   assert.equal(f.app.status.accessory,accessory);
+  }
  }
  for(const key of ['y_mop','dnd']){
   const f=fixture(),value=key==='y_mop';let reads=0;
@@ -35,6 +40,13 @@ function fixture(){
  }
  {const f=fixture();f.app.connected=false;f.render();assert.equal(f.$('clean-dnd').disabled,true);}
  {const f=fixture();f.app.status.options_editable=false;f.render();assert.equal(f.$('clean-y-mop').disabled,true);}
- {const f=fixture();f.status(()=>({...f.app.status,accessory:'dustbin'}));await f.send('y_mop',true);assert.equal(f.$('mopping-options').classList.hidden,true);assert.equal(f.app.status.dnd,true);}
+ {const f=fixture();f.status(()=>({...f.app.status,accessory:'dustbin'}));await f.send('y_mop',true);assert.equal(f.$('mopping-options').classList.hidden,false);assert.equal(f.app.status.dnd,true);}
+ for(const blocked of ['busy','disconnected','unavailable']){
+  const f=fixture();f.app.busy=blocked==='busy';f.app.connected=blocked!=='disconnected';f.app.status.options_editable=blocked!=='unavailable';
+  f.render();await f.send('dnd',false);assert.equal(f.calls.length,0);assert.equal(f.$('clean-dnd').disabled,true);
+ }
+ const html=fs.readFileSync(path.join(__dirname,'../../src/web/index.html'),'utf8');
+ assert(html.includes('Applies only when mopping with the water tank.'));
+ assert(!html.includes('id="mopping-options" class="hidden"'));
  console.log('Mopping options: visibility, unknowns, no implicit reset, feedback, failures and no retry PASS');
 })().catch(error=>{console.error(error);process.exitCode=1;});

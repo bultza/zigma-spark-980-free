@@ -207,20 +207,19 @@ function renderStatus() {
  document.querySelector('[data-tool="area"]').disabled=!editableMapFrame()||!app.map?.available||app.busy||Boolean(app.activeArea?.locked)||!app.connected||!s.capabilities.area_clean||!geometryIdle(s,true);
  const zoneButton=document.querySelector('[data-tool="zone"]');zoneButton.disabled=!zoneEditingReady();zoneButton.title=zoneEditingReady()?'Create a no-go zone':!app.connected?'Connect to the robot first':!s.capabilities.map_edit?'Reload the page to load the zone editor':!(s.fresh||(s.cache_available&&s.local_link_active))?'Waiting for recent robot status and local communication':app.activeArea?.locked?'Waiting for area cleaning to finish':app.pendingZones?'Waiting for the robot to confirm the previous zone update':'Zone editing requires an idle robot with no error';
 }
-// Only reported water-tank detection exposes these controls. Hiding them does
-// not change the robot's stored options, including DND outside a mopping run.
+// Configure both options with any accessory: Y-pattern can be prepared before
+// fitting the tank, and DND is useful during vacuuming too.
 function renderMoppingOptions(s){
- const mopping=s.accessory==='water_tank';
- $('mopping-options').classList.toggle('hidden',!mopping);
+ $('mopping-options').classList.toggle('hidden',false);
  for(const [key,id,label] of [['y_mop','clean-y-mop','y-mop-state'],['dnd','clean-dnd','dnd-state']]){
   const input=$(id),known=typeof s[key]==='boolean';
   input.checked=s[key]===true;input.indeterminate=!known;
-  input.disabled=!mopping||app.busy||!app.connected||!s.options_editable;
+  input.disabled=app.busy||!app.connected||!s.options_editable;
   $(label).textContent=known?`Last reported: ${s[key]?'on':'off'}`:'State unavailable';
  }
 }
 async function sendMoppingOption(key,value){
- if(app.busy||!app.connected||app.status?.accessory!=='water_tank'||!['y_mop','dnd'].includes(key))return;
+ if(app.busy||!app.connected||!app.status?.options_editable||!['y_mop','dnd'].includes(key))return;
  app.busy=true;renderStatus();
  const result=$('mopping-options-result');result.textContent='Sending…';
  try{

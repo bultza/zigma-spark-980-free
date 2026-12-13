@@ -30,12 +30,13 @@ One technical dossier per received firmware case, with the same numbered structu
 Source support was added on 10 December 2026 for all six exact app-server hashes
 used by the 17 dossiers above. Each compatibility table records the evidence for
 its own case. Shared executable hashes establish software contracts; they do not
-transfer physical validation between robots. The Issue36 owner reports native
-setting changes and visible Y-pattern mopping on Issue04; the new UI has been
-tested in a local demo, not on all of these devices.
+transfer physical validation between robots. The Issue36 owner confirmed the
+RC32 controls on Issue04 and reported that DND mutes voice prompts. Physical
+validation of these options on the other variants remains pending.
 
-Both Home-card controls appear only when the robot reports a water tank.
-Hiding the controls does not reset either setting. The shared
+In current source (13 December 2026), both Home-card controls stay visible with
+any accessory. Y-pattern applies only when mopping with the water tank; it can
+be configured beforehand. Accessory changes do not reset either setting. The shared
 [wet-cleaning guide](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36)
 is the canonical description of the UI, API, cache semantics and required
 component versions. These are source capabilities, not a claim that an older
