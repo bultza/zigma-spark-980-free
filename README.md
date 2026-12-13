@@ -23,8 +23,6 @@ SSH access and Zigma Free feature support depend on the exact firmware variant, 
 - **Puron PR10** - Working in two different software variants (see Issues [03](https://github.com/bultza/zigma-spark-980-free/issues/3) and [01a](robot-variants/puron-issue01a.md))
 - **RoboJet X-One** - Working in one software variant (See Issue 08)
 - **OKAMI U100 Plus** - Working in one software variant (See Issue 09)
-
-### Partially compatible models
 - **RoboJet X-Style** - Support is implemented for the Issue 16 firmware, but active position/heading and saved-map restoration are still unavailable. Beta testers welcome; see the [variant dossier](robot-variants/robojet-x-style-issue16.md).
 - **ABIR X8 / iHub X8** - The ABIR X8 is sold as **iHub X8 in Argentina**. The Issue 40 owner reports successful installation, cold boot, cleaning and docking; see the [Argentina variant dossier](robot-variants/abir-x8-issue40.md). The [Issue 12 variant](robot-variants/abir-x8-issue12.md) uses different firmware.
 
