@@ -113,6 +113,16 @@ and enter its IPv4 address. A known or reserved address may be passed with
 unaccepted trial recovers automatically. The installer does not change the
 vendor cloud `config.json` or copy credentials from another robot.
 
+### First access through UART
+
+For a robot without SSH, run
+`uart-only-variant/install-from-linux-step01-uart-ssh.sh` or the matching
+Windows launcher while connected to its UART. Step 01 sends the console unlock
+automatically, creates a local session and key, and installs only the persistent
+Dropbear startup hook and public key. It does not inspect the firmware catalogue,
+use Wi-Fi, or connect over SSH. Continue with Step 02 using the saved session
+after the robot's pairing network is available.
+
 After extracting the deployment archive, open its top-level folder. The Windows and Linux launchers are there.
 
 1. Make sure the computer is on your home Wi-Fi, not on a `ROBOT###` network. On Windows, double-click `install-from-windows.cmd`. On Linux, open a terminal in the extracted folder and run `sh install-from-linux.sh`. Run the wizard as your regular user.

@@ -38,7 +38,7 @@ def stage_package(root, label="dev"):
             'install-from-linux.sh', 'install-from-windows.cmd',
             'upgrade-from-linux.sh', 'upgrade-from-windows.cmd', 'run-linux.sh',
             'upgrade.py', 'upgrade-transaction.sh', 'wizard.py',
-            'pairing_ssh.py',
+            'pairing_ssh.py', 'uart_step01.py',
         ),
         'robot': (
             'activate.sh', 'configure-support.sh', 'install.sh.in', 'storage.sh',
@@ -111,6 +111,7 @@ def stage_package(root, label="dev"):
     for name in (
         'install-from-linux-step02-ssh.sh', 'install-from-linux-pairing-ssh.sh',
         'install-from-windows-step02-ssh.cmd', 'install-from-windows-pairing-ssh.cmd',
+        'install-from-linux-step01-uart-ssh.sh', 'install-from-windows-step01-uart-ssh.cmd',
     ):
         copy(REPO / 'installer/uart-only-variant' / name, Path('uart-only-variant') / name)
     for name in ('install-from-linux-step02-ssh.sh', 'install-from-linux-pairing-ssh.sh'):

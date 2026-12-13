@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Enable the existing Dropbear SSH service through the Zigma UART console."""
+
+import argparse
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import select
+import time
+import uuid
+
+try:
+    import termios
+except ImportError:  # Windows uses pyserial below.
+    termios = None
+
+import paramiko
+
+
+UNLOCK_FRAME = bytes.fromhex("05 02 00 08 22 BC 57 C1 3C C7 CC A4 91 9A 0A")
+MARKER = "__ZIGMA_UART_STEP01__"
+
+
+def configure_serial(fd):
+    settings = termios.tcgetattr(fd)
+    settings[2] &= ~(termios.CSIZE | termios.PARENB | termios.CSTOPB |
+                     getattr(termios, 'CRTSCTS', 0))
+    settings[2] |= termios.CS8 | termios.CREAD | termios.CLOCAL
+    settings[4] = termios.B115200
+    settings[5] = termios.B115200
+    settings[6][termios.VMIN] = 1
+    settings[6][termios.VTIME] = 0
+    termios.tcsetattr(fd, termios.TCSANOW, settings)
+
+
+class UartShell:
+    def __init__(self, path, timeout):
+        self.path, self.timeout, self.buffer = path, timeout, bytearray()
+        self.fd = None
+        self.serial = None
+
+    def __enter__(self):
+        if os.name == 'nt':
+            try:
+                import serial
+            except ImportError as exc:
+                raise RuntimeError('Install pyserial in the installer environment') from exc
+            self.serial = serial.Serial(self.path, 115200, timeout=0.1)
+        else:
+            self.fd = os.open(self.path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+            configure_serial(self.fd)
+        self.write(UNLOCK_FRAME)
+        self._read_prompt()
+        return self
+
+    def __exit__(self, *_):
+        if self.serial is not None:
+            self.serial.close()
+        if self.fd is not None:
+            os.close(self.fd)
+
+    def write(self, data):
+        if self.serial is not None:
+            self.serial.write(data)
+        else:
+            view = memoryview(data)
+            while view:
+                view = view[os.write(self.fd, view):]
+
+    def read(self):
+        if self.serial is not None:
+            return self.serial.read(65536)
+        if not select.select([self.fd], [], [], 0.1)[0]:
+            return b''
+        return os.read(self.fd, 65536)
+
+    def _read_until(self, token):
+        deadline = time.monotonic() + self.timeout
+        while token not in self.buffer:
+            if time.monotonic() >= deadline:
+                raise TimeoutError('UART did not return ' + repr(token.decode(errors='replace')))
+            data = self.read()
+            if data:
+                self.buffer.extend(data)
+        position = self.buffer.index(token) + len(token)
+        result = bytes(self.buffer[:position])
+        del self.buffer[:position]
+        return result
+
+    def _read_prompt(self):
+        deadline = time.monotonic() + self.timeout
+        while time.monotonic() < deadline:
+            if b'# ' in self.buffer:
+                del self.buffer[:self.buffer.rfind(b'# ') + 2]
+                return
+            data = self.read()
+            if data:
+                self.buffer.extend(data)
+        raise TimeoutError('UART root prompt was not received after unlock')
+
+    def run(self, command):
+        token = (MARKER + uuid.uuid4().hex).encode()
+        wrapped = command + '\nprintf \'\\n%s:%s\\n\' ' + token.decode() + ' "$?"\n'
+        self.write(wrapped.encode() + b'\n')
+        output = self._read_until(token)
+        match = re.search(rb'\n' + re.escape(token) + rb':([0-9]+)\n', output)
+        if not match:
+            raise RuntimeError('UART command result marker missing')
+        result = int(match.group(1))
+        text = output[:match.start()].decode(errors='replace')
+        if result:
+            raise RuntimeError('UART command failed (' + str(result) + '): ' + text[-600:])
+        return text
+
+
+def bootstrap_script(public_key):
+    digest = hashlib.sha256((public_key + '\n').encode()).hexdigest()
+    return f'''set -eu
+test "$(id -u)" = 0
+test -x /usr/sbin/dropbear
+test ! -e /root/.ssh/authorized_keys
+test ! -e /root/etc/init.d/S98dropbear
+test ! -L /root/.ssh
+test ! -L /root/etc/init.d
+test ! -L /root/etc/dropbear
+umask 077
+stage=$(mktemp -d /tmp/zigma-step01.XXXXXX)
+cleanup() {{ rm -f "$stage/authorized_keys" "$stage/S98dropbear"; rmdir "$stage" 2>/dev/null || :; }}
+trap cleanup EXIT
+cat > "$stage/authorized_keys" <<'ZGIMA_PUBLIC_KEY'
+{public_key}
+ZGIMA_PUBLIC_KEY
+cat > "$stage/S98dropbear" <<'ZGIMA_START_SCRIPT'
+#!/bin/sh
+case "${{1:-}}" in
+ start|restart|reload)
+  test -s /root/.ssh/authorized_keys || exit 1
+  pidof dropbear >/dev/null 2>&1 && exit 0
+  /usr/sbin/dropbear -R -s -g -j -k -p 22 9>&-
+ ;;
+ stop) :;;
+ *) exit 2;;
+esac
+ZGIMA_START_SCRIPT
+chmod 600 "$stage/authorized_keys"
+chmod 700 "$stage/S98dropbear"
+test "$(sha256sum "$stage/authorized_keys" | cut -d ' ' -f 1)" = "{digest}"
+mkdir -p /root/.ssh /root/etc/dropbear
+chmod 700 /root/.ssh /root/etc/dropbear
+cp "$stage/authorized_keys" /root/.ssh/authorized_keys.zigma-new
+chmod 600 /root/.ssh/authorized_keys.zigma-new
+mv /root/.ssh/authorized_keys.zigma-new /root/.ssh/authorized_keys
+cp "$stage/S98dropbear" /root/etc/init.d/S98dropbear.zigma-new
+chmod 700 /root/etc/init.d/S98dropbear.zigma-new
+mv /root/etc/init.d/S98dropbear.zigma-new /root/etc/init.d/S98dropbear
+if test ! -e /root/etc/dropbear/dropbear_ecdsa_host_key; then
+  /usr/bin/dropbearkey -t ecdsa -f /root/etc/dropbear/dropbear_ecdsa_host_key
+fi
+/root/etc/init.d/S98dropbear start
+sync
+test -s /root/.ssh/authorized_keys
+test "$(sha256sum /root/.ssh/authorized_keys | cut -d ' ' -f 1)" = "{digest}"
+test -n "$(pidof dropbear)"
+printf 'ZIGMA_STEP01_READY mac=%s boot_id=%s\\n' "$(cat /sys/class/net/wlan0/address)" "$(cat /proc/sys/kernel/random/boot_id)"
+'''
+
+
+def create_session(session):
+    session.mkdir(parents=True)
+    os.chmod(session, 0o700)
+    key = paramiko.ECDSAKey.generate(curve=paramiko.ec.SECP256R1)
+    private = session / 'zigma_key'
+    key.write_private_key_file(str(private))
+    os.chmod(private, 0o600)
+    public = key.get_name() + ' ' + key.get_base64()
+    (session / 'public_key').write_text(public + '\n')
+    (session / 'public_key').chmod(0o644)
+    (session / 'device.json').write_text(json.dumps({
+        'stage': 'uart-step01', 'tty': None,
+        'public_key_sha256': hashlib.sha256(public.encode()).hexdigest(),
+    }, indent=2) + '\n')
+    return public
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('device', help='UART device or COM port')
+    parser.add_argument('--session', type=Path)
+    parser.add_argument('--timeout', type=float, default=15)
+    args = parser.parse_args()
+    session = (args.session or Path.home() / 'Zigma' /
+               ('uart-ssh-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))).expanduser().resolve()
+    public = create_session(session)
+    metadata = json.loads((session / 'device.json').read_text())
+    metadata['tty'] = args.device
+    (session / 'device.json').write_text(json.dumps(metadata, indent=2) + '\n')
+    try:
+        with UartShell(args.device, args.timeout) as shell:
+            output = shell.run(bootstrap_script(public))
+        (session / 'uart-bootstrap.txt').write_text(output)
+        (session / 'state').write_text('ssh_bootstrap_ready\n')
+        print('UART Step 01 complete. SSH bootstrap is persistent.')
+        print('Session: ' + str(session))
+    except Exception:
+        (session / 'state').write_text('failed\n')
+        print('Session retained for diagnosis: ' + str(session))
+        raise
+
+
+if __name__ == '__main__':
+    main()
