@@ -34,6 +34,14 @@ int main(void) {
            3);
     assert(
         zones_navigation_hash("1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664"));
+    assert(zones_profile_hash("ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc") ==
+           1);
+    assert(zones_refresh_pair("ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc",
+                              "188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607"));
+    assert(!zones_refresh_pair("ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc",
+                               "1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664"));
+    assert(!zones_refresh_pair("8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c",
+                               "188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607"));
     assert(!zones_navigation_hash("unknown"));
 
     assert(zones_refresh_pair("8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c",
@@ -196,6 +204,14 @@ int main(void) {
         zones_navigation_hash("6b7b11091132e75d9787abd59a8ac4f758da3732cccf86dc5702e99bd772a5d8"));
     assert(
         !zones_navigation_hash("6b7b11091132e75d9787abd59a8ac4f758da3732cccf86dc5702e99bd772a5d9"));
+    assert(zones_profile_hash("ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc") ==
+           1);
+    assert(zones_refresh_pair("ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc",
+                              "188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607"));
+    assert(!zones_refresh_pair("ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc",
+                               "1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664"));
+    assert(!zones_refresh_pair("8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c",
+                               "188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607"));
     assert(!zones_navigation_hash("unknown"));
     puts("Zone native edit/delete/empty framing, signed grid coordinates, restrictions and exact "
          "profile selection: PASS");

@@ -864,7 +864,10 @@ static bool geometry_idle(cJSON *status, bool area) {
 static int area_clean_max(cJSON *st) {
     if (!strcmp(mode, "demo"))
         return AREA_CLEAN_MAX;
-    return !strcmp(str(st, "app_server_profile", ""), "zigma-issue04") ? AREA_CLEAN_MAX : 1;
+    const char *profile = str(st, "app_server_profile", "");
+    return (!strcmp(profile, "zigma-issue04") || !strcmp(profile, "zigma-uart-20261212"))
+               ? AREA_CLEAN_MAX
+               : 1;
 }
 
 /* Accept {"rects":[...]} or the legacy {"rect":{...}}; returns a borrowed or owned array. */

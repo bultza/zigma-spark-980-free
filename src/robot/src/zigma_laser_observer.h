@@ -14,8 +14,8 @@ static bool laser_copy(int fd, float *a, const struct navigation_profile *expect
     if (!profile)
         return false;
     for (int j = 0; j < 3; j++) {
-        if (!memory_read(fd, profile->base + 4, a, sizeof b) ||
-            !memory_read(fd, profile->base + 4, b, sizeof b))
+        if (!memory_read(fd, profile->base + profile->scan_offset, a, sizeof b) ||
+            !memory_read(fd, profile->base + profile->scan_offset, b, sizeof b))
             return false;
         if (memcmp(a, b, sizeof b))
             continue;

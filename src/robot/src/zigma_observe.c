@@ -305,7 +305,7 @@ static bool publish_observer_starting(const char *dir) {
 
 static cJSON *cached_navigation_pose(int fd, const cJSON *geometry,
                                      const struct navigation_profile *expected) {
-    /* Profile-specific singleton and pose block; shared geometry, validated below. */
+    /* Profile-specific singleton, pose and geometry blocks, validated below. */
     uint32_t base = 0, again = 0, vtable = 0, vagain = 0;
     unsigned char a[40], b[40], ma[28], mb[28];
     const struct navigation_profile *profile = navigation_profile_fd(fd, expected);
@@ -314,10 +314,11 @@ static cJSON *cached_navigation_pose(int fd, const cJSON *geometry,
     base = profile->base;
     vtable = profile->vtable;
     if (!memory_read(fd, base + profile->pose_offset, a, sizeof(a)) ||
-        !memory_read(fd, base + 0xe44, ma, sizeof(ma)) ||
+        !memory_read(fd, base + profile->geometry_offset, ma, sizeof(ma)) ||
         !memory_read(fd, base + profile->pose_offset, b, sizeof(b)) ||
-        !memory_read(fd, base + 0xe44, mb, sizeof(mb)) || memcmp(a, b, sizeof(a)) ||
-        memcmp(ma, mb, sizeof(ma)) || !memory_read(fd, profile->slot, &again, 4) || again != base ||
+        !memory_read(fd, base + profile->geometry_offset, mb, sizeof(mb)) ||
+        memcmp(a, b, sizeof(a)) || memcmp(ma, mb, sizeof(ma)) ||
+        !memory_read(fd, profile->slot, &again, 4) || again != base ||
         !memory_read(fd, base, &vagain, 4) || vagain != vtable)
         return NULL;
     if (a[0] != 1 || a[1] != 1)
@@ -497,7 +498,7 @@ static void cached_work_state(cJSON *status, int fd, const struct zigma_app_prof
         replace_value(status, "observed_at", cJSON_CreateNumber(0));
 }
 
-/* Verified recv_packet/log correspondence in all six app profiles: words 5/6.
+/* Verified recv_packet/log correspondence in the reviewed app profiles: words 5/6.
  * These are cached MCU reports, not the last requested values. */
 static void status_mop_options(cJSON *status, const int32_t *words) {
     const char *keys[] = {"y_mop", "dnd"};

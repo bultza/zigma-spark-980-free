@@ -55,7 +55,7 @@ int main(int argc, char **argv) {
     state = cJSON_CreateObject();
     cJSON_AddArrayToObject(state, "events");
     char err[256];
-    status("zigma-issue04", "PileCharging");
+    status("zigma-uart-20261212", "PileCharging");
     /* Legacy single rect keeps the exact native arguments. */
     cJSON *body = cJSON_Parse("{\"rect\":{\"x\":10,\"y\":20,\"width\":5,\"height\":6}}");
     cJSON_AddItemToObject(body, "map_context", cJSON_Parse(raw));

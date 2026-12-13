@@ -243,6 +243,10 @@ int main(void) {
     assert(!navigation_delete_message(21, 21, payload));
     /* Issue04 navigation reads the type-27 ID at payload+4, exactly like Puron;
      * the app's own working ClearMap frame is {4, id}, so the length is unread. */
+    assert(!strcmp(uart_map_pair.app_sha256,
+                   "ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc"));
+    assert(!strcmp(uart_map_pair.navigation_sha256,
+                   "188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607"));
     assert(!strcmp(issue04_map_pair.family, "Issue04"));
     assert(!strcmp(issue04_map_pair.app_sha256,
                    "8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c"));

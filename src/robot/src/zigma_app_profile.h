@@ -35,7 +35,13 @@ static const struct zigma_app_profile zigma_app_profiles[] = {
      0x3c7c0, 0x3c8de, 0, 88, 0x3c7c4},
     /* X-Style get_system_info 0x17644 / recv_packet 0x177a2: independent 92-byte cache. */
     {"robojet-x-style-issue16", "c825795178830ba5097d40c26d9ca0cea37b4b5f3a4b11b582fbb6b4058bb1b6",
-     0x45964, 0x45e24, 0x45a8a, 0, 92, 0x459e4}};
+     0x45964, 0x45e24, 0x45a8a, 0, 92, 0x459e4},
+    /* UART V3.0.6: get_system_info 0x18444 copies 100 bytes at 0x4998c.
+     * recv_packet 0x18454 sets system_info_init and stores the native state
+     * separately at robot_work_state. Volume getter 0x1b710 reads +2.
+     * This passive app cache profile is independent of navigation support. */
+    {"zigma-uart-20261212", "ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc",
+     0x4998c, 0x4a8a4, 0x49ada, 0x4a8d0, 100, 0x49a14}};
 
 static inline const struct zigma_app_profile *zigma_app_profile_hash(const char *hash) {
     for (size_t i = 0; i < sizeof(zigma_app_profiles) / sizeof(*zigma_app_profiles); i++)

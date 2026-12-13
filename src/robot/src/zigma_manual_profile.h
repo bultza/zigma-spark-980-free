@@ -66,6 +66,23 @@ static const struct manual_profile manual_profiles[] = {
      0xa2,
      {1, 26},
      {1, 2},
+     true},
+    /* UART: timer 0x17e80, queue init 0x20a924, mode setter 0x202038,
+     * joy_event 0x20f04c. Key 0xa2 takes the zero-wheel branch. */
+    {"zigma-uart-20261212",
+     "188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607",
+     0x49770,
+     0x52ef88,
+     0x52f0b4,
+     0x52eba8,
+     0x52fbc8,
+     0x20a814,
+     0x20ab00,
+     0x9d,
+     0xa2,
+     0xa2,
+     {1, 26},
+     {1, 2},
      true}};
 
 /* Tests and the default use Zigma; manual_native_profile selects the match. */

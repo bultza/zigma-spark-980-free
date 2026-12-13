@@ -73,6 +73,40 @@ Skip this if one Wi-Fi name covers both bands of your router.
 
 ## Run the wizard
 
+### Already have SSH in pairing mode (Linux)
+
+If the robot already accepts your SSH key at `192.168.99.1`, use the separate
+`install-from-linux-pairing-ssh.sh` launcher from this package. This path does not
+send pairing JSON or rely on the vendor script downloader. Connect the computer
+to the robot setup AP and provide the existing private key and its pinned host
+key file:
+
+```sh
+sh install-from-linux-pairing-ssh.sh stage --key /path/to/robot_key --known-hosts /path/to/known_hosts --expected-mac AA:BB:CC:DD:EE:FF --check
+sh install-from-linux-pairing-ssh.sh stage --key /path/to/robot_key --known-hosts /path/to/known_hosts --expected-mac AA:BB:CC:DD:EE:FF
+```
+
+The first invocation only checks the firmware and stores a private session on
+the computer. The second verifies a fresh two-pass NOR backup, installs the Full
+stack and leaves local mode inactive. Keep the printed session directory. The
+computer must remain connected to the setup AP while the bundle is transferred.
+
+Replace `AA:BB:CC:DD:EE:FF` with the robot's observed `wlan0` MAC. When you can switch the computer promptly
+to home Wi-Fi and inspect the router's DHCP leases,
+run:
+
+```sh
+sh install-from-linux-pairing-ssh.sh activate --session /path/to/saved/session
+```
+
+Activation starts a 240-second trial over pairing SSH and then checks the
+home-network SSH and authenticated web service. Switch the computer from the
+robot AP to home Wi-Fi immediately after the trial starts, find the lease by MAC,
+and enter its IPv4 address. A known or reserved address may be passed with
+`--home-ip`. The installer verifies the same pinned SSH host key. If checks fail, the
+unaccepted trial recovers automatically. The installer does not change the
+vendor cloud `config.json` or copy credentials from another robot.
+
 After extracting the deployment archive, open its top-level folder. The Windows and Linux launchers are there.
 
 1. Make sure the computer is on your home Wi-Fi, not on a `ROBOT###` network. On Windows, double-click `install-from-windows.cmd`. On Linux, open a terminal in the extracted folder and run `sh install-from-linux.sh`. Run the wizard as your regular user.

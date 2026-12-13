@@ -45,6 +45,25 @@ class FirmwareChecks(unittest.TestCase):
         outcome = next(line for line in result.stdout.splitlines() if line.startswith('RESULT:'))
         return outcome, result.stdout + result.stderr
 
+    def test_uart_exact_profile(self):
+        base = 'spark980-fw4556-overlay20'
+        component = next(p for p in CATALOG['variants'][base]['component_profiles']
+                         if p['name'] == 'zigma-uart-20261212')
+        for requested in ('ssh', 'tools', 'full'):
+            result, output = self.run_checks(base, changed=component['files'], requested=requested)
+            self.assertEqual(result, 'RESULT:' + requested + ':0:/root/bin:/root/lib:/lib:/usr/lib')
+            self.assertIn('Firmware recognized: zigma-uart-20261212', output)
+        for path in component['files']:
+            for value in (None, 'a' * 64):
+                changed = dict(component['files'])
+                changed[path] = value
+                with self.subTest(path=path, value=value):
+                    self.assertTrue(self.run_checks(base, changed=changed)[0].startswith('RESULT:ssh:1:'))
+        for path in (APP, NAV):
+            changed = dict(component['files'])
+            changed[path] = CATALOG['variants'][base]['files'][path]
+            self.assertTrue(self.run_checks(base, changed=changed)[0].startswith('RESULT:ssh:1:'))
+
     def test_issue40_exact_profile(self):
         base = 'direct-kernel16'
         cp = next(p for p in CATALOG['variants'][base]['component_profiles']
@@ -634,7 +653,7 @@ class FirmwareChecks(unittest.TestCase):
         self.assertEqual(template, CATALOG['variants']['spark980-fw4556-overlay20']['navigation_calibration_template_sha256'])
         script = installer.firmware_checks(CATALOG)
         start = script.index(' firmware_variant=' + name)
-        branch = script[start:script.index(' ;;', start)]
+        branch = script[start:script.index('\n ;;', start)]
         self.assertIn('firmware_calibration_template=' + template, branch)
         self.assertTrue(branch.rstrip().endswith('firmware_calibration_template='))
 
@@ -643,7 +662,7 @@ class FirmwareChecks(unittest.TestCase):
         template = CATALOG['variants'][name]['navigation_calibration_template_sha256']
         script = installer.firmware_checks(CATALOG)
         start = script.index(' firmware_variant=' + name)
-        branch = script[start:script.index(' ;;', start)]
+        branch = script[start:script.index('\n ;;', start)]
         self.assertIn('firmware_calibration_template=' + template, branch)
         self.assertTrue(branch.rstrip().endswith('firmware_calibration_template='))
         for mode in ('bad-hash', 'no-nav-init', 'not-a-string'):

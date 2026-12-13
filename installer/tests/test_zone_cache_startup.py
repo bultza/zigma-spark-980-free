@@ -64,6 +64,18 @@ class ZoneCacheStartup(unittest.TestCase):
             script='set -eu\napp_pid=1\nnav_pid=2\nsha256sum() { case "$1" in /proc/1/exe) echo '+a+';; *) echo '+n+';; esac; }\n'+block
             self.assertEqual(subprocess.run(['sh'],input=script,text=True,capture_output=True).returncode,expected)
 
+    def test_uart_exact_pair_and_cache_refresh(self):
+        app = "ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc"
+        nav = "188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607"
+        calls, marker = self.check_runs(app, ['1:10:2:20', '1:10:2:20'])
+        self.assertEqual(calls, ['--refresh-cache'])
+        text = SERVICE.read_text()
+        block = text[text.index('  # RC15 owner-supervised'):text.index('  native_ids', text.index('  # RC15 owner-supervised'))]
+        for a, n, expected in [(app, nav, 0), (app, 'unknown', 1), ('unknown', nav, 1), (app, '1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664', 1), (ISSUE04, nav, 1)]:
+            script = 'set -eu\napp_pid=1\nnav_pid=2\nsha256sum() { case "$1" in /proc/1/exe) echo ' + a + ';; *) echo ' + n + ';; esac; }\n' + block
+            with self.subTest(app=a, nav=n):
+                self.assertEqual(subprocess.run(['sh'], input=script, text=True, capture_output=True).returncode, expected)
+
     def test_native_hash_gate_accepts_both_issue04_combinations(self):
         text = SERVICE.read_text()
         block = text[text.index('  # Recognize reviewed app-server'):text.index('  native_ids', text.index('  # Recognize reviewed app-server'))]

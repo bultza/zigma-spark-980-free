@@ -49,10 +49,10 @@ static void planner_test(void) {
 }
 
 /* Issue04: offsets in a sparse file stand in for /proc/<pid>/mem addresses. */
-static void issue04_test(void) {
+static void reviewed_profile_test(size_t index) {
     const struct manual_profile *saved = manual_fw;
-    manual_fw = &manual_profiles[1];
-    assert(!strcmp(manual_fw->app_profile, "zigma-issue04"));
+    manual_fw = &manual_profiles[index];
+    assert(manual_fw->release_key == 0xa2 && manual_fw->release_inactive);
     assert(manual_fw->nav_slots == manual_fw->nav_queue + 0x12c);
     const uint32_t first = manual_fw->nav_slots, end = first + 50;
 
@@ -129,7 +129,8 @@ static void issue04_test(void) {
 
 int main(int argc, char **argv) {
     planner_test();
-    issue04_test();
+    for (size_t i = 1; i < sizeof manual_profiles / sizeof *manual_profiles; i++)
+        reviewed_profile_test(i);
 
     mq_release_request = argc == 2 && !strcmp(argv[1], "release");
     int ready[2], go[2];

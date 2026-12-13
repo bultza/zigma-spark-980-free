@@ -249,7 +249,7 @@ if test "$profile" != ssh;then
  # including native-pair overrides. Never replace a saved user preference.
  if test ! -e /root/etc/zigma-experiments.json;then
   case "$(sha /root/app_server/wifi_app_server_grit)" in
-   4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a|8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c) experimental_default=true;;
+   4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a|8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c|ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc) experimental_default=true;;
    *) experimental_default=false;;
   esac
   printf '{"auto_wakeup":%s,"manual_control":%s}\n' "$experimental_default" "$experimental_default" >"$stage/experiments.json"

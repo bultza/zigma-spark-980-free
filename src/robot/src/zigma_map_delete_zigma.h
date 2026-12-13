@@ -19,12 +19,19 @@ static const struct navigation_map_pair issue04_map_pair = {
     "1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664",
     "delivered_to_issue04_navigation_queue"};
 
+/* UART app 0x20a3c has the same deletion logging defect. Its navigation
+ * type27 receiver 0x87d2e reads ID at message+8 (payload+4). */
+static const struct navigation_map_pair uart_map_pair = {
+    "UART", "ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc",
+    "188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607",
+    "delivered_to_uart_navigation_queue"};
+
 static bool native_is_issue04(const char *pid) {
     int fd = native_map_fd(pid);
     if (fd < 0)
         return false;
     const struct map_native_profile *p = map_profile_fd(fd);
-    bool yes = p && !strcmp(p->name, "zigma-issue04");
+    bool yes = p && (!strcmp(p->name, "zigma-issue04") || !strcmp(p->name, "zigma-uart-20261212"));
     close(fd);
     return yes;
 }
@@ -34,7 +41,15 @@ static int issue04_map_dispatch(const char *pid, uint32_t target, uint32_t activ
     /* Same safety rules and wire layout as Puron: non-zero, non-active ID at +4. */
     if (!navigation_delete_message(target, active, text))
         return lib_error("Unsafe map deletion identity; nothing sent");
-    return navigation_map_send(pid, &issue04_map_pair, active, text);
+    int fd = native_map_fd(pid);
+    if (fd < 0)
+        return lib_error("App-server identity unavailable; nothing sent");
+    const struct map_native_profile *profile = map_profile_fd(fd);
+    const struct navigation_map_pair *pair =
+        profile && !strcmp(profile->name, "zigma-uart-20261212") ? &uart_map_pair
+                                                                 : &issue04_map_pair;
+    close(fd);
+    return navigation_map_send(pid, pair, active, text);
 }
 
 /* Original Zigma app/navigation pair, shared by Ciccia, Ciccio, Caccamora,

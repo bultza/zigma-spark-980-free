@@ -38,6 +38,7 @@ def stage_package(root, label="dev"):
             'install-from-linux.sh', 'install-from-windows.cmd',
             'upgrade-from-linux.sh', 'upgrade-from-windows.cmd', 'run-linux.sh',
             'upgrade.py', 'upgrade-transaction.sh', 'wizard.py',
+            'pairing_ssh.py', 'install-from-linux-pairing-ssh.sh',
         ),
         'robot': (
             'activate.sh', 'configure-support.sh', 'install.sh.in', 'storage.sh',
@@ -105,6 +106,10 @@ def stage_package(root, label="dev"):
         launcher = root / name
         launcher.write_text('#!/bin/sh\nexec sh "$(dirname "$0")/computer/' + name + '" "$@"\n')
         launcher.chmod(0o755)
+
+    pairing_launcher = root / 'install-from-linux-pairing-ssh.sh'
+    pairing_launcher.write_text('#!/bin/sh\nexec sh "$(dirname "$0")/computer/install-from-linux-pairing-ssh.sh" "$@"\n')
+    pairing_launcher.chmod(0o755)
 
     (root / 'VERSION').write_text(label+'\n')
 

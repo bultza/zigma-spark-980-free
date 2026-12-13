@@ -8,6 +8,11 @@ static void write_at(int fd, off_t at, const void *data, size_t n) {
 }
 
 int main(void) {
+    const struct navigation_profile *uart =
+        navigation_profile_hash("188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607");
+    assert(uart && uart->slot == 0x4c6b1c && uart->base == 0x4ddb80 && uart->vtable == 0x4bd4d0 &&
+           uart->pose_offset == 0x11b8 && uart->scan_offset == 0x14 &&
+           uart->geometry_offset == 0xe60);
     assert(!navigation_profile_hash("unknown"));
     assert(!navigation_profile_process(-1));
     char name[] = "/tmp/zigma-nav-test-XXXXXX";
@@ -30,26 +35,26 @@ int main(void) {
         float values[360], got[360];
         for (int i = 0; i < 360; i++)
             values[i] = (float)i / 100;
-        write_at(fd, p->base + 4, values, sizeof values);
+        write_at(fd, p->base + p->scan_offset, values, sizeof values);
         assert(navigation_profile_fd(fd, p) == p);
         assert(laser_copy(fd, got, p) && !memcmp(values, got, sizeof values));
         values[30] = NAN;
-        write_at(fd, p->base + 4, values, sizeof values);
+        write_at(fd, p->base + p->scan_offset, values, sizeof values);
         assert(!laser_copy(fd, got, p));
         values[30] = -1;
-        write_at(fd, p->base + 4, values, sizeof values);
+        write_at(fd, p->base + p->scan_offset, values, sizeof values);
         assert(!laser_copy(fd, got, p));
         values[30] = 101;
-        write_at(fd, p->base + 4, values, sizeof values);
+        write_at(fd, p->base + p->scan_offset, values, sizeof values);
         assert(!laser_copy(fd, got, p));
         unsigned char pose[40] = {1, 1};
         float xyh[] = {1, 1, 0.5}, orig[] = {10, 10}, res = 0.05;
         uint32_t dims[] = {100, 100};
         memcpy(pose + 28, xyh, 12);
         write_at(fd, p->base + p->pose_offset, pose, sizeof pose);
-        write_at(fd, p->base + 0xe4c, orig, 8);
-        write_at(fd, p->base + 0xe54, dims, 8);
-        write_at(fd, p->base + 0xe5c, &res, 4);
+        write_at(fd, p->base + p->geometry_offset + 8, orig, 8);
+        write_at(fd, p->base + p->geometry_offset + 16, dims, 8);
+        write_at(fd, p->base + p->geometry_offset + 24, &res, 4);
         cJSON *g =
             cJSON_Parse("{\"map_id\":\"21\",\"width\":100,\"height\":100,\"map_origin\":[10,89]}");
         assert(g);

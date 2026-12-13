@@ -24,7 +24,8 @@ static int zones_profile_hash(const char *hash) {
     if (!strcmp(hash, "784fbcda505db72675bf01a82f5b02f6eca8cb313a7916176ed7bbf10d7dd912"))
         return 2;
     if (!strcmp(hash, "4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a") ||
-        !strcmp(hash, "8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c"))
+        !strcmp(hash, "8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c") ||
+        !strcmp(hash, "ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc"))
         return 1;
     return 0;
 }
@@ -38,6 +39,10 @@ static bool zones_navigation_hash(const char *hash) {
 }
 
 static bool zones_refresh_pair(const char *app, const char *nav) {
+    if (!strcmp(app, "ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc") ||
+        !strcmp(nav, "188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607"))
+        return !strcmp(app, "ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc") &&
+               !strcmp(nav, "188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607");
     int profile = zones_profile_hash(app);
     if (profile == 5)
         return !strcmp(nav, "dc9fb51d8858cdd83856faf0ab889edb588c0ded3a39f6b70b27aafbe4fcfade");

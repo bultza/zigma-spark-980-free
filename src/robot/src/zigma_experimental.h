@@ -24,7 +24,8 @@ static inline const char *experimental_path(void) {
 /* Reviewed native Zigma app hashes, not the cosmetic brand fallback. */
 static inline bool experimental_zigma_hash(const char *hash) {
     return !strcmp(hash, "4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a") ||
-           !strcmp(hash, "8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c");
+           !strcmp(hash, "8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c") ||
+           !strcmp(hash, "ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc");
 }
 
 static inline bool experimental_default(void) {

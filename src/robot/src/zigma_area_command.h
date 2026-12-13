@@ -17,7 +17,8 @@
 /* App-server builds whose planning_rect parser was disassembled and confirmed
  * to loop over N rectangles. Other builds keep the single-rectangle contract. */
 static int multi_area_verified(const char *hash) {
-    return !strcmp(hash, "8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c");
+    return !strcmp(hash, "8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c") ||
+           !strcmp(hash, "ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc");
 }
 
 static int area_commands(const long *p, int rects, bool dry) {

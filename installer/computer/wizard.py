@@ -485,9 +485,10 @@ class Robot:
             client.connect(self.host, username='root', pkey=self.key, allow_agent=False,
                            look_for_keys=False, timeout=40, banner_timeout=30, auth_timeout=8)
             # Save only after authentication with this session's fresh private key.
-            known = paramiko.HostKeys()
+            known_path = self.directory/'known_hosts'
+            known = paramiko.HostKeys(str(known_path)) if known_path.is_file() else paramiko.HostKeys()
             known.add(self.host, self.host_key.get_name(), self.host_key)
-            known.save(str(self.directory/'known_hosts'))
+            known.save(str(known_path))
             # Preserve a resumable SSH session even if the completion probe fails.
             # Upgrade sessions may use an external key; their caller saves that path.
             connection = self.directory/'connection.txt'
@@ -560,7 +561,7 @@ class Robot:
             return False
 
 
-def activate(robot, allow_manual_reboot=True):
+def activate(robot, allow_manual_reboot=True, verify_host=None):
     import paramiko
     boot_before = robot.command('cat /proc/sys/kernel/random/boot_id', timeout=5)
     print('Starting the 240-second local-mode trial; checking SSH and web automatically.')
@@ -569,8 +570,14 @@ def activate(robot, allow_manual_reboot=True):
         robot.command('/root/zigma-free/activate start', timeout=25)
     except (OSError, EOFError, paramiko.SSHException):
         print('Activation response lost; checking state without sending start again.')
+    if callable(verify_host):
+        verify_host = verify_host()
+    verifier = robot
+    if verify_host is not None and verify_host != robot.host:
+        verifier = Robot(verify_host, robot.key, robot.directory)
+        verifier.host_key = robot.host_key
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    url = 'http://' + robot.host + ':8765'
+    url = 'http://' + verifier.host + ':8765'
     from ssh_output import redact
     failures = []
     last_reason = None
@@ -589,13 +596,13 @@ def activate(robot, allow_manual_reboot=True):
         stage = 'SSH / activation state'
         connection_lost = False
         try:
-            state = robot.command('/root/zigma-free/activate status', timeout=5)
+            state = verifier.command('/root/zigma-free/activate status', timeout=5)
             if not state.startswith('Trial pending;'):
                 return failed(stage, 'Expected pending trial; received: ' + state)
             stage = 'Local control queue'
-            robot.command('/root/bin/zigmactl check-control', timeout=5)
+            verifier.command('/root/bin/zigmactl check-control', timeout=5)
             stage = 'Web credential'
-            token = robot.command('cat /root/zigma-free/data/access.token', timeout=5)
+            token = verifier.command('cat /root/zigma-free/data/access.token', timeout=5)
             if not token or '\n' in token:
                 return failed(stage, 'Missing or malformed access token (value withheld)')
             stage = 'Authenticated web HTTP'
@@ -632,7 +639,7 @@ def activate(robot, allow_manual_reboot=True):
             print('[DIAGNOSTIC] Cannot save trial checks: ' + type(error).__name__)
         # Best effort, bounded, read-only: preserve the robot's state record too.
         try:
-            robot.command('tail -c 65536 /root/zigma-free/activation/trial-diagnosis.log',
+            verifier.command('tail -c 65536 /root/zigma-free/activation/trial-diagnosis.log',
                           timeout=5, diagnostic='trial-state')
         except (OSError, EOFError, ValueError, RuntimeError, paramiko.SSHException) as error:
             print('[DIAGNOSTIC] Robot state capture currently unreachable: ' + type(error).__name__ +
@@ -643,7 +650,7 @@ def activate(robot, allow_manual_reboot=True):
                   'The next boot cancels the unaccepted trial. No pairing or reinstall is needed.', flush=True)
             def returned():
                 try:
-                    value = robot.command('cat /proc/sys/kernel/random/boot_id; /root/zigma-free/activate status', timeout=5)
+                    value = verifier.command('cat /proc/sys/kernel/random/boot_id; /root/zigma-free/activate status', timeout=5)
                     boot, state = value.split('\n', 1)
                     if state.strip() != 'Local mode not selected.':
                         return False
@@ -654,21 +661,21 @@ def activate(robot, allow_manual_reboot=True):
                                   label='Manual reboot / automatic recovery', quiet=True)
             if recovery == 'rebooted':
                 try:
-                    robot.command('tail -c 65536 /root/zigma-free/activation/trial-diagnosis.log',
+                    verifier.command('tail -c 65536 /root/zigma-free/activation/trial-diagnosis.log',
                                   timeout=5, diagnostic='before-retry-state')
                 except (OSError, EOFError, ValueError, RuntimeError, paramiko.SSHException):
                     print('[DIAGNOSTIC] Previous robot state record could not be retrieved.')
                 print('New boot and SSH verified. Retrying activation once; existing installation and backup retained.')
-                return activate(robot, allow_manual_reboot=False)
+                return activate(robot, allow_manual_reboot=False, verify_host=verify_host)
             print('The robot recovered automatically without a reboot. Session retained; resume activation when ready.')
         raise TimeoutError('Local-mode verification failed. Last failed check: ' + detail +
                            '. Keep power on: the robot returns to vendor mode after the 240-second trial. '
                            'Do not repeat pairing or reinstall.' + ((' Report: ' + str(saved)) if saved else '')) from exc
     try:
-        robot.command('/root/zigma-free/activate accept', timeout=20)
+        verifier.command('/root/zigma-free/activate accept', timeout=20)
     except (OSError, EOFError, paramiko.SSHException):
         print('Acceptance response lost; checking status without repeating accept.')
-    state = robot.command('/root/zigma-free/activate status')
+    state = verifier.command('/root/zigma-free/activate status')
     if not state.startswith('Local mode accepted;'):
         raise RuntimeError('Local mode was not confirmed accepted. Keep robot powered for rollback.')
     print('\nInstallation verified and local mode accepted.\nWeb: ' + url)

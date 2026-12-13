@@ -101,6 +101,10 @@ case "${1:-}" in
   if test "$app_sha" = 8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c || test "$nav_sha" = f793e93abb85a1a7b1cbe8cec1f53b2c6d9aac7c21c8fb3b956f460fe693f88c;then
    test "$app_sha:$nav_sha" = 8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c:f793e93abb85a1a7b1cbe8cec1f53b2c6d9aac7c21c8fb3b956f460fe693f88c || exit 1
   fi
+  # The UART memory and command contracts belong to this exact pair.
+  if test "$app_sha" = ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc || test "$nav_sha" = 188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607;then
+   test "$app_sha:$nav_sha" = ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc:188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607 || exit 1
+  fi
   # Select the legacy spatial decoder independently of command availability.
   legacy_spatial=false
   if test "$app_sha" = 2431bc88d36cd71cb673be997706b5ca9cc0ed1ebd7b49b0d8e4546a93903034 || test "$nav_sha" = 74781c54f9f95f30a2783d3a156fd47aaa5e40a16840ddd9281071e0c03317c6;then
@@ -114,12 +118,12 @@ case "${1:-}" in
   fi
   # Recognize reviewed app-server builds; protocol and memory compatibility are separate.
   case "$(sha256sum /proc/$app_pid/exe | cut -d ' ' -f 1)" in
-   4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a|784fbcda505db72675bf01a82f5b02f6eca8cb313a7916176ed7bbf10d7dd912|8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c|8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c|2431bc88d36cd71cb673be997706b5ca9cc0ed1ebd7b49b0d8e4546a93903034|c825795178830ba5097d40c26d9ca0cea37b4b5f3a4b11b582fbb6b4058bb1b6) :;;
+   4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a|784fbcda505db72675bf01a82f5b02f6eca8cb313a7916176ed7bbf10d7dd912|8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c|ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc|8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c|2431bc88d36cd71cb673be997706b5ca9cc0ed1ebd7b49b0d8e4546a93903034|c825795178830ba5097d40c26d9ca0cea37b4b5f3a4b11b582fbb6b4058bb1b6) :;;
    *) exit 1;;
   esac
   # Recognize reviewed navigation builds; memory layout checks remain in the observer.
   case "$(sha256sum /proc/$nav_pid/exe | cut -d ' ' -f 1)" in
-   b10fc7b48d1bdb990a2c37b82f7d45fa4fd7358f428f42d58ae885aca2970255|6b7b11091132e75d9787abd59a8ac4f758da3732cccf86dc5702e99bd772a5d8|1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664|f793e93abb85a1a7b1cbe8cec1f53b2c6d9aac7c21c8fb3b956f460fe693f88c|74781c54f9f95f30a2783d3a156fd47aaa5e40a16840ddd9281071e0c03317c6|dc9fb51d8858cdd83856faf0ab889edb588c0ded3a39f6b70b27aafbe4fcfade) :;;
+   b10fc7b48d1bdb990a2c37b82f7d45fa4fd7358f428f42d58ae885aca2970255|6b7b11091132e75d9787abd59a8ac4f758da3732cccf86dc5702e99bd772a5d8|1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664|188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607|f793e93abb85a1a7b1cbe8cec1f53b2c6d9aac7c21c8fb3b956f460fe693f88c|74781c54f9f95f30a2783d3a156fd47aaa5e40a16840ddd9281071e0c03317c6|dc9fb51d8858cdd83856faf0ab889edb588c0ded3a39f6b70b27aafbe4fcfade) :;;
    *) exit 1;;
   esac
   native_ids
@@ -145,7 +149,7 @@ case "${1:-}" in
   # One configuration read per native process identity, never periodic polling.
   # Issue04 does not populate the zone cache on its own at startup.
   if test "$native_key" != "$(cat "$ram/zones-request.identity" 2>/dev/null || true)";then
-   if { test "$app_sha" != 8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c && test "$app_sha" != 8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c && test "$app_sha" != c825795178830ba5097d40c26d9ca0cea37b4b5f3a4b11b582fbb6b4058bb1b6; } || "$base/zigma-zones-arm" --refresh-cache;then
+   if { test "$app_sha" != 8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c && test "$app_sha" != ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc && test "$app_sha" != 8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c && test "$app_sha" != c825795178830ba5097d40c26d9ca0cea37b4b5f3a4b11b582fbb6b4058bb1b6; } || "$base/zigma-zones-arm" --refresh-cache;then
     printf '%s\n' "$native_key" >"$ram/zones-request.identity"
    fi
   fi

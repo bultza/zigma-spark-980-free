@@ -13,7 +13,8 @@ struct map_native_profile {
 static const struct map_native_profile map_profiles[] = {
     {"zigma", 0x22714, 0x4941c, 0x49d30, 0x48e24, 100, true, true},
     {"puron", 0x21d40, 0x48f6c, 0x49870, 0x48980, 96, false, true},
-    {"zigma-issue04", 0x22ea0, 0x4a248, 0x4ab5c, 0x49c44, 100, true, true}};
+    {"zigma-issue04", 0x22ea0, 0x4a248, 0x4ab5c, 0x49c44, 100, true, true},
+    {"zigma-uart-20261212", 0x22abc, 0x49f90, 0x4a8a4, 0x4998c, 100, true, true}};
 /* RoboJet has a different app map cache. Read the authoritative selected ID
  * from the exact paired navigation singleton instead of borrowing offsets. */
 static const struct map_native_profile robojet_map_profile = {

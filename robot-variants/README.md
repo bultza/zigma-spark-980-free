@@ -22,6 +22,7 @@ One technical dossier per received firmware case, with the same numbered structu
 | [abir-x8 / iHub X8 Argentina / issue-40](abir-x8-issue40.md) | direct / #16 | puron | `abir-x8-argentina-puron-kernel16` |
 | [abir-x8/issue-12](abir-x8-issue12.md) | direct / #20 | robojet | `abir-x8-issue12-kernel20` |
 | [zigma-spark-980/fw-4.5.56](zigma-spark-980-fw-4.5.56.md) | overlay / #34 | russian | `spark980-fw4556-overlay20` |
+| [zigma-spark-980/UART 2026-12-12](zigma-spark-980-uart-20261212.md) | overlay / #34 | zigma UART | `zigma-uart-20261212` |
 | [zigma-spark-980/issue-34 — firmware 4.5.58](zigma-spark-980-issue34.md) | overlay / #33 | russian | `spark980-fw4558-issue34-overlay20` |
 
 ## Y-pattern mopping and Do not disturb

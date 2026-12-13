@@ -56,6 +56,15 @@ int main(void) {
     assert(pwrite(fd, state, sizeof state, 0x49c44) == sizeof state);
     assert(!cached_status_profile(o, fd, p));
 
+    /* The UART build preserves the 100-byte contract at different addresses.
+     * An initialized Issue04 cache alone must never validate this profile. */
+    const struct zigma_app_profile *uart =
+        zigma_app_profile_hash("ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc");
+    assert(uart && !strcmp(uart->name, "zigma-uart-20261212"));
+    assert(uart->status == 0x4998c && uart->initialized == 0x4a8a4 && uart->volume == 0x49ada &&
+           uart->zones == 0x4a8d0 && uart->status_size == 100 && uart->work_state == 0x49a14);
+    assert(!cached_status_profile(o, fd, uart));
+
     /* Caccamora cache stays at70 while the independently reported MCU state is11. */
     p = &zigma_app_profiles[0];
     state[0] = 70;

@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 ROOT=Path(__file__).resolve().parents[1]
-ZIGMA={'4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a','8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c'}
+ZIGMA={'ce4c823597b34578bbdd4f95510e2a65c53cbc802cf285f2815fc97a7326f7fc','4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a','8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c'}
 class Defaults(unittest.TestCase):
  def exercise(self, firmware_hash, existing=None):
   source=(ROOT/'robot/install.sh.in').read_text().split('# BEGIN EXPERIMENTAL DEFAULTS',1)[1].split('# END EXPERIMENTAL DEFAULTS',1)[0]
