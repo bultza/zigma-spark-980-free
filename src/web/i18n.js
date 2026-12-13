@@ -4,7 +4,7 @@ const zigmaI18n={language:'en',english:{},current:{},sources:{},languages:[{code
 function t(key){
  const current=zigmaI18n.current[key],english=zigmaI18n.english[key];
  if(typeof english!=='string'||english==='')return key;
- return typeof current==='string'&&current!==''?current:english;
+ return typeof current==='string'?current:english;
 }
 function tf(key,...values){return t(key).replace(/\{(\d+)\}/g,(part,index)=>index<values.length?String(values[index]):part);}
 function translateStatic(){

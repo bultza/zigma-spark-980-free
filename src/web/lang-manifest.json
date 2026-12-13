@@ -1,6 +1,16 @@
 {
   "languages": [
-    {"code": "en", "name": "English"},
-    {"code": "de", "name": "Deutsch"}
+    {
+      "code": "en",
+      "name": "English"
+    },
+    {
+      "code": "de",
+      "name": "Deutsch"
+    },
+    {
+      "code": "es",
+      "name": "Español"
+    }
   ]
 }
