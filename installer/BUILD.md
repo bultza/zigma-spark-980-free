@@ -433,34 +433,3 @@ starting ygclient. No vendor file replacement is needed for recognition.
 Regression tests cover SSH/Tools/Full acceptance, each missing or changed
 component, a mismatched native pair, and unchanged existing profile decisions.
 Installation, cold boot and operation on the owner's hardware remain unverified.
-
-### Optional Zigma registration
-
-`wizard.choose_registration()` offers only N (recommended default) and Z before
-the AP visit. The UI explains the failed-pairing/no-SSH symptom before suggesting
-Z on a new attempt, and directs users with working SSH to saved-session recovery.
-The external-hosting Y branch and its health request have been removed from the
-wizard. Existing server source remains separate from the installation flow.
-
-`computer/official_registration.py` prepares one synthetic identity, device name
-and random 128-bit hexadecimal Batch per session. The exact same fields are used
-for the host request and robot pairing. No Batch from a real robot is embedded.
-The host uses verified HTTPS with redirects disabled, a 30-second timeout, a
-64 KiB response cap and no automatic retry. It validates string success fields
-and the certificate/private-key match using the existing cryptography dependency.
-Returned credentials are never saved or printed.
-
-An attempt marker and pairing fields are saved before network I/O. Network,
-HTTP, JSON and response-validation failures set `status=failed-or-uncertain`,
-record only the exception class, display a WARNING and return the official URL.
-`apply_pairing()` accepts either success or failed-or-uncertain and reuses the
-saved fields. It still rejects incomplete session metadata; local file errors
-are not treated as server-test failures. Duplicate preparation does not repeat
-registration. The wizard does not print a success message after a failed test.
-
-The reference request firmware value 2.2.0 describes the tested legacy format,
-not firmware identification of the robot. No Cloud_Token or Seckey is added.
-Robot registration still needs its own TLS trust; the script branch may bypass
-it. Focused unit tests cover failed responses and network errors continuing into
-pairing with unchanged Wi-Fi/script fields, random Batch reuse, and N/Y rejection
-behavior. Unit tests use generated certificates and mocked HTTP, not cloud devices.

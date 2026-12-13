@@ -696,37 +696,6 @@ def verify_release(root):
         trace(f'[INTEGRITY] PASS {name}; SHA256={expected}; bytes={path.stat().st_size}.')
 
 
-def choose_registration(directory):
-    """Explicit opt-in before leaving home Wi-Fi; no cloud credentials on the PC."""
-    print('Use the external registration server? [y/N]', flush=True)
-    print('Default: No. If a previous attempt failed before SSH, try Yes on a new attempt.')
-    print('Experimental: bultza.com will return shared cloud credentials to the robot.')
-    print('This may replace its vendor cloud configuration; SSH success is not guaranteed.')
-    print('This service does not store registration requests or usage statistics.')
-    while True:
-        answer = input().strip().lower()
-        if answer in ('', 'n', 'no'):
-            return 'http://127.0.0.1/'
-        if answer in ('y', 'yes'):
-            break
-        print('Please answer Yes or No [y/N]:', flush=True)
-    base = 'https://www.bultza.com/free-sigma'
-    # Fail before pairing if the endpoint is absent, redirected or untrusted.
-    with urllib.request.urlopen(base + '/health.php', timeout=10) as response:
-        if response.geturl() != base + '/health.php':
-            raise ValueError('External registration health URL redirected; no pairing sent.')
-        status = json.loads(response.read(4097))
-    if not isinstance(status, dict) or status.get('service') != 'zigma-external-register' or status.get('protocol') != 1:
-        raise ValueError('External registration server is not ready; no pairing sent.')
-    url = base + '/installer.php'
-    (directory/'external-registration.json').write_text(json.dumps({
-        'experimental': True, 'registration_url': url,
-        'statistics': 'disabled',
-    }, indent=2), encoding='utf-8')
-    trace('[REGISTER] External registration selected. Script download remains on this PC.')
-    return url
-
-
 def main():
     global FIRMWARE_IDENTIFICATION
     FIRMWARE_IDENTIFICATION = None
@@ -793,7 +762,8 @@ def main():
         raise ValueError('Vendor pairing cannot safely encode quotes, backslashes or newlines in Wi-Fi credentials.')
     directory = Path.home()/'Zigma'/(name + '-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))
     private_directory(directory)
-    register_url = choose_registration(directory)
+    # Firmware requires a nonempty URL even when the local script path skips registration.
+    register_url = 'http://127.0.0.1/'
     import paramiko
     trace('[KEYS] Generating ECDSA P-256 SSH key pair; private key will never be printed.')
     key = paramiko.ECDSAKey.generate(bits=256)
@@ -875,7 +845,7 @@ def main():
                     raise ValueError('Multiple download clients; cannot safely identify the robot.')
                 return candidates[0] if candidates else None
             host = wait_until(downloads, 240,
-                'No robot script download. Check firewall/client isolation and original PC IP. If external registration was disabled, try enabling it on a new installation attempt after checking whether SSH already works. Do not resend blindly.', label='Robot entry-script download', quiet=True)
+                'No robot script download. Check firewall/client isolation and original PC IP. Check whether SSH already works before trying pairing again. Do not resend blindly.', label='Robot entry-script download', quiet=True)
             print('Robot downloaded the entry script from IP ' + host + '. Waiting for SSH and the actual installation result ...')
             robot = Robot(host, key, directory)
             robot.firmware_identification = FIRMWARE_IDENTIFICATION
