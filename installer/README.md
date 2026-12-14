@@ -68,12 +68,21 @@ Skip this if one Wi-Fi name covers both bands of your router.
 ## Run the wizard
 
 Before sending pairing settings, the wizard displays the reported `ygclient`
-variant. If both firmware version and type are unavailable, it shows a large
-**WARNING: UART INSTALLATION MAY BE NEEDED**. This may indicate the affected
-1.7.1 family, but is not a confirmed binary identification. Pairing can continue;
-if the robot never downloads the script, see
-[manual installation through UART](uart-only-variant/README.md).
-The board-specific opening and soldering photos are pending in that guide.
+variant.
+
+> [!WARNING]
+> **Possible ygclient 1.7.1 variant: UART is likely the only installation route.**
+> If both `firmware_version` and `firmware_type` appear as `unavailable`, the
+> wizard warns about a possible 1.7.1 client. The known affected client accepts
+> pairing settings but fails to download the installation script, preventing
+> normal Wi-Fi installation. If your robot has this variant, you will most
+> likely need to **open the robot and enable SSH through UART** before installing
+> Zigma Free. Follow the [manual UART installation guide](uart-only-variant/README.md).
+> Board-specific opening and soldering photos are still pending in that guide.
+>
+> Missing identification fields alone do not confirm this variant. Pairing can
+> still be attempted; if the robot never downloads the script, UART is the
+> likely next step.
 
 After extracting the deployment archive, open its top-level folder. The Windows and Linux launchers are there.
 
