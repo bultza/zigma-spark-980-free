@@ -22,6 +22,18 @@ for url,expected in sources:
 PY
 test -d mbedtls-3.6.7 || tar -xf mbedtls-3.6.7.tar.bz2
 test -d curl-8.22.0 || tar -xf curl-8.22.0.tar.xz
+# Mbed TLS only enables its getrandom() wrapper for glibc.  The target uses
+# musl, so without an explicit source it falls back to the blocking
+# /dev/random default.  That exhausts the small entropy pool on the robot
+# during Telegram's TLS handshakes.  /dev/urandom is the correct non-blocking
+# kernel CSPRNG once the system has booted.
+config=mbedtls-3.6.7/include/mbedtls/mbedtls_config.h
+if ! grep -q '^#define MBEDTLS_PLATFORM_DEV_RANDOM "/dev/urandom"' "$config"; then
+    sed -i \
+        -e 's|^//#define MBEDTLS_PLATFORM_DEV_RANDOM "/dev/random"|#define MBEDTLS_PLATFORM_DEV_RANDOM "/dev/urandom"|' \
+        -e 's|^#define MBEDTLS_PLATFORM_DEV_RANDOM "/dev/random"|#define MBEDTLS_PLATFORM_DEV_RANDOM "/dev/urandom"|' \
+        "$config"
+fi
 python3 "$robot_source/tools/generate-version-catalog.py"
 python3 "$robot_source/telegram/patch-curl-version.py" "$build/curl-8.22.0"
 export TZ=UTC
