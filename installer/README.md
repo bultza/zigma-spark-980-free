@@ -70,6 +70,17 @@ Skip this if one Wi-Fi name covers both bands of your router.
 Before sending pairing settings, the wizard displays the reported `ygclient`
 variant.
 
+After extracting the deployment archive, open its top-level folder. The Windows and Linux launchers are there.
+
+1. Make sure the computer is on your home Wi-Fi, not on a `ROBOT###` network. On Windows, double-click `install-from-windows.cmd`. On Linux, open a terminal in the extracted folder and run `sh install-from-linux.sh`. Run the wizard as your regular user.
+2. Choose **New installation** if the wizard offers a choice.
+3. Give your robot a nice name.
+4. The wizard shows the Wi-Fi overview. Enter the home Wi-Fi name (2.4 GHz SSID) for the robot, or press Enter to use the computer's current network. Enter its password when prompted. The password is visible while you type.
+5. When the wizard prints `NOW: hold the robot POWER button…`, hold the robot's power button for 10 seconds to enter pairing mode.
+6. Only now connect the computer to the robot setup AP, named `ROBOT###`. Stay connected even if your system reports no internet access.
+7. Don't touch the Wi-Fi now. The wizard sends the pairing settings once and reconnects the computer to home Wi-Fi. The robot's access point disappears as the robot joins home Wi-Fi.
+8. Give the robot about a minute to contact the wizard and download the installation files. Leave the wizard running while it waits.
+
 > [!WARNING]
 > **Possible ygclient 1.7.1 variant: UART is likely the only installation route.**
 > If both `firmware_version` and `firmware_type` appear as `unavailable`, the
@@ -84,16 +95,6 @@ variant.
 > still be attempted; if the robot never downloads the script, UART is the
 > likely next step.
 
-After extracting the deployment archive, open its top-level folder. The Windows and Linux launchers are there.
-
-1. Make sure the computer is on your home Wi-Fi, not on a `ROBOT###` network. On Windows, double-click `install-from-windows.cmd`. On Linux, open a terminal in the extracted folder and run `sh install-from-linux.sh`. Run the wizard as your regular user.
-2. Choose **New installation** if the wizard offers a choice.
-3. Give your robot a nice name.
-4. The wizard shows the Wi-Fi overview. Enter the home Wi-Fi name (2.4 GHz SSID) for the robot, or press Enter to use the computer's current network. Enter its password when prompted. The password is visible while you type.
-5. When the wizard prints `NOW: hold the robot POWER button…`, hold the robot's power button for 10 seconds to enter pairing mode.
-6. Only now connect the computer to the robot setup AP, named `ROBOT###`. Stay connected even if your system reports no internet access.
-7. Don't touch the Wi-Fi now. The wizard sends the pairing settings once and reconnects the computer to home Wi-Fi. The robot's access point disappears as the robot joins home Wi-Fi.
-8. Give the robot about a minute to contact the wizard and download the installation files. Leave the wizard running while it waits.
 9. The wizard enables SSH, verifies key-based access, and downloads a backup of the robot's 32 MiB flash. It checks the backup against a second read before installing Zigma Free. This backup already includes the SSH setup. If verification fails, retry or stop and resume later.
 10. Wait for the local-mode checks to pass. If the wizard stops, see [Resume an interrupted installation](#resume-an-interrupted-installation).
 11. Copy the displayed web access token and press Enter to open the dashboard in your web browser.
