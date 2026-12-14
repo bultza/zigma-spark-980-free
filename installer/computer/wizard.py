@@ -409,6 +409,38 @@ def restored(network):
         return False
 
 
+UART_INSTALL_GUIDE = 'https://github.com/bultza/zigma-spark-980-free/blob/main/installer/uart-only-variant/README.md'
+
+
+def show_pairing_variant(result):
+    version = result['firmware_version']
+    kind = result['firmware_type']
+    if result['status'] == 'query_failed':
+        trace('[YGCLIENT] Variant unknown: identification query failed.')
+    elif version:
+        trace('[YGCLIENT] Reported variant: ' + json.dumps(version, ensure_ascii=True) +
+              (' / ' + json.dumps(kind, ensure_ascii=True) if kind else ' (type unavailable)'))
+        trace('[YGCLIENT] Reported version is not an exact binary identification.')
+    elif kind:
+        trace('[YGCLIENT] Reported type: ' + json.dumps(kind, ensure_ascii=True) +
+              '; version unknown.')
+    else:
+        trace('[YGCLIENT] Variant unknown; possible 1.7.1 family (unconfirmed).')
+        trace('\n' + '!' * 48)
+        trace('!!! WARNING: UART INSTALLATION MAY BE NEEDED !!!')
+        trace('Both firmware version and type are unavailable.')
+        trace('A known ygclient 1.7.1 variant responds this way')
+        trace('and fails to download the installation script.')
+        trace('This response alone does not confirm the variant.')
+        trace('You may need to open the robot and use UART')
+        trace('to enable SSH before installing Zigma Free.')
+        trace('Manual guide (hardware photos pending):')
+        trace(UART_INSTALL_GUIDE)
+        trace('Pairing will continue; UART may be needed if')
+        trace('the robot never downloads the script.')
+        trace('!' * 48 + '\n')
+
+
 def log_pairing_firmware():
     """Best-effort identification without submitting pairing configuration."""
     result = {'status': 'unavailable', 'firmware_version': None, 'firmware_type': None}
@@ -434,6 +466,7 @@ def log_pairing_firmware():
     except (OSError, ValueError) as exc:
         result['status'] = 'query_failed'
         trace(f'[FIRMWARE] Identification unavailable ({type(exc).__name__}); continuing pairing.')
+    show_pairing_variant(result)
     return result
 
 

@@ -67,6 +67,14 @@ Skip this if one Wi-Fi name covers both bands of your router.
 
 ## Run the wizard
 
+Before sending pairing settings, the wizard displays the reported `ygclient`
+variant. If both firmware version and type are unavailable, it shows a large
+**WARNING: UART INSTALLATION MAY BE NEEDED**. This may indicate the affected
+1.7.1 family, but is not a confirmed binary identification. Pairing can continue;
+if the robot never downloads the script, see
+[manual installation through UART](uart-only-variant/README.md).
+The board-specific opening and soldering photos are pending in that guide.
+
 After extracting the deployment archive, open its top-level folder. The Windows and Linux launchers are there.
 
 1. Make sure the computer is on your home Wi-Fi, not on a `ROBOT###` network. On Windows, double-click `install-from-windows.cmd`. On Linux, open a terminal in the extracted folder and run `sh install-from-linux.sh`. Run the wizard as your regular user.

@@ -47,14 +47,42 @@ class PairingIdentification(unittest.TestCase):
     def test_failed_or_unsupported_queries_do_not_abort(self):
         for body in (b'not json', b'[]', b'\xff', b'x' * 4097):
             with self.subTest(body=body[:20]):
-                self.assertIn('continuing pairing', self.query(body))
+                output = self.query(body)
+                self.assertIn('continuing pairing', output)
+                self.assertNotIn('WARNING', output)
         for error in (TimeoutError('PRIVATE'), urllib.error.URLError('PRIVATE'),
                       urllib.error.HTTPError('http://192.168.99.1/', 404, 'PRIVATE', {}, None)):
             output = self.query(error=error)
             self.assertIn('continuing pairing', output)
             self.assertNotIn('PRIVATE', output)
+            self.assertNotIn('WARNING', output)
             if isinstance(error, urllib.error.HTTPError):
                 error.close()
+
+    def test_reported_variants_are_visible(self):
+        for version in ('2.2.0', '2.2.1', '1.6.7', '1.6.0', '9.9.9'):
+            with self.subTest(version=version):
+                output = self.query(json.dumps({'firmware_version': version}).encode())
+                self.assertIn('[YGCLIENT] Reported variant: "' + version + '"', output)
+                self.assertIn('not an exact binary identification', output)
+                self.assertNotIn('WARNING', output)
+
+    def test_missing_both_fields_warns_without_confirming_variant(self):
+        for body in (b'{"error":"not json"}', b'{}',
+                     b'{"firmware_version":null,"firmware_type":null}'):
+            with self.subTest(body=body):
+                output = self.query(body)
+                self.assertEqual(self.identification, {
+                    'status': 'unavailable', 'firmware_version': None, 'firmware_type': None})
+                self.assertIn('WARNING: UART INSTALLATION MAY BE NEEDED', output)
+                self.assertIn('possible 1.7.1 family (unconfirmed)', output)
+                self.assertIn(wizard.UART_INSTALL_GUIDE, output)
+                self.assertIn('Pairing will continue', output)
+
+    def test_type_only_does_not_trigger_uart_warning(self):
+        output = self.query(b'{"firmware_type":"yubot-ywls"}')
+        self.assertIn('[YGCLIENT] Reported type: "yubot-ywls"; version unknown.', output)
+        self.assertNotIn('WARNING', output)
 
     def test_invalid_fields_and_control_characters(self):
         output = self.query(json.dumps({'firmware_version': {'secret': 'PRIVATE'},
