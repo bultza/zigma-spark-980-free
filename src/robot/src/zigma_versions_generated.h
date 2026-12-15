@@ -8,7 +8,7 @@ static const struct {const char *name,*version;} zigma_versions[]={
  {"zigma-zones-arm","V1.14"},
  {"zigma-maps-arm","V1.27"},
  {"zigma-options-arm","V1.2"},
- {"zigma-curl-arm","V1.1"},
+ {"zigma-curl-arm","V1.2"},
  {"zigmactl","V1.45"},
  {"zigma-mode","V1.1"},
  {"zigma-mode-backend","V1.4"},
