@@ -2,6 +2,7 @@
 """Enable the existing Dropbear SSH service through the Zigma UART console."""
 
 import argparse
+import base64
 import binascii
 import datetime
 import gzip
@@ -262,6 +263,34 @@ def create_session(session):
     return public, False
 
 
+def structured_report(output):
+    """Return only the machine-readable lines emitted by the remote bootstrap."""
+    return [line.strip() for line in output.replace('\r', '').splitlines()
+            if line.strip().startswith(('ZIGMA_STEP01_READY ', 'ZIGMA_YGCLIENT '))]
+
+
+def print_report(output):
+    lines = structured_report(output)
+    values = {}
+    for line in lines:
+        kind, _, rest = line.partition(' ')
+        fields = dict(item.split('=', 1) for item in rest.split() if '=' in item)
+        values[kind] = fields
+    ready = values.get('ZIGMA_STEP01_READY')
+    if ready:
+        print('Remote bootstrap: ready')
+        print('  wlan0 MAC: ' + ready.get('mac', 'unreported'))
+        print('  boot ID: ' + ready.get('boot_id', 'unreported'))
+    else:
+        print('Remote bootstrap: ready (structured details unavailable)')
+    ygclient = values.get('ZIGMA_YGCLIENT')
+    if ygclient:
+        print('  ygclient: ' + ygclient.get('path', 'unknown path'))
+        print('  ygclient SHA-256: ' + ygclient.get('sha256', 'unreported'))
+    else:
+        print('  ygclient: not found in the standard paths')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('device', help='UART device or COM port')
@@ -281,13 +310,10 @@ def main():
         (session / 'state').write_text('ssh_bootstrap_ready\n')
         print('UART Step 01 complete. SSH bootstrap is persistent.')
         print('Session ' + ('reused: ' if reused else 'created: ') + str(session))
-        print('Remote report:')
-        report = [line.strip() for line in output.splitlines() if line.strip()]
-        for line in report:
-            print('  ' + line)
+        print_report(output)
         fingerprint = hashlib.sha256(public.encode()).digest()
-        import base64
         print('SSH key fingerprint: SHA256:' + base64.b64encode(fingerprint).decode().rstrip('='))
+        print('Raw UART log: ' + str(session / 'uart-bootstrap.txt'))
         print('Next: run install-from-linux-step02-ssh.sh with this session.')
     except Exception:
         (session / 'state').write_text('failed\n')
