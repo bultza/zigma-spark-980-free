@@ -737,5 +737,8 @@
   "app.unreadable_one": " · {0} nicht lesbare Datei",
   "app.unreadable_many": " · {0} nicht lesbare Dateien",
   "app.telegram_transport_unavailable": "Telegram-Transport nicht verfügbar",
-  "app.telegram_ready": "Bereit"
+  "app.telegram_ready": "Bereit",
+  "html.about_y_pattern_mopping": "Über das Wischen im Y-Muster",
+  "html.about_do_not_disturb": "Über Nicht stören",
+  "html.dnd_voice_prompts": "Schaltet Sprachansagen beim Saugen und Wischen stumm."
 }

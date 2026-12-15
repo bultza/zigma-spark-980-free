@@ -737,5 +737,8 @@
   "app.unreadable_one": " · {0} archivo ilegible",
   "app.unreadable_many": " · {0} archivos ilegibles",
   "app.telegram_transport_unavailable": "Transporte de Telegram no disponible",
-  "app.telegram_ready": "Listo"
+  "app.telegram_ready": "Listo",
+  "html.about_y_pattern_mopping": "Acerca del fregado en Y",
+  "html.about_do_not_disturb": "Acerca de No molestar",
+  "html.dnd_voice_prompts": "Silencia los avisos de voz al aspirar y fregar."
 }

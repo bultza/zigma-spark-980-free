@@ -215,5 +215,8 @@
   "Access password": "html.access_password.7348f2",
   "Forget key": "html.forget_key.bc3b34",
   "Connect": "html.connect.e8cea9",
-  "Language": "html.language"
+  "Language": "html.language",
+  "About Y-pattern mopping": "html.about_y_pattern_mopping",
+  "About Do not disturb": "html.about_do_not_disturb",
+  "Mutes voice prompts during vacuuming and mopping.": "html.dnd_voice_prompts"
 }
