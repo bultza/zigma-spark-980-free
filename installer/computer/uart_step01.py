@@ -168,6 +168,17 @@ def bootstrap_script(public_key):
     return f'''set -eu
 test "$(id -u)" = 0
 test -x /usr/sbin/dropbear
+report_action() {{
+ printf 'ZIGMA_ACTION id=%s action=%s status=%s path=%s sha256=%s\\n' "$1" "$2" "$3" "${{4:--}}" "${{5:--}}"
+}}
+report_component() {{
+ if test -f "$2"; then
+  printf 'ZIGMA_COMPONENT name=%s status=present path=%s sha256=%s\\n' "$1" "$2" "$(sha256sum "$2" | cut -d ' ' -f 1)"
+ else
+  printf 'ZIGMA_COMPONENT name=%s status=missing path=%s sha256=-\\n' "$1" "$2"
+ fi
+}}
+report_action 1 validate_dropbear verified /usr/sbin/dropbear "$(sha256sum /usr/sbin/dropbear | cut -d ' ' -f 1)"
 test ! -L /root/.ssh
 test ! -L /root/etc/init.d
 test ! -L /root/etc/dropbear
@@ -199,29 +210,47 @@ chmod 700 /root/.ssh /root/etc/dropbear
 if test -e /root/.ssh/authorized_keys; then
   test ! -L /root/.ssh/authorized_keys
   test "$(sha256sum /root/.ssh/authorized_keys | cut -d ' ' -f 1)" = "{digest}"
+  key_status=verified
 else
   cp "$stage/authorized_keys" /root/.ssh/authorized_keys.zigma-new
   chmod 600 /root/.ssh/authorized_keys.zigma-new
   mv /root/.ssh/authorized_keys.zigma-new /root/.ssh/authorized_keys
+  key_status=created
 fi
+report_action 2 authorized_key "$key_status" /root/.ssh/authorized_keys "$(sha256sum /root/.ssh/authorized_keys | cut -d ' ' -f 1)"
 if test -e /root/etc/init.d/S98dropbear; then
   test ! -L /root/etc/init.d/S98dropbear
   grep -q '^# zigma-modular-ssh-v1$' /root/etc/init.d/S98dropbear
+  init_status=verified
 else
   cp "$stage/S98dropbear" /root/etc/init.d/S98dropbear.zigma-new
   chmod 700 /root/etc/init.d/S98dropbear.zigma-new
   mv /root/etc/init.d/S98dropbear.zigma-new /root/etc/init.d/S98dropbear
+  init_status=created
 fi
+report_action 3 dropbear_start_script "$init_status" /root/etc/init.d/S98dropbear "$(sha256sum /root/etc/init.d/S98dropbear | cut -d ' ' -f 1)"
 if test ! -e /root/etc/dropbear/dropbear_ecdsa_host_key; then
   /usr/bin/dropbearkey -t ecdsa -f /root/etc/dropbear/dropbear_ecdsa_host_key
+  hostkey_status=created
+else
+  hostkey_status=present
 fi
+report_action 4 host_key "$hostkey_status" /root/etc/dropbear/dropbear_ecdsa_host_key "$(sha256sum /root/etc/dropbear/dropbear_ecdsa_host_key | cut -d ' ' -f 1)"
 /root/etc/init.d/S98dropbear start
 sync
 test -s /root/.ssh/authorized_keys
 test "$(sha256sum /root/.ssh/authorized_keys | cut -d ' ' -f 1)" = "{digest}"
 test -n "$(pidof dropbear)"
+report_action 5 start_dropbear verified /usr/sbin/dropbear -
+printf 'ZIGMA_PLATFORM kernel_release=%s arch=%s\\n' "$(uname -r)" "$(uname -m)"
+report_component ygclient /root/yg/ygclient
+report_component daemon /root/app_server/daemon
+report_component wifi_app_server_grit /root/app_server/wifi_app_server_grit
+report_component demo_rplidar /root/hoslam/demo_rplidar
+report_component S70yg /root/etc/init.d/S70yg
+report_component firmware_version /root/etc/firmware-version
 printf 'ZIGMA_STEP01_READY mac=%s boot_id=%s\\n' "$(cat /sys/class/net/wlan0/address)" "$(cat /proc/sys/kernel/random/boot_id)"
-for yg in /usr/bin/ygclient /root/app_server/ygclient /root/ygclient /app/ygclient; do
+for yg in /usr/bin/ygclient /root/app_server/ygclient /root/ygclient /root/yg/ygclient /app/ygclient; do
   if test -f "$yg"; then
     printf 'ZIGMA_YGCLIENT path=%s sha256=%s\\n' "$yg" "$(sha256sum "$yg" | cut -d ' ' -f 1)"
     break
@@ -266,7 +295,9 @@ def create_session(session):
 def structured_report(output):
     """Return only the machine-readable lines emitted by the remote bootstrap."""
     return [line.strip() for line in output.replace('\r', '').splitlines()
-            if line.strip().startswith(('ZIGMA_STEP01_READY ', 'ZIGMA_YGCLIENT '))]
+            if line.strip().startswith(('ZIGMA_ACTION ', 'ZIGMA_COMPONENT ',
+                                        'ZIGMA_PLATFORM ', 'ZIGMA_STEP01_READY ',
+                                        'ZIGMA_YGCLIENT '))]
 
 
 def print_report(output):
@@ -283,11 +314,41 @@ def print_report(output):
         print('  boot ID: ' + ready.get('boot_id', 'unreported'))
     else:
         print('Remote bootstrap: ready (structured details unavailable)')
+    platform = values.get('ZIGMA_PLATFORM')
+    if platform:
+        print('  kernel: ' + platform.get('kernel_release', 'unknown') +
+              ' (' + platform.get('arch', 'unknown') + ')')
+    actions = []
+    components = []
+    for line in lines:
+        kind, _, rest = line.partition(' ')
+        fields = dict(item.split('=', 1) for item in rest.split() if '=' in item)
+        if kind == 'ZIGMA_ACTION':
+            actions.append(fields)
+        elif kind == 'ZIGMA_COMPONENT':
+            components.append(fields)
+    if actions:
+        print('Remote changes/checks:')
+        for item in actions:
+            detail = item.get('path', '-')
+            digest = item.get('sha256', '-')
+            print('  [{id}] {action}: {status}; {path}; sha256={sha}'.format(
+                id=item.get('id', '?'), action=item.get('action', '?'),
+                status=item.get('status', '?'), path=detail, sha=digest))
+    if components:
+        print('Remote component inventory:')
+        for item in components:
+            print('  {name}: {status}; {path}; sha256={sha}'.format(
+                name=item.get('name', '?'), status=item.get('status', '?'),
+                path=item.get('path', '?'), sha=item.get('sha256', '-')))
     ygclient = values.get('ZIGMA_YGCLIENT')
-    if ygclient:
+    has_component_ygclient = any(item.get('name') == 'ygclient' and
+                                 item.get('status') == 'present'
+                                 for item in components)
+    if ygclient and not has_component_ygclient:
         print('  ygclient: ' + ygclient.get('path', 'unknown path'))
         print('  ygclient SHA-256: ' + ygclient.get('sha256', 'unreported'))
-    else:
+    elif not has_component_ygclient:
         print('  ygclient: not found in the standard paths')
 
 
