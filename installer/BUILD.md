@@ -19,8 +19,7 @@ For the installation steps, see [Install Zigma Free](README.md).
 
 The UART-only variant keeps its Step 02 launchers in
 [`uart-only-variant/`](uart-only-variant/). `install-from-linux-step02-ssh.sh`
-is the canonical Linux launcher; `install-from-linux-pairing-ssh.sh` and the
-Windows launcher are compatibility names for the same SSH-based Full stage.
+is the canonical Linux launcher, with the matching Windows Step 02 launcher.
 Its Step 01 launchers are `install-from-linux-step01-uart-ssh.sh` and
 `install-from-windows-step01-uart-ssh.cmd`; they only enable persistent SSH
 through the UART console and leave network SSH discovery to Step 02.
