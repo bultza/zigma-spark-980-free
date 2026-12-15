@@ -50,6 +50,7 @@ def configure_serial(fd, raw=False):
 class UartShell:
     def __init__(self, path, timeout):
         self.path, self.timeout, self.buffer = path, timeout, bytearray()
+        self.last_output = ''
         self.fd = None
         self.serial = None
 
@@ -139,7 +140,9 @@ class UartShell:
         result = int(match.group(1))
         text = normalized[:match.start()].decode(errors='replace')
         if result:
+            self.last_output = text
             raise RuntimeError('UART command failed (' + str(result) + '): ' + text[-600:])
+        self.last_output = text
         return text
 
     def run(self, command):
@@ -158,7 +161,9 @@ class UartShell:
                 piece = raw_line.decode('ascii')
                 quoted = "'" + piece.replace("'", "'\\''") + "'"
                 output += self._run_line("printf '%s\\n' " + quoted + ' >> ' + remote)
-            output += self._run_line('uudecode -o - ' + remote + ' | gzip -d | sh; rm -f ' + remote)
+            output += self._run_line(
+                'uudecode -o - ' + remote + ' | gzip -d | sh; rc=$?; '
+                'rm -f ' + remote + '; exit $rc')
             return output
         return self._run_line(command)
 
@@ -179,9 +184,15 @@ report_component() {{
  fi
 }}
 report_action 1 validate_dropbear verified /usr/sbin/dropbear "$(sha256sum /usr/sbin/dropbear | cut -d ' ' -f 1)"
-test ! -L /root/.ssh
-test ! -L /root/etc/init.d
-test ! -L /root/etc/dropbear
+guard_path() {{
+ if test -L "$1"; then
+  printf 'ZIGMA_FAILURE stage=path_guard path=%s reason=symlink target=%s\\n' "$1" "$(readlink "$1" 2>/dev/null || printf '?')"
+  return 1
+ fi
+}}
+guard_path /root/.ssh
+guard_path /root/etc/init.d
+guard_path /root/etc/dropbear
 umask 077
 stage=$(mktemp -d /tmp/zigma-step01.XXXXXX)
 cleanup() {{ rm -f "$stage/authorized_keys" "$stage/S98dropbear"; rmdir "$stage" 2>/dev/null || :; }}
@@ -297,7 +308,7 @@ def structured_report(output):
     return [line.strip() for line in output.replace('\r', '').splitlines()
             if line.strip().startswith(('ZIGMA_ACTION ', 'ZIGMA_COMPONENT ',
                                         'ZIGMA_PLATFORM ', 'ZIGMA_STEP01_READY ',
-                                        'ZIGMA_YGCLIENT '))]
+                                        'ZIGMA_YGCLIENT ', 'ZIGMA_FAILURE '))]
 
 
 def print_report(output):
@@ -312,14 +323,17 @@ def print_report(output):
         print('Remote bootstrap: ready')
         print('  wlan0 MAC: ' + ready.get('mac', 'unreported'))
         print('  boot ID: ' + ready.get('boot_id', 'unreported'))
+    elif any(line.startswith('ZIGMA_FAILURE ') for line in lines):
+        print('Remote bootstrap: did not complete')
     else:
-        print('Remote bootstrap: ready (structured details unavailable)')
+        print('Remote bootstrap: no completion marker received')
     platform = values.get('ZIGMA_PLATFORM')
     if platform:
         print('  kernel: ' + platform.get('kernel_release', 'unknown') +
               ' (' + platform.get('arch', 'unknown') + ')')
     actions = []
     components = []
+    failures = []
     for line in lines:
         kind, _, rest = line.partition(' ')
         fields = dict(item.split('=', 1) for item in rest.split() if '=' in item)
@@ -327,6 +341,14 @@ def print_report(output):
             actions.append(fields)
         elif kind == 'ZIGMA_COMPONENT':
             components.append(fields)
+        elif kind == 'ZIGMA_FAILURE':
+            failures.append(fields)
+    if failures:
+        print('Remote failure:')
+        for item in failures:
+            print('  stage={stage}; path={path}; reason={reason}; target={target}'.format(
+                stage=item.get('stage', '?'), path=item.get('path', '-'),
+                reason=item.get('reason', '?'), target=item.get('target', '-')))
     if actions:
         print('Remote changes/checks:')
         for item in actions:
@@ -364,6 +386,7 @@ def main():
     metadata = json.loads((session / 'device.json').read_text())
     metadata['tty'] = args.device
     (session / 'device.json').write_text(json.dumps(metadata, indent=2) + '\n')
+    shell = None
     try:
         with UartShell(args.device, args.timeout) as shell:
             output = shell.run(bootstrap_script(public))
@@ -377,6 +400,11 @@ def main():
         print('Raw UART log: ' + str(session / 'uart-bootstrap.txt'))
         print('Next: run install-from-linux-step02-ssh.sh with this session.')
     except Exception:
+        partial = getattr(shell, 'last_output', '') if shell is not None else ''
+        if partial:
+            (session / 'uart-bootstrap.txt').write_text(partial)
+            print('Remote progress before failure:')
+            print_report(partial)
         (session / 'state').write_text('failed\n')
         print('Session retained for diagnosis: ' + str(session))
         raise
