@@ -11,6 +11,7 @@ import queue
 import re
 import shutil
 import socket
+import sys
 import threading
 
 import paramiko
@@ -54,10 +55,19 @@ def robot_for(host, key_path, known_path, directory, ssh_port=22):
 
 
 def uart_sessions():
-    root = Path.home() / 'Zigma'
-    return sorted(path for path in root.glob('uart-ssh-*')
-                  if path.is_dir() and (path / 'state').read_text(errors='replace').strip() ==
-                  'ssh_bootstrap_ready')
+    roots = (Path.home() / 'Zigma', Path('/tmp'))
+    candidates = []
+    for root in roots:
+        patterns = ('uart-ssh-*', 'zigma-session*') if root == Path('/tmp') else ('uart-ssh-*',)
+        for pattern in patterns:
+            for path in root.glob(pattern):
+                try:
+                    ready = path.is_dir() and (path / 'state').read_text(errors='replace').strip() == 'ssh_bootstrap_ready'
+                except OSError:
+                    ready = False
+                if ready and (path / 'zigma_key').is_file():
+                    candidates.append(path.resolve())
+    return sorted(set(candidates))
 
 
 def choose_uart_session():
@@ -74,6 +84,46 @@ def choose_uart_session():
     except (ValueError, EOFError, IndexError) as exc:
         raise ValueError('Invalid UART session selection') from exc
     return session
+
+
+def guided():
+    """Interactive Step 02 entry point matching the normal installer style."""
+    print('Zigma Free installer ' + installer.package_version() +
+          ' / UART-only variant Step 02.')
+    print('Purpose: continue a completed UART Step 01 session over pairing SSH, '
+          'preflight the robot and stage Full installation.')
+    sessions = uart_sessions()
+    print('Detected completed UART Step 01 sessions:')
+    if sessions:
+        for index, session in enumerate(sessions, 1):
+            print(f'  {index}: {session}')
+    else:
+        print('  (none)')
+    print('  0: enter a session path manually')
+    while True:
+        try:
+            choice = input('Session to use [0]: ').strip() or '0'
+            number = int(choice)
+            if 1 <= number <= len(sessions):
+                session = sessions[number - 1]
+                break
+            if number == 0:
+                session = Path(input('UART Step 01 session path: ').strip()).expanduser().resolve()
+                break
+        except (ValueError, EOFError):
+            pass
+        print('Invalid session selection. Choose a listed number or 0.')
+    host = input('Pairing SSH host [192.168.99.1]: ').strip() or '192.168.99.1'
+    ssh_port_text = input('SSH port [22]: ').strip() or '22'
+    name = input('Robot name [Vacuum]: ').strip() or 'Vacuum'
+    installer_host = input('Installer IP visible to the robot [auto]: ').strip() or None
+    port_text = input('Installer HTTP port [8000]: ').strip() or '8000'
+    args = argparse.Namespace(
+        host=host, key=None, known_hosts=None, name=name, expected_mac=None,
+        session=session, port=int(port_text), ssh_port=int(ssh_port_text),
+        installer_host=installer_host, installer_bind='0.0.0.0', check=False)
+    print('Starting Step 02 with session ' + str(session) + '.')
+    stage(args)
 
 
 def pin_first_host_key(host, path, ssh_port=22):
@@ -264,4 +314,9 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    from console_output import configure_output
+    configure_output()
+    if len(sys.argv) == 1:
+        guided()
+    else:
+        main()

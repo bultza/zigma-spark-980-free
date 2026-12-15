@@ -57,8 +57,14 @@ Put the robot in pairing mode and connect the computer to its `ROBOT###` setup
 AP. From the same `uart-only-variant` folder, run:
 
 ```sh
-sh install-from-linux-step02-ssh.sh stage
+sh install-from-linux-step02-ssh.sh
 ```
+
+The guided launcher prints the package version, lists completed Step 01 sessions
+from `~/Zigma/` and `/tmp/zigma-session*`, and lets you choose one or enter a
+session path manually. It then asks for the pairing host, SSH port, robot name
+and installer address. For scripts or QEMU, the explicit form remains
+`install-from-linux-step02-ssh.sh stage ...`.
 
 On Windows, use `install-from-windows-step02-ssh.cmd stage`.
 Select the completed Step 01 session when prompted. The installer checks the
