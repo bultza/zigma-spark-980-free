@@ -86,6 +86,16 @@ def choose_uart_session():
     return session
 
 
+def qemu_session(session):
+    """Return whether Step 01 was run against the private QEMU UART lab."""
+    try:
+        device = json.loads((session / 'device.json').read_text())
+        tty = str(device.get('tty', ''))
+    except (OSError, ValueError):
+        tty = ''
+    return '/qemu-' in tty or '/attempt-' in tty or 'qemu-' in tty
+
+
 def guided():
     """Interactive Step 02 entry point matching the normal installer style."""
     print('Zigma Free installer ' + installer.package_version() +
@@ -113,10 +123,20 @@ def guided():
         except (ValueError, EOFError):
             pass
         print('Invalid session selection. Choose a listed number or 0.')
-    host = input('Pairing SSH host [192.168.99.1]: ').strip() or '192.168.99.1'
-    ssh_port_text = input('SSH port [22]: ').strip() or '22'
+    is_qemu = qemu_session(session)
+    if is_qemu:
+        print('QEMU UART session detected; defaulting to SSH 127.0.0.1:22099.')
+    host_default = '127.0.0.1' if is_qemu else '192.168.99.1'
+    ssh_port_default = '22099' if is_qemu else '22'
+    installer_default = '192.168.99.2' if is_qemu else 'auto'
+    host = input(f'Pairing SSH host [{host_default}]: ').strip() or host_default
+    ssh_port_text = input(f'SSH port [{ssh_port_default}]: ').strip() or ssh_port_default
     name = input('Robot name [Vacuum]: ').strip() or 'Vacuum'
-    installer_host = input('Installer IP visible to the robot [auto]: ').strip() or None
+    installer_host = input(f'Installer IP visible to the robot [{installer_default}]: ').strip()
+    if not installer_host and installer_default != 'auto':
+        installer_host = installer_default
+    if not installer_host:
+        installer_host = None
     port_text = input('Installer HTTP port [8000]: ').strip() or '8000'
     args = argparse.Namespace(
         host=host, key=None, known_hosts=None, name=name, expected_mac=None,
@@ -130,7 +150,11 @@ def pin_first_host_key(host, path, ssh_port=22):
     """Capture the host key after the physical UART bootstrap and pin it."""
     if path.exists():
         return pinned_key(path, host)
-    sock = socket.create_connection((host, ssh_port), timeout=8)
+    try:
+        sock = socket.create_connection((host, ssh_port), timeout=8)
+    except OSError as exc:
+        raise ValueError('Cannot reach pairing SSH at {}:{}; check the robot AP or '
+                         'use QEMU 127.0.0.1:22099. ({})'.format(host, ssh_port, exc)) from exc
     transport = paramiko.Transport(sock)
     try:
         transport.start_client(timeout=8)
@@ -316,7 +340,14 @@ def main():
 if __name__ == '__main__':
     from console_output import configure_output
     configure_output()
-    if len(sys.argv) == 1:
-        guided()
-    else:
-        main()
+    try:
+        if len(sys.argv) == 1:
+            guided()
+        else:
+            main()
+    except KeyboardInterrupt:
+        print('Step 02 cancelled. The selected session was retained.')
+        raise SystemExit(130)
+    except Exception as exc:
+        print('[ERROR] ' + str(exc))
+        raise SystemExit(1)
