@@ -130,6 +130,7 @@ def firmware_checks(catalog=None):
     path_pattern = r'/[A-Za-z0-9_./-]+'
     lines = ["""firmware_bad=0
 firmware_variant=unreviewed
+firmware_s70yg_alternatives=
 firmware_digest() {
  value=$(sha256sum "$1" 2>/dev/null) || return 1
  printf '%s' "${value%% *}"
@@ -154,6 +155,9 @@ verify_firmware_files() {
   elif test "$path" = /root/etc/init.d/S51hoslam && test -n "${firmware_calibration_template:-}" &&
        test "$(firmware_calibration_digest "$path")" = "$firmware_calibration_template"; then
    echo "Firmware PASS: $path reviewed template with device-specific calibration preserved"
+  elif test "$path" = /root/etc/init.d/S70yg && test -n "${firmware_s70yg_alternatives:-}" &&
+       printf '%s\n' "$firmware_s70yg_alternatives" | grep -Fqx "$actual"; then
+   echo "Firmware PASS: $path reviewed alternative SHA256=$actual"
   elif test "${firmware_strict:-0}" = 0 && test "$path" = /root/yg/ygclient && test "${#actual}" -eq 64 &&
        case "$actual" in *[!0-9a-f]*) false;; *) true;; esac; then
    echo "Firmware WARNING: $path has unknown SHA-256 $actual (expected $expected)" >&2
@@ -200,6 +204,13 @@ case "$layout:${kernel_sha:-}:${rootfs_sha:-}" in"""]
                   ' firmware_wifi_bin=' + shlex.quote(wifi_bin),
                   ' firmware_wifi_libs=' + shlex.quote(wifi_libs),
                   ' firmware_strict=' + ('1' if strict else '0')]
+        alternatives = variant.get('s70yg_alternatives_sha256', [])
+        if (not isinstance(alternatives, list) or
+                any(not isinstance(value, str) or not re.fullmatch(r'[a-f0-9]{64}', value)
+                    for value in alternatives)):
+            raise ValueError('Invalid S70yg alternatives')
+        if alternatives:
+            lines += [' firmware_s70yg_alternatives=' + shlex.quote('\n'.join(alternatives))]
         native_paths = ('/root/app_server/wifi_app_server_grit', '/root/hoslam/demo_rplidar')
         component_profiles = variant.get('component_profiles', [])
         if not isinstance(component_profiles, list):

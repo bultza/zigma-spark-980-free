@@ -2,13 +2,16 @@
 """Enable the existing Dropbear SSH service through the Zigma UART console."""
 
 import argparse
+import binascii
 import datetime
+import gzip
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import select
+import tty
 import time
 import uuid
 
@@ -24,8 +27,15 @@ UNLOCK_FRAME = bytes.fromhex("05 02 00 08 22 BC 57 C1 3C C7 CC A4 91 9A 0A")
 MARKER = "__ZIGMA_UART_STEP01__"
 
 
-def configure_serial(fd):
+def configure_serial(fd, raw=False):
+    if raw:
+        tty.setraw(fd)
     settings = termios.tcgetattr(fd)
+    if raw:
+        # UART consoles must not translate newlines or interpret flow control.
+        settings[0] = 0
+        settings[1] = 0
+        settings[3] = 0
     settings[2] &= ~(termios.CSIZE | termios.PARENB | termios.CSTOPB |
                      getattr(termios, 'CRTSCTS', 0))
     settings[2] |= termios.CS8 | termios.CREAD | termios.CLOCAL
@@ -54,6 +64,8 @@ class UartShell:
             configure_serial(self.fd)
         self.write(UNLOCK_FRAME)
         self._read_prompt()
+        if self.fd is not None:
+            configure_serial(self.fd, raw=True)
         return self
 
     def __exit__(self, *_):
@@ -93,27 +105,61 @@ class UartShell:
     def _read_prompt(self):
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
-            if b'# ' in self.buffer:
-                del self.buffer[:self.buffer.rfind(b'# ') + 2]
+            hash_pos = self.buffer.rfind(b'# ')
+            ps2_pos = self.buffer.rfind(b'> ')
+            if hash_pos >= 0 and hash_pos > ps2_pos:
+                del self.buffer[:hash_pos + 2]
                 return
+            if ps2_pos >= 0:
+                # Some UART bridges expose the binary unlock frame to the
+                # shell, leaving it at PS2.  Abort that incomplete line and
+                # wait for a fresh root prompt.
+                self.write(b'\x03\n')
+                self.buffer.clear()
             data = self.read()
             if data:
                 self.buffer.extend(data)
         raise TimeoutError('UART root prompt was not received after unlock')
 
-    def run(self, command):
+    def _run_line(self, command):
         token = (MARKER + uuid.uuid4().hex).encode()
         wrapped = command + '\nprintf \'\\n%s:%s\\n\' ' + token.decode() + ' "$?"\n'
         self.write(wrapped.encode() + b'\n')
-        output = self._read_until(token)
-        match = re.search(rb'\n' + re.escape(token) + rb':([0-9]+)\n', output)
-        if not match:
-            raise RuntimeError('UART command result marker missing')
+        # The shell may echo the marker before printing the command result;
+        # consume token-terminated lines until the numeric status is seen.
+        output = b''
+        while True:
+            output += self._read_until(token)
+            output += self._read_until(b'\n')
+            normalized = output.replace(b'\r\n', b'\n')
+            match = re.search(re.escape(token) + rb':([0-9]+)', normalized)
+            if match:
+                break
         result = int(match.group(1))
-        text = output[:match.start()].decode(errors='replace')
+        text = normalized[:match.start()].decode(errors='replace')
         if result:
             raise RuntimeError('UART command failed (' + str(result) + '): ' + text[-600:])
         return text
+
+    def run(self, command):
+        # A multiline heredoc is fragile on UART/PTY bridges and long single
+        # lines exceed the target TTY input queue.  Upload a compressed payload
+        # in short append commands, then hex-decode and execute it remotely.
+        if '\n' in command:
+            compressed = gzip.compress(command.encode(), compresslevel=9)
+            uu = b'begin 600 zigma\n' + b''.join(
+                binascii.b2a_uu(compressed[offset:offset + 45])
+                for offset in range(0, len(compressed), 45)
+            ) + b'`\nend\n'
+            remote = '/tmp/.zigma-step01.payload'
+            output = self._run_line(': > ' + remote)
+            for raw_line in uu.splitlines():
+                piece = raw_line.decode('ascii')
+                quoted = "'" + piece.replace("'", "'\\''") + "'"
+                output += self._run_line("printf '%s\\n' " + quoted + ' >> ' + remote)
+            output += self._run_line('uudecode -o - ' + remote + ' | gzip -d | sh; rm -f ' + remote)
+            return output
+        return self._run_line(command)
 
 
 def bootstrap_script(public_key):
@@ -135,6 +181,7 @@ cat > "$stage/authorized_keys" <<'ZGIMA_PUBLIC_KEY'
 ZGIMA_PUBLIC_KEY
 cat > "$stage/S98dropbear" <<'ZGIMA_START_SCRIPT'
 #!/bin/sh
+# zigma-modular-ssh-v1
 case "${{1:-}}" in
  start|restart|reload)
   test -s /root/.ssh/authorized_keys || exit 1
@@ -171,7 +218,9 @@ printf 'ZIGMA_STEP01_READY mac=%s boot_id=%s\\n' "$(cat /sys/class/net/wlan0/add
 def create_session(session):
     session.mkdir(parents=True)
     os.chmod(session, 0o700)
-    key = paramiko.ECDSAKey.generate(curve=paramiko.ec.SECP256R1)
+    # Paramiko owns the curve wrapper it passes to cryptography; using its
+    # default keeps this compatible across Paramiko releases.
+    key = paramiko.ECDSAKey.generate()
     private = session / 'zigma_key'
     key.write_private_key_file(str(private))
     os.chmod(private, 0o600)

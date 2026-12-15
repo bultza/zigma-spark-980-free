@@ -481,9 +481,9 @@ def post_pairing(config):
 
 
 class Robot:
-    def __init__(self, host, key, directory):
+    def __init__(self, host, key, directory, port=22):
         import uuid
-        self.host, self.key, self.directory = host, key, directory
+        self.host, self.key, self.directory, self.port = host, key, directory, port
         self.host_key = None
         self.ssh_log_name = 'zigma.wizard.ssh.' + uuid.uuid4().hex
 
@@ -505,7 +505,7 @@ class Robot:
         import paramiko
         robot = self
         started = time.monotonic()
-        trace(f'[SSH] Connecting root@{self.host}:22 with session key; negotiation/banner/auth timeouts=40/30/8s; transport diagnostics: {self.directory / "ssh-transport.log"}.')
+        trace(f'[SSH] Connecting root@{self.host}:{self.port} with session key; negotiation/banner/auth timeouts=40/30/8s; transport diagnostics: {self.directory / "ssh-transport.log"}.')
         class Pin(paramiko.MissingHostKeyPolicy):
             def missing_host_key(self, client, hostname, key):
                 if robot.host_key is not None and robot.host_key != key:
@@ -515,7 +515,7 @@ class Robot:
         with paramiko.SSHClient() as client:
             client.set_log_channel(self.ssh_logger().name)
             client.set_missing_host_key_policy(Pin())
-            client.connect(self.host, username='root', pkey=self.key, allow_agent=False,
+            client.connect(self.host, port=self.port, username='root', pkey=self.key, allow_agent=False,
                            look_for_keys=False, timeout=40, banner_timeout=30, auth_timeout=8)
             # Save only after authentication with this session's fresh private key.
             known_path = self.directory/'known_hosts'

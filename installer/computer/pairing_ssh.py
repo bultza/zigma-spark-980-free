@@ -47,8 +47,8 @@ def local_address(host):
     return address
 
 
-def robot_for(host, key_path, known_path, directory):
-    robot = wizard.Robot(host, key_from_file(key_path), directory)
+def robot_for(host, key_path, known_path, directory, ssh_port=22):
+    robot = wizard.Robot(host, key_from_file(key_path), directory, port=ssh_port)
     robot.host_key = pinned_key(known_path, host)
     return robot
 
@@ -76,11 +76,11 @@ def choose_uart_session():
     return session
 
 
-def pin_first_host_key(host, path):
+def pin_first_host_key(host, path, ssh_port=22):
     """Capture the host key after the physical UART bootstrap and pin it."""
     if path.exists():
         return pinned_key(path, host)
-    sock = socket.create_connection((host, 22), timeout=8)
+    sock = socket.create_connection((host, ssh_port), timeout=8)
     transport = paramiko.Transport(sock)
     try:
         transport.start_client(timeout=8)
@@ -119,7 +119,8 @@ def stage(args):
         raise ValueError('known_hosts must be a regular file: ' + str(known_path))
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,39}', args.name):
         raise ValueError('Robot name must be 1–40 safe characters')
-    address = local_address(host)
+    address = str(ipaddress.IPv4Address(args.installer_host)) if args.installer_host else local_address(host)
+    bind_address = str(ipaddress.IPv4Address(args.installer_bind)) if args.installer_bind else address
     session = uart_session or (Path.home() / 'Zigma' /
                                ('pairing-ssh-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))).expanduser()
     if uart_session is None:
@@ -127,14 +128,21 @@ def stage(args):
             raise ValueError('Session directory already exists: ' + str(session))
         wizard.private_directory(session)
     else:
-        wizard.private_directory(session)
+        # Step 02 intentionally continues in the directory created by Step 01.
+        # Reusing it must not fail with mkdir(exist_ok=False).
+        if session.exists():
+            if not session.is_dir():
+                raise ValueError('UART session path is not a directory: ' + str(session))
+            session.chmod(0o700)
+        else:
+            wizard.private_directory(session)
     try:
         if uart_session is None:
             shutil.copyfile(key_path, session / 'zigma_key')
             (session / 'zigma_key').chmod(0o600)
         if not known_path.exists():
-            pin_first_host_key(host, known_path)
-        robot = robot_for(host, session / 'zigma_key', known_path, session)
+            pin_first_host_key(host, known_path, args.ssh_port)
+        robot = robot_for(host, session / 'zigma_key', known_path, session, args.ssh_port)
         # Authenticate and pin before reading or preparing any robot change.
         robot.command('cat /proc/sys/kernel/random/boot_id', timeout=8)
         if robot.host_key != pinned_key(known_path, host):
@@ -173,7 +181,7 @@ def stage(args):
                 download(robot, root / 'robot/build/free-zigma-agent-arm')
                 subnet = ipaddress.ip_network(address + '/24', strict=False)
                 handler = wizard.observed_handler({'/bundle.tar.gz': bundle}, queue.Queue(), subnet)
-                with installer.InstallerServer((address, args.port), handler,
+                with installer.InstallerServer((bind_address, args.port), handler,
                                                wizard.tls_context(session, address)) as server:
                     worker = threading.Thread(target=server.serve_forever, daemon=True)
                     worker.start()
@@ -234,6 +242,12 @@ def main():
     first.add_argument('--expected-mac')
     first.add_argument('--session', type=Path)
     first.add_argument('--port', type=int, default=8000)
+    first.add_argument('--ssh-port', type=int, default=22,
+                       help='SSH port (default 22; QEMU loopback labs may use 22099)')
+    first.add_argument('--installer-host',
+                       help='Address embedded in the robot download URL (defaults to the local Wi-Fi address)')
+    first.add_argument('--installer-bind', default='0.0.0.0',
+                       help='Local bind address for the installer server (default 0.0.0.0)')
     first.add_argument('--check', action='store_true', help='preflight only; no installation')
     second = sub.add_parser('activate', help='verify and accept local mode at the home IP')
     second.add_argument('--session', required=True, type=Path)
@@ -242,6 +256,8 @@ def main():
     if args.action == 'stage':
         if not 1 <= args.port <= 65535:
             parser.error('Invalid port')
+        if not 1 <= args.ssh_port <= 65535:
+            parser.error('Invalid SSH port')
         stage(args)
     else:
         activate(args)

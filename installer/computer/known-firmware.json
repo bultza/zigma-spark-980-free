@@ -25,6 +25,9 @@
         "/root/etc/init.d/S70yg": "1c7b3f64b4866358f4b2676b8ec05cd4d0c5e2d7e99544d343edfa1abc362e66",
         "/root/etc/init.d/S99daemon": "8996c8426d0c86b6ac0868a5bc037419bf612914961619fcc83b57788cd38841"
       },
+      "s70yg_alternatives_sha256": [
+        "ddfe22a04da72760d3ee1974159f275182aedb40268d21faac951cbc29a9f0d9"
+      ],
       "native_pairs": [
         {
           "name": "puron",
