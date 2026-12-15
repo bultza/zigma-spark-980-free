@@ -1,0 +1,140 @@
+U-Boot SPL 2017.01-rc2 (Oct 21 2021 - 09:17:41)
+DRAM: 64 MiB
+Trying to boot from SPI
+
+U-Boot 2017.01-rc2 (Oct 21 2021 - 09:17:41 +0800) Amicro
+
+Model: Linux SDK
+DRAM:  64 MiB
+SF: Detected mx25l25645g with page size 256 Bytes, erase size 64 KiB, total 32 MiB
+*** Warning - bad CRC, using default environment
+
+In:    serial@01c28800
+Out:   serial@01c28800
+Err:   serial@01c28800
+
+
+U-Boot 2017.01-rc2 (Oct 21 2021 - 09:17:41 +0800) Amicro
+
+Model: Linux SDK
+DRAM:  64 MiB
+SF: Detected mx25l25645g with page size 256 Bytes, erase size 64 KiB, total 32 MiB
+*** Warning - bad CRC, using default environment
+
+In:    serial@01c28800
+Out:   serial@01c28800
+Err:   serial@01c28800
+SF: Detected mx25l25645g with page size 256 Bytes, erase size 64 KiB, total 32 MiB
+device 0 offset 0x50000, size 0x10000
+SF: 65536 bytes @ 0x50000 Read: OK
+device 0 offset 0x60000, size 0x300000
+SF: 3145728 bytes @ 0x60000 Read: OK
+## Flattened Device Tree blob at 41800000
+   Booting using the fdt blob at 0x41800000
+   Loading Device Tree to 42dfa000, end 42dffd20 ... OK
+
+Starting kernel ...
+
+[    0.001699] /cpus/cpu@0 missing clock-frequency property
+[    0.138959] cpufreq: set policy PERFORMANCE
+[    0.146402] am580-codec 1c22c00.codec: ASoC: /soc/codec-analog@01c23000 not registered
+[    0.154393] am580-codec 1c22c00.codec: Failed to register our card
+[    1.055423] overlayfs: upper fs does not support tmpfile.
+set kernel printk level: 5
+release_version: f51e90cb5 2021.10.21 09:17:33 4.14.202.A.H
+Starting mdev...
+Mon Dec 14 19:59:11 UTC 2026
+[INIT] power on ...
+madplay start
+madplay start done
+[INIT] startup prepare...
+[INIT] starting app server
+MPEG Audio Decoder 0.15.2 (beta) - Copyright (C) 2000-2004 Robert Leslie et al.
+>> /root/voice/07_UI_VOICE_BUTTON_POWER_ON.mp3
+          Title: R2 Chatter 3A
+           Year: 0000-01-01
+        Encoder: Switch Free Home Version � NCH Software
+[INIT] starting hoslam
+[    5.733856] spi_slave_irq: loading out-of-tree module taints kernel.
+[    5.742573] spi_irq initialized.
+OK
+[    6.554998] am580-mmc 1c10000.mmc: user start mmc scan
+[    6.594591] am580-mmc 1c10000.mmc: card claims to support voltages below defined range
+91 frames decoded (0:00:02.3), -0.4 dB peak amplitude, 0 clipped samples
+>> /root/voice/07_UI_VOICE_BUTTON_POWER_ON.mp3.bak
+93 frames decoded (0:00:02.4), -7.2 dB peak amplitude, 0 clipped samples
+[Factory Mode] start ...
+[Factory Mode] board led gpio: 145
+[Factory Mode] firmware downloader start ...
+[   10.186578] spi_irq open.
+[   11.219717] usb_phy_generic usb_phy_generic.0.auto: usb_phy_generic.0.auto supply vcc not found, using dummy regulator
+[   11.945028] RTW: module init start
+[   11.948515] RTW: rtl8723ds v5.10.1-20-g5af20e016.20200310_beta
+[   11.954386] RTW: build time: Dec 21 2021 16:40:07
+[   11.959102] RTW: rtl8723ds BT-Coex version = COEX20200103-3535
+[   11.994919] RTW: == SDIO Card Info ==
+[   11.998727] RTW:   card: c3a71800
+[   12.002080] RTW:   clock: 25000000 Hz
+[   12.005757] RTW:   timing spec: sd high-speed
+[   12.010133] RTW:   sd3_bus_mode: FALSE
+[   12.013892] RTW:   func num: 1
+[   12.016964] RTW:   func1: c30e3a00 (*)
+[   12.020724] RTW: ================
+[   12.104223] RTW: HW EFUSE [redacted from public log]
+[   12.326527] RTW: 0x1F0: FF FF FF FF  FF FF FF FF  FF FF FF FF  FF FF FF FF
+[   12.387184] RTW: hal_com_config_channel_plan chplan:0x20
+[Factory Mode] set led mode: 1
+[   12.961050] RTW: [RF_PATH] ver_id.RF_TYPE:RF_1T1R
+[   12.965852] RTW: [RF_PATH] HALSPEC's rf_reg_trx_path_bmp:0x11, rf_reg_path_avail_num:1, max_tx_cnt:1
+[   12.975016] RTW: [RF_PATH] PG's trx_path_bmp:0x00, max_tx_cnt:0
+[   12.980952] RTW: [RF_PATH] Registry's trx_path_bmp:0x00, tx_path_lmt:0, rx_path_lmt:0
+[   12.988800] RTW: [RF_PATH] HALDATA's trx_path_bmp:0x11, max_tx_cnt:1
+[   12.995161] RTW: [RF_PATH] HALDATA's rf_type:RF_1T1R, NumTotalRFPath:1
+[   13.001699] RTW: [TRX_Nss] HALSPEC - tx_nss:1, rx_nss:1
+[   13.006931] RTW: [TRX_Nss] Registry - tx_nss:0, rx_nss:0
+[   13.012248] RTW: [TRX_Nss] HALDATA - tx_nss:1, rx_nss:1
+[   13.030341] RTW: rtw_regsty_chk_target_tx_power_valid return _FALSE for band:0, path:0, rs:0, t:-1
+[   13.043744] RTW: rtw_ndev_init(wlan0) if1 mac_addr=[redacted]
+[   13.051732] RTW: rtw_ndev_init(wlan1) if2 mac_addr=[redacted]
+[   13.348269] RTW: module init ret=0
+[INIT] Starting network:
+[   15.026440] RTW: txpath=0x1, rxpath=0x1
+[   15.030360] RTW: txpath_1ss:0x1, num:1
+OK
+{"available":true,"running":true,"persistent_service":true,"timezone":"system"}
+uart debug server start
+[   17.180342] RTW: nolinked power save enter
+[   21.329571] RTW: txpath=0x1, rxpath=0x1
+[   21.333473] RTW: txpath_1ss:0x1, num:1
+[   21.441025] RTW: nolinked power save leave
+[   22.947405] RTW: nolinked power save enter
+[   23.594635] RTW: txpath=0x1, rxpath=0x1
+[   23.598533] RTW: txpath_1ss:0x1, num:1
+[   23.672442] RTW: nolinked power save leave
+[   23.682712] RTW: rtw_set_802_11_connect(wlan0)  fw_state=0x00000008
+[   23.891559] RTW: start auth
+[   23.899488] RTW: auth success, start assoc
+[   23.912675] RTW: assoc success
+[   23.919548] RTW: ============ STA [[redacted]]  ===================
+[   23.926530] RTW: mac_id : 0
+[   23.929341] RTW: wireless_mode : 0x0b
+[   23.933008] RTW: mimo_type : 0
+[   23.936086] RTW: static smps : N
+[   23.939322] RTW: bw_mode : 20MHz, ra_bw_mode : 20MHz
+[   23.944307] RTW: rate_id : 3
+[   23.947197] RTW: rssi : -1 (%), rssi_level : 0
+[   23.951642] RTW: is_support_sgi : Y, is_vht_enable : N
+[   23.956782] RTW: disable_ra : N, disable_pt : N
+[   23.961313] RTW: is_noisy : N
+[   23.964285] RTW: txrx_state : 0
+[   23.967433] RTW: curr_tx_rate : CCK_1M (L)
+[   23.971536] RTW: curr_tx_bw : 20MHz
+[   23.975035] RTW: curr_retry_ratio : 0
+[   23.978700] RTW: ra_mask : 0x00000000000fffff
+[   23.978700]
+[   24.075618] RTW: recv eapol packet 1/4
+[   24.093341] RTW: send eapol packet 2/4
+[   24.116512] RTW: recv eapol packet 3/4
+[   24.163491] RTW: send eapol packet 4/4
+[   24.170465] RTW: set pairwise key camid:0, addr:[redacted], kid:0, type=AES
+[   24.185607] RTW: set group key camid:1, addr:[redacted], kid:1, type=AES

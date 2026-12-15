@@ -1,0 +1,130 @@
+U-Boot SPL 2017.01-rc2 (Jun 09 2020 - 14:18:49)
+DRAM: 64 MiB
+Trying to boot from SPI
+
+U-Boot 2017.01-rc2 (Jun 09 2020 - 14:18:49 +0800) Amicro
+
+Model: Linux SDK
+DRAM:  64 MiB
+SF: Detected mx25l25635f with page size 256 Bytes, erase size 64 KiB, total 32 MiB
+*** Warning - bad CRC, using default environment
+
+In:    serial@01c28800
+Out:   serial@01c28800
+Err:   serial@01c28800
+
+
+U-Boot 2017.01-rc2 (Jun 09 2020 - 14:18:49 +0800) Amicro
+
+Model: Linux SDK
+DRAM:  64 MiB
+SF: Detected mx25l25635f with page size 256 Bytes, erase size 64 KiB, total 32 MiB
+*** Warning - bad CRC, using default environment
+
+In:    serial@01c28800
+Out:   serial@01c28800
+Err:   serial@01c28800
+SF: Detected mx25l25635f with page size 256 Bytes, erase size 64 KiB, total 32 MiB
+device 0 offset 0x100000, size 0x10000
+SF: 65536 bytes @ 0x100000 Read: OK
+device 0 offset 0x110000, size 0x300000
+SF: 3145728 bytes @ 0x110000 Read: OK
+## Flattened Device Tree blob at 41800000
+   Booting using the fdt blob at 0x41800000
+   Loading Device Tree to 42dfa000, end 42dffcb6 ... OK
+
+Starting kernel ...
+
+[    0.001700] /cpus/cpu@0 missing clock-frequency property
+[    0.136792] cpufreq: set policy PERFORMANCE
+[    0.167579] am580-codec 1c22c00.codec: ASoC: /soc/codec-analog@01c23000 not registered
+[    0.175617] am580-codec 1c22c00.codec: Failed to register our card
+release_version: 2b8a8b4b0 2020.06.09 14:18:39
+Starting mdev...
+Mon Dec 14 21:05:01 UTC 2026
+[INIT] power on ...
+madplay start
+MPEG Audio Decoder 0.15.2 (beta) - Copyright (C) 2000-2004 Robert Leslie et al.
+madplay start done
+[INIT] starting app server
+139 frames decoded (0:00:05.0), -2.4 dB peak amplitude, 0 clipped samples
+[INIT] starting hoslam
+[    5.004639] spi_slave_irq: loading out-of-tree module taints kernel.
+[    5.016536] spi_irq initialized.
+OK
+[    6.341407] am580-mmc 1c10000.mmc: card claims to support voltages below defined range
+[    6.998934] spi_irq open.
+[    7.265831] jffs2: warning: (53) jffs2_do_read_inode_internal: Truncating ino #130 to 9948 bytes failed because it only had 8192 bytes to start with!
+[    8.452470] am580-mmc 1c10000.mmc: card claims to support voltages below defined range
+[Factory Mode] start ...
+[Factory Mode] firmware downloader start ...
+[   10.079756] RTW: module init start
+[   10.083238] RTW: rtl8189fs v5.7.9_35795.20191128
+[   10.087884] RTW: build time: Apr 16 2020 14:21:52
+[   10.197717] RTW: == SDIO Card Info ==
+[   10.201506] RTW:   card: c3a6c800
+[   10.204869] RTW:   clock: 25000000 Hz
+[   10.208548] RTW:   timing spec: sd high-speed
+[   10.212938] RTW:   sd3_bus_mode: FALSE
+[   10.216696] RTW:   func num: 1
+[   10.219770] RTW:   func1: c30f5000 (*)
+[   10.223527] RTW: ================
+[   10.550569] RTW: HW EFUSE [redacted from public log]
+[   10.779918] RTW: hal_com_config_channel_plan chplan:0x20
+[   10.976191] usb_phy_generic usb_phy_generic.0.auto: usb_phy_generic.0.auto supply vcc not found, using dummy regulator
+[   11.479094] RTW: rtw_regsty_chk_target_tx_power_valid return _FALSE for band:0, path:0, rs:0, t:-1
+[   11.626827] RTW: rtw_ndev_init(wlan0) if1 mac_addr=[redacted]
+[   11.635272] RTW: rtw_ndev_init(wlan1) if2 mac_addr=[redacted]
+[   11.967788] RTW: module init ret=0
+[   12.351389] jffs2: warning: (564) jffs2_do_read_inode_internal: Truncating ino #130 to 9948 bytes failed because it only had 8192 bytes to start with!
+modprobe: can't load module usb_f_acm (kernel/drivers/usb/gadget/function/usb_f_acm.ko): invalid module format
+[   12.504807] g_serial musb-hdrc.1.auto: failed to start g_serial: -2
+[   12.554178] g_serial musb-hdrc.1.auto: failed to start g_serial: -2
+modprobe: can't load module g_serial (kernel/drivers/usb/gadget/legacy/g_serial.ko): unknown symbol in module, or unknown parameter
+open: No such file or directory
+[Factory Mode] uart open failed
+[INIT] Starting network:
+[   14.827578] RTW: wlan0- hw port(0) mac_addr =[redacted]
+[   14.833641] RTW: wlan1- hw port(1) mac_addr =[redacted]
+OK
+uart debug server start
+[   16.873796] RTW: nolinked power save enter
+
+[Unlock frame queued once]
+[terminal] unlock: 1
+                    login[812]: root login on 'ttyS2'
+robot:~ # [   20.672140] RTW: wlan0- hw port(0) mac_addr =[redacted]
+[   20.700073] RTW: wlan1- hw port(1) mac_addr =[redacted]
+[   20.736599] RTW: nolinked power save leave
+[   22.360294] RTW: nolinked power save enter
+ping [   23.554211] RTW: wlan0- hw port(0) mac_addr =[redacted]
+[   23.563352] RTW: wlan1- hw port(1) mac_addr =[redacted]
+[   23.597411] RTW: nolinked power save leave
+[   23.605101] RTW: rtw_set_802_11_connect(wlan0)  fw_state=0x00000008
+go[   23.930357] RTW: start auth
+[   23.944828] RTW: auth success, start assoc
+[   23.963421] RTW: assoc success
+[   23.966653] RTW: recv eapol packet 1/4
+[   23.980818] RTW: ============ STA [[redacted]]  ===================
+[   23.987867] RTW: mac_id : 0
+[   23.990698] RTW: wireless_mode : 0x0b
+[   23.994424] RTW: mimo_type : 0
+[   23.997505] RTW: static smps : N
+[   24.000742] RTW: bw_mode : 20MHz, ra_bw_mode : 20MHz
+[   24.005719] RTW: rate_id : 3
+[   24.008607] RTW: rssi : 22 (%), rssi_level : 0
+[   24.013053] RTW: is_support_sgi : Y, is_vht_enable : N
+[   24.018192] RTW: disable_ra : N, disable_pt : N
+[   24.022724] RTW: is_noisy : N
+[   24.025696] RTW: txrx_state : 0
+[   24.028858] RTW: curr_tx_rate : CCK_1M (L)
+[   24.032961] RTW: curr_tx_bw : 20MHz
+[   24.036453] RTW: curr_retry_ratio : 0
+[   24.040136] RTW: ra_mask : 0x00000000000fffff
+[   24.040136]
+o[   24.073582] RTW: send eapol packet 2/4
+g[   24.105484] RTW: recv eapol packet 3/4
+[   24.123757] RTW: send eapol packet 4/4
+[   24.143668] RTW: set pairwise key camid:0, addr:[redacted], kid:0, type:AES
+[   24.173059] RTW: set group key camid:1, addr:[redacted], kid:1, type:AES
+le.com
