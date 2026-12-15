@@ -135,4 +135,14 @@
 #mopping-options{margin:0 0 16px;text-align:left}#mopping-options .option-row{margin:8px 0}#mopping-options-result{font-size:11px;min-height:1em;margin:8px 0;color:var(--muted)}
 .area-list .area-chip{background:#e6f0fa;color:#2f6fae}.area-list .area-chip>span{padding:0 2px}#add-area{color:#2f6fae}.laser-view .area-list{display:none!important}
 
-.mopping-option{display:flex;align-items:center;gap:8px}.mopping-option .option-row{flex:1;align-items:center}.option-info{display:grid;place-items:center;flex-shrink:0;width:36px;height:36px;background:transparent;color:var(--green);border-radius:50%}.option-info span{display:grid;place-items:center;width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%;font:600 12px Georgia,serif}.option-info:hover{background:var(--soft-green)}.option-info-dialog{width:min(420px,calc(100% - 32px))}.option-info-dialog p{color:var(--muted);line-height:1.6}.option-info-dialog p+p{margin-top:12px}#mopping-options-result:empty{display:none}
+/* Compact help uses the same sans-serif type as the nearby controls. */
+.mopping-option{position:relative;display:flex;align-items:center;gap:6px}
+#mopping-options .option-row{flex:1;align-items:center;font-size:12px;font-weight:400;line-height:1.5;margin:6px 0}
+#mopping-options .option-row input{margin:0;accent-color:var(--green)}
+.option-info{display:grid;place-items:center;flex-shrink:0;width:30px;height:30px;background:transparent;color:var(--muted);border-radius:50%;font:inherit}
+.option-info span{display:grid;place-items:center;width:15px;height:15px;border:1px solid currentColor;border-radius:50%;font-family:inherit;font-size:10px;font-weight:600;line-height:1}
+.option-info:hover,.option-info:focus-visible{background:var(--soft-green);color:var(--green)}
+.option-tooltip{position:absolute;z-index:20;right:0;bottom:calc(100% - 1px);width:240px;max-width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);box-shadow:0 4px 16px #203b2a18;color:var(--ink);font-family:inherit;font-size:11px;font-weight:400;line-height:1.5;text-align:left}
+.option-tooltip[hidden]{display:none}
+.option-tooltip-state{display:block;margin-top:5px;color:var(--muted)}
+#mopping-options-result:empty{display:none}
