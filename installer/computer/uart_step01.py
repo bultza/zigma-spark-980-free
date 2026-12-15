@@ -167,8 +167,6 @@ def bootstrap_script(public_key):
     return f'''set -eu
 test "$(id -u)" = 0
 test -x /usr/sbin/dropbear
-test ! -e /root/.ssh/authorized_keys
-test ! -e /root/etc/init.d/S98dropbear
 test ! -L /root/.ssh
 test ! -L /root/etc/init.d
 test ! -L /root/etc/dropbear
@@ -197,12 +195,22 @@ chmod 700 "$stage/S98dropbear"
 test "$(sha256sum "$stage/authorized_keys" | cut -d ' ' -f 1)" = "{digest}"
 mkdir -p /root/.ssh /root/etc/dropbear
 chmod 700 /root/.ssh /root/etc/dropbear
-cp "$stage/authorized_keys" /root/.ssh/authorized_keys.zigma-new
-chmod 600 /root/.ssh/authorized_keys.zigma-new
-mv /root/.ssh/authorized_keys.zigma-new /root/.ssh/authorized_keys
-cp "$stage/S98dropbear" /root/etc/init.d/S98dropbear.zigma-new
-chmod 700 /root/etc/init.d/S98dropbear.zigma-new
-mv /root/etc/init.d/S98dropbear.zigma-new /root/etc/init.d/S98dropbear
+if test -e /root/.ssh/authorized_keys; then
+  test ! -L /root/.ssh/authorized_keys
+  test "$(sha256sum /root/.ssh/authorized_keys | cut -d ' ' -f 1)" = "{digest}"
+else
+  cp "$stage/authorized_keys" /root/.ssh/authorized_keys.zigma-new
+  chmod 600 /root/.ssh/authorized_keys.zigma-new
+  mv /root/.ssh/authorized_keys.zigma-new /root/.ssh/authorized_keys
+fi
+if test -e /root/etc/init.d/S98dropbear; then
+  test ! -L /root/etc/init.d/S98dropbear
+  grep -q '^# zigma-modular-ssh-v1$' /root/etc/init.d/S98dropbear
+else
+  cp "$stage/S98dropbear" /root/etc/init.d/S98dropbear.zigma-new
+  chmod 700 /root/etc/init.d/S98dropbear.zigma-new
+  mv /root/etc/init.d/S98dropbear.zigma-new /root/etc/init.d/S98dropbear
+fi
 if test ! -e /root/etc/dropbear/dropbear_ecdsa_host_key; then
   /usr/bin/dropbearkey -t ecdsa -f /root/etc/dropbear/dropbear_ecdsa_host_key
 fi
@@ -212,10 +220,30 @@ test -s /root/.ssh/authorized_keys
 test "$(sha256sum /root/.ssh/authorized_keys | cut -d ' ' -f 1)" = "{digest}"
 test -n "$(pidof dropbear)"
 printf 'ZIGMA_STEP01_READY mac=%s boot_id=%s\\n' "$(cat /sys/class/net/wlan0/address)" "$(cat /proc/sys/kernel/random/boot_id)"
+for yg in /usr/bin/ygclient /root/app_server/ygclient /root/ygclient /app/ygclient; do
+  if test -f "$yg"; then
+    printf 'ZIGMA_YGCLIENT path=%s sha256=%s\\n' "$yg" "$(sha256sum "$yg" | cut -d ' ' -f 1)"
+    break
+  fi
+done
 '''
 
 
 def create_session(session):
+    reused = session.exists()
+    if reused:
+        if not session.is_dir():
+            raise ValueError('Session path is not a directory: ' + str(session))
+        private = session / 'zigma_key'
+        saved_public = session / 'public_key'
+        if not private.is_file() or not saved_public.is_file():
+            raise ValueError('Existing session is incomplete; choose a new --session path: ' + str(session))
+        key = paramiko.ECDSAKey.from_private_key_file(str(private))
+        public = key.get_name() + ' ' + key.get_base64()
+        if saved_public.read_text().strip() != public:
+            raise ValueError('Existing session key does not match public_key: ' + str(session))
+        os.chmod(session, 0o700)
+        return public, True
     session.mkdir(parents=True)
     os.chmod(session, 0o700)
     # Paramiko owns the curve wrapper it passes to cryptography; using its
@@ -231,7 +259,7 @@ def create_session(session):
         'stage': 'uart-step01', 'tty': None,
         'public_key_sha256': hashlib.sha256(public.encode()).hexdigest(),
     }, indent=2) + '\n')
-    return public
+    return public, False
 
 
 def main():
@@ -242,7 +270,7 @@ def main():
     args = parser.parse_args()
     session = (args.session or Path.home() / 'Zigma' /
                ('uart-ssh-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))).expanduser().resolve()
-    public = create_session(session)
+    public, reused = create_session(session)
     metadata = json.loads((session / 'device.json').read_text())
     metadata['tty'] = args.device
     (session / 'device.json').write_text(json.dumps(metadata, indent=2) + '\n')
@@ -252,7 +280,15 @@ def main():
         (session / 'uart-bootstrap.txt').write_text(output)
         (session / 'state').write_text('ssh_bootstrap_ready\n')
         print('UART Step 01 complete. SSH bootstrap is persistent.')
-        print('Session: ' + str(session))
+        print('Session ' + ('reused: ' if reused else 'created: ') + str(session))
+        print('Remote report:')
+        report = [line.strip() for line in output.splitlines() if line.strip()]
+        for line in report:
+            print('  ' + line)
+        fingerprint = hashlib.sha256(public.encode()).digest()
+        import base64
+        print('SSH key fingerprint: SHA256:' + base64.b64encode(fingerprint).decode().rstrip('='))
+        print('Next: run install-from-linux-step02-ssh.sh with this session.')
     except Exception:
         (session / 'state').write_text('failed\n')
         print('Session retained for diagnosis: ' + str(session))
