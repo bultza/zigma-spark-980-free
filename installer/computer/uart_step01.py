@@ -55,20 +55,25 @@ class UartShell:
         self.serial = None
 
     def __enter__(self):
-        if os.name == 'nt':
-            try:
-                import serial
-            except ImportError as exc:
-                raise RuntimeError('Install pyserial in the installer environment') from exc
-            self.serial = serial.Serial(self.path, 115200, timeout=0.1)
-        else:
-            self.fd = os.open(self.path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
-            configure_serial(self.fd)
-        self.write(UNLOCK_FRAME)
-        self._read_prompt()
-        if self.fd is not None:
-            configure_serial(self.fd, raw=True)
-        return self
+        try:
+            if os.name == 'nt':
+                try:
+                    import serial
+                except ImportError as exc:
+                    raise RuntimeError('Install pyserial in the installer environment') from exc
+                self.serial = serial.Serial(self.path, 115200, timeout=0.1)
+            else:
+                self.fd = os.open(self.path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+                configure_serial(self.fd)
+            self.write(UNLOCK_FRAME)
+            self._read_prompt()
+            if self.fd is not None:
+                configure_serial(self.fd, raw=True)
+            return self
+        except Exception:
+            self.last_output = bytes(self.buffer).decode(errors='replace')
+            self.__exit__(None, None, None)
+            raise
 
     def __exit__(self, *_):
         if self.serial is not None:
@@ -105,23 +110,34 @@ class UartShell:
         return result
 
     def _read_prompt(self):
-        deadline = time.monotonic() + self.timeout
-        while time.monotonic() < deadline:
-            hash_pos = self.buffer.rfind(b'# ')
-            ps2_pos = self.buffer.rfind(b'> ')
-            if hash_pos >= 0 and hash_pos > ps2_pos:
-                del self.buffer[:hash_pos + 2]
-                return
-            if ps2_pos >= 0:
-                # Some UART bridges expose the binary unlock frame to the
-                # shell, leaving it at PS2.  Abort that incomplete line and
-                # wait for a fresh root prompt.
+        for attempt in range(2):
+            deadline = time.monotonic() + self.timeout
+            while time.monotonic() < deadline:
+                # Accept the vendor prompt with or without a trailing space
+                # ("/ # ", "/ #", or a bare "#").
+                if re.search(rb'(?:^|[\r\n])[^\r\n]*#[ \t]*(?:$|[\r\n])', self.buffer):
+                    hash_pos = self.buffer.rfind(b'#')
+                    del self.buffer[:hash_pos + 1]
+                    while self.buffer[:1] in (b' ', b'\t'):
+                        del self.buffer[:1]
+                    return
+                if re.search(rb'(?:^|[\r\n])[^\r\n]*>[ \t]*(?:$|[\r\n])', self.buffer):
+                    # Some UART bridges expose the binary unlock frame to the
+                    # shell, leaving it at PS2. Abort that incomplete line.
+                    self.write(b'\x03\n')
+                    self.buffer.clear()
+                data = self.read()
+                if data:
+                    self.buffer.extend(data)
+            if attempt == 0:
+                # A stale console line or a bridge that was opened mid-line
+                # can consume the first unlock. Retry once, visibly bounded.
                 self.write(b'\x03\n')
                 self.buffer.clear()
-            data = self.read()
-            if data:
-                self.buffer.extend(data)
-        raise TimeoutError('UART root prompt was not received after unlock')
+                self.write(UNLOCK_FRAME)
+        tail = bytes(self.buffer[-512:]).decode(errors='replace')
+        raise TimeoutError('UART root prompt was not received after unlock; '
+                           'last UART bytes: ' + repr(tail))
 
     def _run_line(self, command):
         token = (MARKER + uuid.uuid4().hex).encode()
@@ -386,9 +402,9 @@ def main():
     metadata = json.loads((session / 'device.json').read_text())
     metadata['tty'] = args.device
     (session / 'device.json').write_text(json.dumps(metadata, indent=2) + '\n')
-    shell = None
+    shell = UartShell(args.device, args.timeout)
     try:
-        with UartShell(args.device, args.timeout) as shell:
+        with shell:
             output = shell.run(bootstrap_script(public))
         (session / 'uart-bootstrap.txt').write_text(output)
         (session / 'state').write_text('ssh_bootstrap_ready\n')
@@ -400,7 +416,7 @@ def main():
         print('Raw UART log: ' + str(session / 'uart-bootstrap.txt'))
         print('Next: run install-from-linux-step02-ssh.sh with this session.')
     except Exception:
-        partial = getattr(shell, 'last_output', '') if shell is not None else ''
+        partial = getattr(shell, 'last_output', '')
         if partial:
             (session / 'uart-bootstrap.txt').write_text(partial)
             print('Remote progress before failure:')
