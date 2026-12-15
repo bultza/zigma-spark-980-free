@@ -26,6 +26,18 @@ import paramiko
 
 UNLOCK_FRAME = bytes.fromhex("05 02 00 08 22 BC 57 C1 3C C7 CC A4 91 9A 0A")
 MARKER = "__ZIGMA_UART_STEP01__"
+VERSION_FILE = Path(__file__).resolve().parents[1] / 'VERSION'
+
+
+def log(message):
+    print('[UART-STEP01] ' + message, flush=True)
+
+
+def package_version():
+    try:
+        return VERSION_FILE.read_text().strip()
+    except OSError:
+        return 'unknown'
 
 
 def configure_serial(fd, raw=False):
@@ -65,6 +77,8 @@ class UartShell:
             else:
                 self.fd = os.open(self.path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
                 configure_serial(self.fd)
+            log('UART opened at 115200 8N1: ' + str(self.path))
+            log('Sending root unlock frame.')
             self.write(UNLOCK_FRAME)
             self._read_prompt()
             if self.fd is not None:
@@ -111,7 +125,10 @@ class UartShell:
 
     def _read_prompt(self):
         for attempt in range(2):
+            log('Waiting for the root prompt (attempt {}/2, timeout={}s).'.format(
+                attempt + 1, self.timeout))
             deadline = time.monotonic() + self.timeout
+            next_notice = time.monotonic() + 2
             while time.monotonic() < deadline:
                 # Accept the vendor prompt with or without a trailing space
                 # ("/ # ", "/ #", or a bare "#").
@@ -129,11 +146,17 @@ class UartShell:
                 data = self.read()
                 if data:
                     self.buffer.extend(data)
+                elif time.monotonic() >= next_notice:
+                    elapsed = int(self.timeout - max(0, deadline - time.monotonic()))
+                    log('Still waiting for the root prompt ({}/{}s).'.format(
+                        min(elapsed, int(self.timeout)), int(self.timeout)))
+                    next_notice += 2
             if attempt == 0:
                 # A stale console line or a bridge that was opened mid-line
                 # can consume the first unlock. Retry once, visibly bounded.
                 self.write(b'\x03\n')
                 self.buffer.clear()
+                log('No prompt yet; sending Ctrl-C and retrying unlock once.')
                 self.write(UNLOCK_FRAME)
         tail = bytes(self.buffer[-512:]).decode(errors='replace')
         raise TimeoutError('UART root prompt was not received after unlock; '
@@ -172,11 +195,17 @@ class UartShell:
                 for offset in range(0, len(compressed), 45)
             ) + b'`\nend\n'
             remote = '/tmp/.zigma-step01.payload'
+            log('Uploading the signed bootstrap payload over UART ({} chunks).'.format(
+                len(uu.splitlines())))
             output = self._run_line(': > ' + remote)
-            for raw_line in uu.splitlines():
+            chunks = uu.splitlines()
+            for index, raw_line in enumerate(chunks, 1):
                 piece = raw_line.decode('ascii')
                 quoted = "'" + piece.replace("'", "'\\''") + "'"
                 output += self._run_line("printf '%s\\n' " + quoted + ' >> ' + remote)
+                if index == len(chunks) or index % 20 == 0:
+                    log('UART payload upload: {}/{} chunks.'.format(index, len(chunks)))
+            log('Executing the remote bootstrap and collecting its report.')
             output += self._run_line(
                 'uudecode -o - ' + remote + ' | gzip -d | sh; rc=$?; '
                 'rm -f ' + remote + '; exit $rc')
@@ -396,9 +425,15 @@ def main():
     parser.add_argument('--session', type=Path)
     parser.add_argument('--timeout', type=float, default=15)
     args = parser.parse_args()
+    log('Zigma Free installer ' + package_version() + ' / UART-only variant Step 01.')
+    log('Purpose: enable persistent Dropbear SSH over the UART console; no full installation is performed.')
+    log('Input TTY: ' + str(args.device))
     session = (args.session or Path.home() / 'Zigma' /
                ('uart-ssh-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))).expanduser().resolve()
+    log('Session directory: ' + str(session))
     public, reused = create_session(session)
+    log('SSH key ' + ('reused.' if reused else 'generated.') +
+        ' The private key remains in the session directory.')
     metadata = json.loads((session / 'device.json').read_text())
     metadata['tty'] = args.device
     (session / 'device.json').write_text(json.dumps(metadata, indent=2) + '\n')
@@ -415,16 +450,21 @@ def main():
         print('SSH key fingerprint: SHA256:' + base64.b64encode(fingerprint).decode().rstrip('='))
         print('Raw UART log: ' + str(session / 'uart-bootstrap.txt'))
         print('Next: run install-from-linux-step02-ssh.sh with this session.')
-    except Exception:
+    except Exception as exc:
         partial = getattr(shell, 'last_output', '')
         if partial:
             (session / 'uart-bootstrap.txt').write_text(partial)
             print('Remote progress before failure:')
             print_report(partial)
+        else:
+            (session / 'uart-bootstrap.txt').write_text(
+                'No remote bootstrap output was received.\n' + str(exc) + '\n')
         (session / 'state').write_text('failed\n')
-        print('Session retained for diagnosis: ' + str(session))
+        log('Step 01 FAILED. Session retained for diagnosis: ' + str(session))
         raise
 
 
 if __name__ == '__main__':
+    from console_output import configure_output
+    configure_output()
     main()
