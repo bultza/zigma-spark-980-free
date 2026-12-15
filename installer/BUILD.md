@@ -17,12 +17,11 @@ For the installation steps, see [Install Zigma Free](README.md).
 | `session_recovery.py` | Continues an interrupted installation using its saved session. |
 | `console_output.py`, `ssh_output.py` | Format console and SSH diagnostics. |
 
-The UART-only variant keeps its Step 02 launchers in
-[`uart-only-variant/`](uart-only-variant/). `install-from-linux-step02-ssh.sh`
-is the canonical Linux launcher, with the matching Windows Step 02 launcher.
-Its Step 01 launchers are `install-from-linux-step01-uart-ssh.sh` and
-`install-from-windows-step01-uart-ssh.cmd`; they only enable persistent SSH
-through the UART console and leave network SSH discovery to Step 02.
+The UART-only variant keeps only the Step 01 launchers in
+[`uart-only-variant/`](uart-only-variant/). They enable persistent SSH through
+the UART console. The official wizard then detects the completed session and
+continues the normal pairing, SSH, backup, full-install and activation flow;
+use `--uart-session PATH` to select one explicitly.
 
 These files live in [computer/](computer/) and run from the extracted deployment archive. The launchers create `.wizard-venv/` beside the scripts, and the wizard saves session files under `~/Zigma/`.
 
@@ -99,7 +98,7 @@ See [src/README.md](../src/README.md) for the toolchain, per-component build com
 
 The packager puts the ARM executables and transport assets in `robot/build/`, third-party notices in `robot/vendor/`, the version inventory in `robot/versions.json`, and web assets in `web/src/` inside the archive. It writes ZIP and TAR.GZ archives with SHA-256 sidecars. The wizard checks the internal `SHA256SUMS` before starting an installation.
 
-The deployment archive exposes `install-from-windows.cmd` and `install-from-linux.sh` at the top level. They delegate to the launchers under `computer/`. The UART-only Step 02 launchers are under `uart-only-variant/`.
+The deployment archive exposes `install-from-windows.cmd` and `install-from-linux.sh` at the top level. They delegate to the launchers under `computer/`. UART Step 01 launchers are under `uart-only-variant/`; continuation is handled by the official wizard.
 
 ### Early vendor hostname protection
 

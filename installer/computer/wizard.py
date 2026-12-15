@@ -12,6 +12,7 @@ from pathlib import Path
 import queue
 import shutil
 import socket
+import socketserver
 import ssl
 import subprocess
 import sys
@@ -412,6 +413,71 @@ def restored(network):
 UART_INSTALL_GUIDE = 'https://github.com/bultza/zigma-spark-980-free/blob/main/installer/uart-only-variant/README.md'
 
 
+class _RegistrationProbe(socketserver.BaseRequestHandler):
+    """Record a vendor registration attempt without treating it as success."""
+    def handle(self):
+        probe = self.server
+        peer = self.client_address[0]
+        probe.events.put(peer)
+        trace('[PROBE] Registration connection from ' + peer + '; handshake intentionally not interpreted.')
+        try:
+            self.request.settimeout(1)
+            self.request.recv(1024, socket.MSG_PEEK)
+        except OSError:
+            pass
+
+
+class RegistrationProbe(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+    def __init__(self, address, events):
+        self.events = events
+        super().__init__(address, _RegistrationProbe)
+
+
+def uart_sessions():
+    roots = (Path.home() / 'Zigma', Path('/tmp'))
+    result = []
+    paths = []
+    for root in roots:
+        paths.extend(root.glob('uart-ssh-*'))
+        paths.extend(root.glob('zigma-session*'))
+    for path in sorted(set(paths)):
+        try:
+            public = path / 'public_key'
+            if not public.is_file():
+                public = path / 'zigma_key.pub'
+            ready = ((path / 'state').is_file() and
+                     (path / 'state').read_text(errors='replace').strip() == 'ssh_bootstrap_ready')
+            if ready and (path / 'zigma_key').is_file() and public.is_file():
+                result.append(path)
+        except OSError:
+            continue
+    return result
+
+
+def choose_uart_session(explicit=None):
+    if explicit is not None:
+        path = explicit.expanduser().resolve()
+        if path not in uart_sessions():
+            raise ValueError('UART session is not ready or has no SSH key: ' + str(path))
+        return path
+    choices = uart_sessions()
+    if not choices:
+        return None
+    print('UART Step 01 sessions detected:')
+    print('0: Start a normal installation')
+    for number, path in enumerate(choices, 1):
+        print(f'{number}: Continue UART session {path}')
+    print('Choose a number (UART continuation starts a fresh wizard session):', flush=True)
+    choice = int(input())
+    if choice == 0:
+        return None
+    if not 1 <= choice <= len(choices):
+        raise ValueError('Invalid UART session selection')
+    return choices[choice - 1]
+
+
 def show_pairing_variant(result):
     version = result['firmware_version']
     kind = result['firmware_type']
@@ -471,7 +537,9 @@ def log_pairing_firmware():
 
 
 def post_pairing(config):
-    trace(f'[PAIRING] POST http://192.168.99.1/; App_Type=Redmond; script_url={config["script_url"]}; MD5={config["script_md5"]}; timeout=6s. Password/body withheld.')
+    script_url = config.get('script_url', '<omitted>')
+    script_md5 = config.get('script_md5', '<omitted>')
+    trace(f'[PAIRING] POST http://192.168.99.1/; App_Type=Redmond; script_url={script_url}; MD5={script_md5}; timeout=6s. Password/body withheld.')
     request = urllib.request.Request('http://192.168.99.1/',
         data=json.dumps(config, ensure_ascii=False).encode(), headers={'Content-Type': 'application/json'})
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -716,6 +784,159 @@ def activate(robot, allow_manual_reboot=True, verify_host=None):
     return url
 
 
+def continue_uart_install(source, network, args):
+    """Resume the official wizard after UART Step 01.
+
+    The UART key is the only identity carried across the hand-off.  The
+    registration probe merely records a source address; SSH authentication
+    with that key is the identity check.
+    """
+    import paramiko
+    print('Continuing UART session: ' + str(source))
+    print('The Step 01 key will be reused; IP, server and host-key state are new.')
+    print('Robot name [Vacuum]:', flush=True)
+    name = input().strip() or 'Vacuum'
+    if not __import__('re').fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,39}', name):
+        raise ValueError('Name: 1-40 letters, digits, underscores or hyphens; start with a letter/digit.')
+    robot_ssid = choose_robot_wifi(network)
+    password = read_wifi_password(robot_ssid)
+    if any(c in password for c in '\"\\\r\n'):
+        raise ValueError('Vendor pairing cannot safely encode quotes, backslashes or newlines in Wi-Fi credentials.')
+    directory = Path.home()/'Zigma'/(name + '-uart-' + datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))
+    private_directory(directory)
+    shutil.copy2(source/'zigma_key', directory/'zigma_key')
+    shutil.copy2(source/'zigma_key.pub', directory/'zigma_key.pub')
+    (directory/'zigma_key').chmod(0o600)
+    source_public = source/'public_key'
+    if not source_public.is_file():
+        source_public = source/'zigma_key.pub'
+    public = source_public.read_text(encoding='ascii').strip()
+    (directory/'zigma_key.pub').write_text(public + '\n', encoding='ascii')
+    (directory/'uart-parent-session').write_text(str(source) + '\n', encoding='utf-8')
+    (directory/'mode').write_text('uart-continuation\n', encoding='ascii')
+    key = paramiko.ECDSAKey.from_private_key_file(str(directory/'zigma_key'))
+    base = f'http://{network.host}:{args.port}'
+    probe_port = args.port + 1
+    if probe_port > 65535:
+        raise ValueError('The main port leaves no port for the registration probe')
+    # The vendor client normally uses TLS for Register_Url.  The probe does
+    # not complete that handshake; it only records the TCP source address.
+    probe_url = f'https://{network.host}:{probe_port}/register'
+    trace(f'[UART] Building normal full bundle; main={base}; registration probe={probe_url}.')
+    full_script, bundle, plan = installer.build('full', public, base, name, True)
+    script, _, ssh_plan = installer.build('ssh', public, base, name, False)
+    (directory/'full-install.sh').write_bytes(full_script)
+    (directory/'install.sh').write_bytes(script)
+    (directory/'bundle.tar.gz').write_bytes(bundle)
+    (directory/'plan.json').write_text(json.dumps(plan, indent=2), encoding='utf-8')
+    events = queue.Queue()
+    probes = queue.Queue()
+    subnet = ipaddress.ip_network(f'{network.host}/{network.prefix}', strict=False)
+    handler = observed_handler({'/install.sh': script, '/bundle.tar.gz': bundle}, events, subnet)
+    with installer.InstallerServer(('0.0.0.0', args.port), handler, tls_context(directory, network.host)) as server, \
+         RegistrationProbe(('0.0.0.0', probe_port), probes) as probe:
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        probe_worker = threading.Thread(target=probe.serve_forever, daemon=True)
+        worker.start(); probe_worker.start()
+        try:
+            print('Server ready. Hold the robot POWER button for 10 seconds, then connect to ROBOT###.')
+            print(f'Allow inbound TCP {args.port} and {probe_port} on the home network if your firewall asks.')
+            print('The pairing JSON will be sent exactly once; the secondary listener only records the source IP.')
+            wait_until(ready_ap, 600, 'Robot setup AP not found. No pairing request sent.', label='Robot AP TCP service', quiet=True)
+            from hosts_guard import before_pairing
+            before_pairing(directory)
+            firmware = log_pairing_firmware()
+            config = send_pairing.build_config(robot_ssid, password, 'Redmond', '0086',
+                probe_url, base + '/install.sh', hashlib.md5(script).hexdigest())
+            # UART already enabled persistent SSH.  Deliberately omit the
+            # vendor downloader fields so this continuation tests only the
+            # registration callback and then discovers the robot via SSH.
+            config.pop('script_url', None)
+            config.pop('script_md5', None)
+            trace('[UART] Continuation pairing JSON omits script_url and script_md5; full payload will be uploaded over SSH.')
+            started = time.monotonic()
+            print('Sending pairing ONCE with the registration probe; returning to home Wi-Fi.')
+            try:
+                post_pairing(config)
+                print('Robot accepted pairing.')
+            except (OSError, ValueError) as exc:
+                print('Pairing response uncertain (' + type(exc).__name__ + '); request will NOT be repeated.')
+            finally:
+                show_sent_wifi(robot_ssid, password)
+                config.clear(); password = None
+                try: network.reconnect()
+                except (OSError, subprocess.SubprocessError):
+                    print(f'Automatic reconnect failed. Select home Wi-Fi {network.ssid!r} in system settings.')
+            wait_until(lambda: restored(network), 45, 'Home Wi-Fi/original IP not restored; reconnect manually.',
+                       label='Home Wi-Fi and original IPv4', quiet=True)
+            print('Home Wi-Fi restored; waiting for the robot registration attempt and SSH.')
+            seen = set()
+            downloaded = set()
+            def probe_ip():
+                while True:
+                    try: seen.add(probes.get_nowait())
+                    except queue.Empty: break
+                # Some firmware variants never open Register_Url, but do
+                # download the entry script. That request is an equivalent
+                # source-IP observation; SSH remains the identity check.
+                while True:
+                    try:
+                        peer, asset = events.get_nowait()
+                        if asset == '/install.sh':
+                            downloaded.add(peer)
+                            trace('[DISCOVERY] Entry script downloaded from ' + peer + '; using as SSH candidate.')
+                    except queue.Empty:
+                        break
+                candidates = [ip for ip in (seen | downloaded)
+                              if ip != network.host and ipaddress.ip_address(ip) in subnet]
+                if len(candidates) > 1:
+                    raise ValueError('Multiple registration clients; cannot safely identify the robot.')
+                return candidates[0] if candidates else None
+            host = wait_until(probe_ip, 240,
+                              'No registration or entry-script connection observed. Check firewall and Wi-Fi.',
+                              label='Robot source IP (registration or script download)', quiet=True)
+            source_kind = 'registration' if host in seen else 'entry-script download'
+            print('Robot IP observed via ' + source_kind + ': ' + host + '; validating it with the Step 01 SSH key.')
+            robot = Robot(host, key, directory)
+            robot.firmware_identification = firmware
+            def ssh_ready():
+                try:
+                    return robot.command('true', timeout=8) == ''
+                except Exception as exc:
+                    trace('[SSH] Not ready at observed IP: ' + type(exc).__name__)
+                    return False
+            wait_until(ssh_ready, 240,
+                       'SSH did not become available at the observed IP.',
+                       label='SSH public-key authentication', quiet=True)
+            print('SSH authentication succeeded; host key pinned in the new session.')
+            (directory/'connection.txt').write_text('SSH: root@' + host + '\nPrivate key: ' + str(directory/'zigma_key') + '\n', encoding='utf-8')
+            from hosts_guard import apply as apply_hosts
+            apply_hosts(robot)
+            from nor_backup import download_with_choice, connect, upload
+            backup = download_with_choice(robot, installer.ROBOT/'build/free-zigma-agent-arm')
+            print(('Verified NOR backup saved. ' if backup else 'NO VERIFIED BACKUP: risk explicitly accepted. ') + 'Installing full stack ...')
+            with connect(robot) as client:
+                stage = robot.command('mktemp -d /tmp/zigma-full.XXXXXX')
+                if not __import__('re').fullmatch(r'/tmp/zigma-full\.[A-Za-z0-9]+', stage):
+                    raise ValueError('Invalid temporary installation directory')
+                try:
+                    upload(client, stage + '/install.sh', full_script)
+                    expected = hashlib.sha256(full_script).hexdigest()
+                    robot.command('test "$(sha256sum ' + stage + '/install.sh | cut -d " " -f 1)" = ' + expected + ' && sh ' + stage + '/install.sh', timeout=240, diagnostic='full-install')
+                finally:
+                    try: robot.command('rm -f ' + stage + '/install.sh; rmdir ' + stage)
+                    except Exception as exc: print('[CLEANUP] Temporary installer cleanup failed: ' + type(exc).__name__)
+            effective = wait_until(lambda: robot.completed_profile(plan['bundle_sha256']), 60,
+                'Full completion was not verified; retain SSH session.', label='Full installation result', quiet=True)
+            if effective != 'full':
+                print('SSH bootstrap is installed, but full Zigma Free was not verified. Session retained: ' + str(directory)); return
+            url = activate(robot)
+            (directory/'connection.txt').write_text('Web: ' + url + '\nSSH: root@' + host + '\nPrivate key: ' + str(directory/'zigma_key') + '\n', encoding='utf-8')
+            print('UART continuation completed. Credentials folder: ' + str(directory))
+        finally:
+            server.shutdown(); probe.shutdown(); worker.join(timeout=5); probe_worker.join(timeout=5)
+
+
 def verify_release(root):
     sums = root/'SHA256SUMS'
     if not sums.is_file():
@@ -736,6 +957,7 @@ def main():
     parser.add_argument('--upgrade', action='store_true', help='Upgrade an existing installation over SSH')
     parser.add_argument('--check', action='store_true', help='Check prerequisites/network/package only; no robot access')
     parser.add_argument('--session', type=Path, help='Continue this saved session without pairing (otherwise show saved sessions)')
+    parser.add_argument('--uart-session', type=Path, help='Continue an SSH bootstrap created by UART Step 01')
     parser.add_argument('--port', type=int, default=8000)
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
@@ -761,6 +983,13 @@ def main():
     print('Home Wi-Fi: ' + network.ssid + '; interface: ' + network.interface + '; IPv4: ' + network.host)
     if args.check:
         print('Prerequisites and release checks passed. No robot contacted or Wi-Fi changed.')
+        return
+    # UART continuation is an explicit, fresh wizard flow.  It reuses only
+    # the Step 01 key; Wi-Fi, IP, server and host-key state are recalculated.
+    uart_session = (choose_uart_session(args.uart_session)
+                    if args.session is None else None)
+    if uart_session is not None:
+        continue_uart_install(uart_session, network, args)
         return
     session = args.session
     if session is None:

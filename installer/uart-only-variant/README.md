@@ -30,9 +30,8 @@ wait for the labelled photos if you cannot identify these connections safely.
 ## Step 01: enable SSH through UART
 
 Extract the complete [deployment archive](https://github.com/bultza/zigma-spark-980-free/releases)
-and open a terminal in its `uart-only-variant` folder. Use an archive containing
-both Step 01 and Step 02 launchers. Python 3.10+ and internet access for the
-initial dependency installation are required.
+and open a terminal in its `uart-only-variant` folder. Python 3.10+ and internet
+access for the initial dependency installation are required.
 
 Close other serial-console programs. With the verified UART wiring connected
 and the robot powered, run the launcher with your adapter's device name:
@@ -48,42 +47,30 @@ install-from-windows-step01-uart-ssh.cmd COM3
 ```
 
 Step 01 unlocks the console and enables persistent SSH. Keep the session folder
-printed on completion: it contains the SSH key needed by Step 02. Do not share
-that folder or its private keys publicly.
+printed on completion: it contains the SSH key needed by the official wizard.
+Do not share that folder or its private keys publicly.
 
-## Step 02: install over SSH
+## Continue with the official wizard
 
 Put the robot in pairing mode and connect the computer to its `ROBOT###` setup
-AP. From the same `uart-only-variant` folder, run:
+AP. Start the normal installer from the archive:
 
 ```sh
-sh install-from-linux-step02-ssh.sh
+sh ../computer/install-from-linux.sh
 ```
 
-The guided launcher prints the package version, lists completed Step 01 sessions
-from `~/Zigma/` and `/tmp/zigma-session*`, and lets you choose one or enter a
-session path manually. It then asks for the pairing host, SSH port, robot name
-and installer address. For scripted use, the explicit form remains
-`install-from-linux-step02-ssh.sh stage ...`.
+The wizard detects completed UART Step 01 sessions, offers “Continue UART
+session”, asks for the robot name and Wi-Fi credentials again, and sends one
+fresh pairing JSON. It records the registration attempt only to learn the
+home-network source IP, then proves identity with the Step 01 SSH key and
+continues the normal hosts, NOR backup, Full installation and activation flow.
+For scripted use, pass `--uart-session /path/to/uart-ssh-session` to the wizard.
 
-Before SSH, the guide pauses: hold POWER for about ten seconds, wait for the
-`ROBOT###` pairing access point, connect the computer to it, and then press
-Enter. Step 02 does not put the robot into pairing mode itself.
+Before pairing, hold POWER for about ten seconds, wait for the `ROBOT###`
+access point, and connect the computer to it. The wizard sends the request
+once and then returns the computer to home Wi-Fi automatically.
 
-On Windows, use `install-from-windows-step02-ssh.cmd stage`.
-Select the completed Step 01 session when prompted. The installer checks the
-firmware, saves and verifies a NOR backup, and stages the Full installation.
-Unsupported firmware must pass the installer's checks before Full can proceed.
-
-Then start activation using the session path printed by the installer:
-
-```sh
-sh install-from-linux-step02-ssh.sh activate --session /path/to/session
-```
-
-On Windows, use `install-from-windows-step02-ssh.cmd activate --session "C:\path\to\session"`.
-Follow the prompts to move the computer to home Wi-Fi and supply the robot's
-home-network IP. Activation checks SSH, control and the web interface before
-accepting local mode. Preserve the session and backup if any step fails.
+On Windows, run `../computer/install-from-windows.cmd`; the same continuation
+selection is available. Preserve the session and backup if any step fails.
 
 See also the [installation guide](../README.md).

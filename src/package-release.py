@@ -109,12 +109,10 @@ def stage_package(root, label="dev"):
 
     uart_dir = root / 'uart-only-variant'
     for name in (
-        'install-from-linux-step02-ssh.sh',
-        'install-from-windows-step02-ssh.cmd',
         'install-from-linux-step01-uart-ssh.sh', 'install-from-windows-step01-uart-ssh.cmd',
     ):
         copy(REPO / 'installer/uart-only-variant' / name, Path('uart-only-variant') / name)
-    for name in ('install-from-linux-step01-uart-ssh.sh', 'install-from-linux-step02-ssh.sh'):
+    for name in ('install-from-linux-step01-uart-ssh.sh',):
         (uart_dir / name).chmod(0o755)
 
     (root / 'VERSION').write_text(label+'\n')

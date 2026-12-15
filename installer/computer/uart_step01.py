@@ -451,7 +451,8 @@ def main():
         fingerprint = hashlib.sha256(public.encode()).digest()
         print('SSH key fingerprint: SHA256:' + base64.b64encode(fingerprint).decode().rstrip('='))
         print('Raw UART log: ' + str(session / 'uart-bootstrap.txt'))
-        print('Next: run install-from-linux-step02-ssh.sh with this session.')
+        print('Next: rerun the official installer and choose “Continue UART session”,')
+        print('or pass --uart-session ' + str(session) + ' to the official wizard.')
     except Exception as exc:
         partial = getattr(shell, 'last_output', '')
         if partial:
