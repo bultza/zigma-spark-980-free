@@ -66,6 +66,12 @@ session path manually. It then asks for the pairing host, SSH port, robot name
 and installer address. For scripts or QEMU, the explicit form remains
 `install-from-linux-step02-ssh.sh stage ...`.
 
+For a physical robot, the guide pauses before SSH: hold POWER for about ten
+seconds, wait for the `ROBOT###` pairing access point, connect the computer to
+it, and then press Enter. A QEMU session is different: the QEMU runner must be
+alive and its lab overlay creates the pairing AP; Step 02 does not create it by
+itself.
+
 On Windows, use `install-from-windows-step02-ssh.cmd stage`.
 Select the completed Step 01 session when prompted. The installer checks the
 firmware, saves and verifies a NOR backup, and stages the Full installation.

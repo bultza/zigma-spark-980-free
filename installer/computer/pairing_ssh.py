@@ -125,7 +125,17 @@ def guided():
         print('Invalid session selection. Choose a listed number or 0.')
     is_qemu = qemu_session(session)
     if is_qemu:
-        print('QEMU UART session detected; defaulting to SSH 127.0.0.1:22099.')
+        print('QEMU UART session detected.')
+        print('The QEMU runner must still be running; its lab overlay prepares the pairing AP.')
+        print('This is not a physical robot pairing action.')
+    else:
+        print('Before continuing, put the physical robot into pairing mode:')
+        print('  1. Hold POWER for about 10 seconds until the robot announces/opens ROBOT###.')
+        print('  2. Connect this computer to that ROBOT### Wi-Fi network.')
+        print('  3. Keep the UART-installed robot powered and press Enter here.')
+        input('Press Enter when the pairing AP is connected: ')
+    if is_qemu:
+        print('QEMU defaults: SSH 127.0.0.1:22099; installer address 192.168.99.2.')
     host_default = '127.0.0.1' if is_qemu else '192.168.99.1'
     ssh_port_default = '22099' if is_qemu else '22'
     installer_default = '192.168.99.2' if is_qemu else 'auto'
