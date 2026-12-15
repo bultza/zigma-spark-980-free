@@ -75,7 +75,7 @@
             "/root/etc/udhcpc.script": "7f9428aae1e5f35592b21e418c3d366cc91c7c6e58e07a02771d929f1a0f8a7a"
           },
           "navigation_calibration_template_sha256": "317847c0c71912c8db075a1af2bf22e61632768507c8a978243a9bfdbab73306",
-          "note": "ABIR X8 Issue12 direct kernel20 with the exact RoboJet app/navigation pair and ABIR startup/Wi-Fi files. Preserve device-specific numeric navigation calibration. Reconstructed image boot and pairing AP verified with QEMU lab adapters; Full activation, upgrade and original ABIR hardware remain unverified. Forfoxy RC10 patches are not included."
+          "note": "ABIR X8 Issue12 direct kernel20 with the exact RoboJet app/navigation pair and ABIR startup/Wi-Fi files. Preserve device-specific numeric navigation calibration. Reconstructed image boot and pairing AP verified in the isolated lab; Full activation, upgrade and original ABIR hardware remain unverified. Forfoxy RC10 patches are not included."
         },
         {
           "name": "zigma-spark-980-issue20-kernel20",
@@ -248,7 +248,7 @@
             "/dev/mtd2": "0e912343ba5e0ce27e302c3b98b0755540be6c503838d6bf8cca0633d2300d3c",
             "/dev/mtd3": "84f570dfc1bcdf115e7e009025861a5c2b0a72be6d6315b28a1828e50fcc065f"
           },
-          "note": "RoboJet X-Style Issue16 exact native pair. QEMU telemetry trial only; control, navigation RAM and physical hardware are unverified. Preserve original calibration. Also accepts the exact reviewed Ciccia Camsense startup hash; no template exception for that adaptation.",
+          "note": "RoboJet X-Style Issue16 exact native pair. Telemetry trial only; control, navigation RAM and physical hardware are unverified. Preserve original calibration. Also accepts the exact reviewed Ciccia Camsense startup hash; no template exception for that adaptation.",
           "navigation_calibration_template_sha256": "00302fe847aba66a83fa1c6e622ca309e50b045419a9bfde6bac5abb39208360",
           "navigation_startup_alternative_sha256": "218ad582d45857a9733f9fac9b635b1ee4561f04be7d92037693b378b6a635a8"
         }

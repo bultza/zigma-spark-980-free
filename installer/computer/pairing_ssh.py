@@ -86,16 +86,6 @@ def choose_uart_session():
     return session
 
 
-def qemu_session(session):
-    """Return whether Step 01 was run against the private QEMU UART lab."""
-    try:
-        device = json.loads((session / 'device.json').read_text())
-        tty = str(device.get('tty', ''))
-    except (OSError, ValueError):
-        tty = ''
-    return '/qemu-' in tty or '/attempt-' in tty or 'qemu-' in tty
-
-
 def guided():
     """Interactive Step 02 entry point matching the normal installer style."""
     print('Zigma Free installer ' + installer.package_version() +
@@ -123,22 +113,14 @@ def guided():
         except (ValueError, EOFError):
             pass
         print('Invalid session selection. Choose a listed number or 0.')
-    is_qemu = qemu_session(session)
-    if is_qemu:
-        print('QEMU UART session detected.')
-        print('The QEMU runner must still be running; its lab overlay prepares the pairing AP.')
-        print('This is not a physical robot pairing action.')
-    else:
-        print('Before continuing, put the physical robot into pairing mode:')
-        print('  1. Hold POWER for about 10 seconds until the robot announces/opens ROBOT###.')
-        print('  2. Connect this computer to that ROBOT### Wi-Fi network.')
-        print('  3. Keep the UART-installed robot powered and press Enter here.')
-        input('Press Enter when the pairing AP is connected: ')
-    if is_qemu:
-        print('QEMU defaults: SSH 127.0.0.1:22099; installer address 192.168.99.2.')
-    host_default = '127.0.0.1' if is_qemu else '192.168.99.1'
-    ssh_port_default = '22099' if is_qemu else '22'
-    installer_default = '192.168.99.2' if is_qemu else 'auto'
+    print('Before continuing, put the robot into pairing mode:')
+    print('  1. Hold POWER for about 10 seconds until the robot announces/opens ROBOT###.')
+    print('  2. Connect this computer to that ROBOT### Wi-Fi network.')
+    print('  3. Keep the UART-installed robot powered and press Enter here.')
+    input('Press Enter when the pairing AP is connected: ')
+    host_default = '192.168.99.1'
+    ssh_port_default = '22'
+    installer_default = 'auto'
     host = input(f'Pairing SSH host [{host_default}]: ').strip() or host_default
     ssh_port_text = input(f'SSH port [{ssh_port_default}]: ').strip() or ssh_port_default
     name = input('Robot name [Vacuum]: ').strip() or 'Vacuum'
@@ -164,7 +146,7 @@ def pin_first_host_key(host, path, ssh_port=22):
         sock = socket.create_connection((host, ssh_port), timeout=8)
     except OSError as exc:
         raise ValueError('Cannot reach pairing SSH at {}:{}; check the robot AP or '
-                         'use QEMU 127.0.0.1:22099. ({})'.format(host, ssh_port, exc)) from exc
+                         'verify the host and port. ({})'.format(host, ssh_port, exc)) from exc
     transport = paramiko.Transport(sock)
     try:
         transport.start_client(timeout=8)
@@ -327,7 +309,7 @@ def main():
     first.add_argument('--session', type=Path)
     first.add_argument('--port', type=int, default=8000)
     first.add_argument('--ssh-port', type=int, default=22,
-                       help='SSH port (default 22; QEMU loopback labs may use 22099)')
+                       help='SSH port (default 22)')
     first.add_argument('--installer-host',
                        help='Address embedded in the robot download URL (defaults to the local Wi-Fi address)')
     first.add_argument('--installer-bind', default='0.0.0.0',

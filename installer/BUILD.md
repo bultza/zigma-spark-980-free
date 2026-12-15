@@ -397,7 +397,7 @@ need dedicated migrations; the existing S04/S51 timezone migration is retained.
 Regression tests exercise script inclusion, inventory validation, acceptance,
 disconnection rollback, restored permissions, invalid-shell rejection before
 any write, service failure and preservation of concurrent edits. These are host
-fixtures, not a physical-robot or complete QEMU upgrade validation.
+fixtures, not a physical-robot or complete upgrade validation.
 
 ## Informational deployment label
 

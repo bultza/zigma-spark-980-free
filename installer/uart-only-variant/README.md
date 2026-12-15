@@ -63,14 +63,12 @@ sh install-from-linux-step02-ssh.sh
 The guided launcher prints the package version, lists completed Step 01 sessions
 from `~/Zigma/` and `/tmp/zigma-session*`, and lets you choose one or enter a
 session path manually. It then asks for the pairing host, SSH port, robot name
-and installer address. For scripts or QEMU, the explicit form remains
+and installer address. For scripted use, the explicit form remains
 `install-from-linux-step02-ssh.sh stage ...`.
 
-For a physical robot, the guide pauses before SSH: hold POWER for about ten
-seconds, wait for the `ROBOT###` pairing access point, connect the computer to
-it, and then press Enter. A QEMU session is different: the QEMU runner must be
-alive and its lab overlay creates the pairing AP; Step 02 does not create it by
-itself.
+Before SSH, the guide pauses: hold POWER for about ten seconds, wait for the
+`ROBOT###` pairing access point, connect the computer to it, and then press
+Enter. Step 02 does not put the robot into pairing mode itself.
 
 On Windows, use `install-from-windows-step02-ssh.cmd stage`.
 Select the completed Step 01 session when prompted. The installer checks the
