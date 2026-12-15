@@ -114,6 +114,7 @@ class UartShell:
         deadline = time.monotonic() + self.timeout
         while token not in self.buffer:
             if time.monotonic() >= deadline:
+                self.last_output = bytes(self.buffer).decode(errors='replace')
                 raise TimeoutError('UART did not return ' + repr(token.decode(errors='replace')))
             data = self.read()
             if data:
@@ -207,8 +208,9 @@ class UartShell:
                     log('UART payload upload: {}/{} chunks.'.format(index, len(chunks)))
             log('Executing the remote bootstrap and collecting its report.')
             output += self._run_line(
-                'uudecode -o - ' + remote + ' | gzip -d | sh; rc=$?; '
-                'rm -f ' + remote + '; exit $rc')
+                'if uudecode -o - ' + remote + ' | gzip -d | sh; '
+                'then rc=0; else rc=$?; fi; rm -f ' + remote + '; '
+                'test "$rc" -eq 0')
             return output
         return self._run_line(command)
 
