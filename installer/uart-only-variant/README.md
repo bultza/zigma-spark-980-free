@@ -14,14 +14,24 @@ has this client. A timeout or invalid response also cannot identify the variant.
 
 ## Opening the robot and connecting UART
 
+Before opening the robot, buy a **3.3 V TTL USB-to-UART adapter** (available on
+Amazon or AliExpress) and **three Arduino-style jumper wires**. For **V2022**,
+use three **female-to-female** wires; for **V2020**, use three **female-to-male**
+wires. Choose an adapter with clearly labelled RX, TX and GND pins and a
+selectable voltage jumper.
+
+> **WARNING — Set the adapter's jumper to 3.3 V before connecting it to the
+> robot. A 5 V setting could damage the robot.** Check the jumper position
+> again before powering the robot. Never connect the adapter's VCC pin.
+
 Follow the photos in order. At each fork, photos marked **a** show the
 **V2022** hardware and photos marked **b** show the **V2020** hardware.
 `step09ab` is a close-up of the V2022 header. Use the photo for your own board
 revision; do not assume that another revision has the same pinout.
 
-Use a **3.3 V TTL** USB-to-UART adapter, not RS-232 or 5 V signalling. The
-console uses **115200 baud, 8N1, no flow control**. Connect adapter RX to robot
-TX, adapter TX to robot RX, and GND to GND. **Do not connect adapter VCC.**
+Do not use an RS-232 adapter. The console uses **115200 baud, 8N1, no flow
+control**. Connect adapter RX to robot TX, adapter TX to robot RX, and GND to
+GND.
 
 ### Preparation and opening
 
@@ -42,9 +52,9 @@ labels rather than relying on wire colors alone.
 on the V2020 arrangement shown in 03b, unplug it directly from the bottom PCB.
 Pull on the connector bodies, not the wires.
 
-![Battery lead unplugged](img/step03.jpg)
-
-![V2020 battery socket on the bottom PCB](img/step03b.jpg)
+| V2022: battery lead | V2020: bottom PCB socket |
+| --- | --- |
+| <a href="img/step03.jpg"><img src="img/step03.jpg" alt="Battery lead unplugged on V2022" width="360"></a> | <a href="img/step03b.jpg"><img src="img/step03b.jpg" alt="Battery socket on the V2020 bottom PCB" width="360"></a> |
 
 **04 — Remove the dust bin and the eight screws under the front bumper.**
 
@@ -65,17 +75,17 @@ other screws in place.
 disconnect the LIDAR button and LIDAR connectors marked in 07a. On V2020,
 disconnect the single LIDAR button connector marked in 07b.
 
-![V2022 top-shell connectors](img/step07a.jpg)
-
-![V2020 top-shell connector](img/step07b.jpg)
+| V2022: two connectors | V2020: one connector |
+| --- | --- |
+| <a href="img/step07a.jpg"><img src="img/step07a.jpg" alt="V2022 top-shell LIDAR and LIDAR button connectors" width="360"></a> | <a href="img/step07b.jpg"><img src="img/step07b.jpg" alt="V2020 top-shell LIDAR button connector" width="360"></a> |
 
 **08 — Locate the UART connection for your board.** In V2022 it is the header
 on the chassis board (08a). In V2020 it is on the CPU Linux board; 08b also
 identifies the separate chassis board.
 
-![V2022 chassis board and UART header](img/step08a.jpg)
-
-![V2020 CPU Linux board, chassis board and UART connection](img/step08b.jpg)
+| V2022: chassis board | V2020: CPU Linux board and chassis board |
+| --- | --- |
+| <a href="img/step08a.jpg"><img src="img/step08a.jpg" alt="V2022 chassis board and UART header" width="360"></a> | <a href="img/step08b.jpg"><img src="img/step08b.jpg" alt="V2020 CPU Linux board, chassis board and UART connection" width="360"></a> |
 
 ### UART wiring and power
 
@@ -93,9 +103,9 @@ photos in 08b and 10b.
 green is robot TX, and blue is GND. Match the electrical labels on your own
 adapter: robot TX → adapter RX; robot RX ← adapter TX.
 
-![V2022 UART leads on the header](img/step10a.jpg)
-
-![V2020 UART leads on the CPU Linux board](img/step10b.jpg)
+| V2022: female-to-female leads | V2020: female-to-male leads |
+| --- | --- |
+| <a href="img/step10a.jpg"><img src="img/step10a.jpg" alt="V2022 UART leads on the header" width="360"></a> | <a href="img/step10b.jpg"><img src="img/step10b.jpg" alt="V2020 UART leads on the CPU Linux board" width="360"></a> |
 
 **11 — Reconnect the battery and switch the robot on** only after checking the
 wiring and keeping loose boards and leads clear of moving parts.
