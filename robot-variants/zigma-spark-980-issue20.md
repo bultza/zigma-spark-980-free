@@ -26,6 +26,11 @@ Zigma Spark 980 with the **direct, Linux 4.14.14 #20** base identified by partit
 
 ## 2. Identity and provenance
 
+### Rootfs `/version`
+
+`2b8a8b4b0 2020.06.09 14:18:39`. No complete Issue20 NOR was supplied. Its reported rootfs SHA-256 `48345cb4721ed905ad2e9613730e9b38088d14156ea83a15eb99b09816194243` matches the received Ciccio rootfs exactly, so the `/version` value shown here is inferred from those identical partition bytes, not read from an Issue20 dump. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
+
+
 The owner identifies the label as **Zigma Spark 980** and reports German firmware; a commercial firmware version is unknown. Evidence is the [full-install diagnostic posted in issue 20](https://github.com/bultza/zigma-spark-980-free/issues/20#issuecomment-7355338780), dated 2026-12-01, rather than a received and audited complete NOR image.
 
 | Property | Value |

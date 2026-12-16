@@ -28,7 +28,7 @@ One technical dossier per received firmware case, with the same numbered structu
 ## Y-pattern mopping and Do not disturb
 
 Source support was added on 10 December 2026 for all six exact app-server hashes
-used by the 17 dossiers above. Each compatibility table records the evidence for
+used by the 18 dossiers above. Each compatibility table records the evidence for
 its own case. Shared executable hashes establish software contracts; they do not
 transfer physical validation between robots. The Issue36 owner confirmed the
 RC32 controls on Issue04 and reported that DND mutes voice prompts. Physical
@@ -41,6 +41,24 @@ be configured beforehand. Accessory changes do not reset either setting. The sha
 is the canonical description of the UI, API, cache semantics and required
 component versions. These are source capabilities, not a claim that an older
 release package contains them. Partial cases below retain their unknowns.
+
+## Rootfs `/version` comparison
+
+The file in the base SquashFS records an image build identifier and timestamp.
+It does not identify the installed app, voice pack, MCU firmware or installation
+date. Each dossier records the exact value and its evidence source.
+
+| Rootfs `/version` | Variants |
+| --- | --- |
+| `c94e41e38 2019.08.07 15:02:34` | OKAMI Issue15 |
+| `28f784ecd 2019.11.11 10:05:29` | Zigma Issue01b, Zigma Issue10, RoboJet Issue08; ABIR Issue40 inferred from its reported matching rootfs hash |
+| `2b8a8b4b0 2020.06.09 14:18:39` | Ciccio, Caccamora, Puron Issue03, ABIR Issue12; Zigma Issue20 inferred from its reported matching rootfs hash |
+| `f2e39dec5 2020.11.09 16:19:44` | Ciccia, Zigma Issue04, Puron Issue01a, OKAMI Issue09, RoboJet Issue16 |
+| `2bec86209 2021.05.14 08:56:00 4.14.201.A.H` | Zigma Issue34 |
+| `f51e90cb5 2021.10.21 09:17:33 4.14.202.A.H` | Zigma UART 2026-12-12; FW4.5.56 inferred from its documented matching rootfs hash |
+
+Matching `/version` values reflect a shared base image. They do not establish
+matching writable data, native binaries or physical hardware.
 
 ## Flash geometry quick comparison
 

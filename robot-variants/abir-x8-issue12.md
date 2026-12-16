@@ -33,6 +33,11 @@ Linux 4.14.14 **#20**, **direct** flash layout, **robojet** native protocol fami
 
 ## 2. Identity and provenance
 
+### Rootfs `/version`
+
+`2b8a8b4b0 2020.06.09 14:18:39`. The supplied Issue12 NOR has erased JFFS2 data, but its intact rootfs partition has SHA-256 `48345cb4721ed905ad2e9613730e9b38088d14156ea83a15eb99b09816194243`. Its `/version` value shown here was read directly from that supplied rootfs. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
+
+
 | Property | Value |
 | --- | --- |
 | Case | abir-x8/issue-12 |

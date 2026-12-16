@@ -33,6 +33,11 @@ Linux 4.14.14 **#34**, **overlay** flash layout, **russian** native protocol fam
 
 ## 2. Identity and provenance
 
+### Rootfs `/version`
+
+`f51e90cb5 2021.10.21 09:17:33 4.14.202.A.H`. The referenced FW4.5.56 NOR is not present in this workspace. Its documented rootfs SHA-256 `b3e2dc6afc1a57ab13dd1dafff74e158b6d0cfb280c7bbee40d3a7f01e271efc` matches the received UART 2026-12-12 rootfs exactly. The `/version` value shown here is therefore inferred from the identical partition, not freshly read from the FW4.5.56 NOR. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
+
+
 | Property | Value |
 | --- | --- |
 | Case | zigma-spark-980/fw-4.5.56 |

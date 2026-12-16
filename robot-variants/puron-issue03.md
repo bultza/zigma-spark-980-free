@@ -33,6 +33,11 @@ Linux 4.14.14 **#20**, **direct** flash layout, **puron** native protocol family
 
 ## 2. Identity and provenance
 
+### Rootfs `/version`
+
+`2b8a8b4b0 2020.06.09 14:18:39`. The `/version` file was read directly from the rootfs partition of the received NOR image. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
+
+
 | Property | Value |
 | --- | --- |
 | Case | puron/issue-03 |

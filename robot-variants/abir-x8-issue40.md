@@ -29,6 +29,11 @@ results supplied in the issue, not an independent hardware test by this project.
 
 ## 2. Identity and provenance
 
+### Rootfs `/version`
+
+`28f784ecd 2019.11.11 10:05:29`. No Issue40 NOR was supplied. Its reported rootfs SHA-256 `4034127dee238bc823c90b6a5afb5ee66f3efed64cd8d9130019d23b1ec872a3` matches the received Issue01b rootfs exactly, so the `/version` value shown here is inferred from those identical partition bytes, not read from an Issue40 dump. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
+
+
 Public hashes and user tests from [Issue 40](https://github.com/bultza/zigma-spark-980-free/issues/40).
 Marketed as iHub X8 in Argentina; WeBack app. No NOR image was supplied or inspected.
 This is distinct from the RoboJet-family [ABIR Issue 12](abir-x8-issue12.md).

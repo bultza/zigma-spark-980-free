@@ -26,6 +26,11 @@ This identifies executable contracts, not the owner's language or hardware revis
 
 ## 2. Identity and provenance
 
+### Rootfs `/version`
+
+`2bec86209 2021.05.14 08:56:00 4.14.201.A.H`. The `/version` file was read directly from the rootfs partition of the received NOR image. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
+
+
 The owner supplied a 32 MiB NOR backup and its verification metadata for
 [issue #34](https://github.com/bultza/zigma-spark-980-free/issues/34).
 Capture time: **2026-12-05 00:36:17 UTC**. The image matches both recorded full

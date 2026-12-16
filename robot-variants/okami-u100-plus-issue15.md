@@ -33,6 +33,11 @@ Linux 4.14.14 **#11**, **direct** flash layout, **issue15** native protocol fami
 
 ## 2. Identity and provenance
 
+### Rootfs `/version`
+
+`c94e41e38 2019.08.07 15:02:34`. The `/version` file was read directly from the rootfs partition of the received NOR image. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
+
+
 The supported navigation identity is now the reconstructed executable (`74781c54f9f95f30a2783d3a156fd47aaa5e40a16840ddd9281071e0c03317c6`). The owner [confirmed on 2026-12-02](https://github.com/bultza/zigma-spark-980-free/issues/15#issuecomment-7357799990) that driving, cleaning and the clean/dock buttons work without the previous SIGSEGV. The received executable (`7c9cbd01f1f115252ac5af002e7e17c8fcff745a3d43fe20a7dbc124f6672bc7`) had a missing 4-KiB Ceres table page and is retained below only as historical dump provenance, not as an accepted navigation build. Installation does not repair or replace vendor binaries automatically. The Issue15 kernel11 and Ciccia kernel23 profiles now require the repaired hash; other variant identities are unchanged.
 
 This confirmation does not validate every feature: the owner separately reports fan/volume behavior and missing position telemetry. Those limitations are not resolved by changing the profile hash.

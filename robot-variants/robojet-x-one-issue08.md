@@ -33,6 +33,11 @@ Linux 4.14.14 **#16**, **direct** flash layout, **robojet** native protocol fami
 
 ## 2. Identity and provenance
 
+### Rootfs `/version`
+
+`28f784ecd 2019.11.11 10:05:29`. The `/version` file was read directly from the rootfs partition of the received NOR image. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
+
+
 | Property | Value |
 | --- | --- |
 | Case | robojet-x-one/issue-08 |

@@ -29,6 +29,11 @@ operation remain untested on this hardware.
 
 ## 2. Identity and provenance
 
+### Rootfs `/version`
+
+`f51e90cb5 2021.10.21 09:17:33 4.14.202.A.H`. The `/version` file was read directly from the rootfs partition of the received NOR image. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
+
+
 The sample was acquired through UART on 2026-12-12. Its original NOR and device
 configuration remain private. Runtime SHA256 checks on 2026-12-13 matched the
 archived app, navigation and cloud client. The profile name identifies this sample.
