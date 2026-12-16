@@ -45,6 +45,57 @@ static cJSON *sessions_catalog(void) {
     return cJSON_Duplicate(cached, 1);
 }
 
+/* A vendor report has wall times without a zone, and some builds write UTC whatever TZ says. The
+ * record is stored as the report arrives, so its file time shows which zone the end time used. */
+static bool sessions_wall(const char *text, bool utc, time_t *at) {
+    struct tm tm = {0};
+    if (sscanf(text, "%d-%d-%d %d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour,
+               &tm.tm_min) != 5)
+        return false;
+    tm.tm_year -= 1900;
+    tm.tm_mon--;
+    tm.tm_isdst = -1;
+    *at = utc ? timegm(&tm) : mktime(&tm);
+    return *at != (time_t)-1;
+}
+
+static bool sessions_arrived(time_t end, time_t stored) {
+    /* The end time has no seconds; delivery takes moments. Zones differ by at least 30 min. */
+    return stored >= end - 60 && stored <= end + 600;
+}
+
+static void sessions_times(cJSON *catalog) {
+    cJSON *row;
+    cJSON_ArrayForEach(row, get(catalog, "items")) {
+        if (strcmp(str(row, "time_basis", ""), "native_local_time_timezone_unknown"))
+            continue;
+        const char *id = cJSON_GetStringValue(cJSON_GetArrayItem(get(row, "record_events"), 0));
+        char file[1200], a[32], b[32];
+        struct stat st;
+        if (!id || !core_records_dir ||
+            snprintf(file, sizeof file, "%s/record-%s.json", core_records_dir, id) >=
+                (int)sizeof file ||
+            lstat(file, &st))
+            continue;
+        time_t start, end;
+        if (sessions_wall(str(row, "ended", ""), false, &end) &&
+            sessions_arrived(end, st.st_mtime)) {
+            setstr(row, "time_basis", "robot_local_time");
+            continue;
+        }
+        struct tm tm;
+        if (!sessions_wall(str(row, "ended", ""), true, &end) ||
+            !sessions_arrived(end, st.st_mtime) ||
+            !sessions_wall(str(row, "started", ""), true, &start) || !localtime_r(&start, &tm) ||
+            !strftime(a, sizeof a, "%Y-%m-%d %H:%M", &tm) || !localtime_r(&end, &tm) ||
+            !strftime(b, sizeof b, "%Y-%m-%d %H:%M", &tm))
+            continue; /* No proof: keep the vendor text and its unknown zone. */
+        setstr(row, "started", a);
+        setstr(row, "ended", b);
+        setstr(row, "time_basis", "native_utc_converted");
+    }
+}
+
 /* Local snapshots supplement native history; never masquerade as native records. */
 static void sessions_local(cJSON *catalog) {
     char file[1024];
@@ -113,6 +164,7 @@ static bool sessions_api(int fd, const char *method, const char *url) {
         cJSON_AddBoolToObject(catalog, "available", false);
     } else
         cJSON_AddBoolToObject(catalog, "available", true);
+    sessions_times(catalog);
     sessions_local(catalog);
     if (!strcmp(url, "/api/sessions")) {
         json_response(fd, 200, catalog);
