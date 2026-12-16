@@ -14,15 +14,12 @@ has this client. A timeout or invalid response also cannot identify the variant.
 
 ## Opening the robot and connecting UART
 
-Before opening the robot, buy a **3.3 V TTL USB-to-UART adapter** (available on
-Amazon or AliExpress) and **three Arduino-style jumper wires**. For **V2022**,
-use three **female-to-female** wires; for **V2020**, use three **female-to-male**
-wires. Choose an adapter with clearly labelled RX, TX and GND pins and a
-selectable voltage jumper.
+Buy these two items before opening the robot:
 
-> **WARNING — Set the adapter's jumper to 3.3 V before connecting it to the
-> robot. A 5 V setting could damage the robot.** Check the jumper position
-> again before powering the robot. Never connect the adapter's VCC pin.
+- A **3.3 V TTL USB-to-UART adapter** with clearly labelled RX, TX and GND
+  pins and a selectable voltage jumper (available on Amazon or AliExpress).
+- **Three Arduino-style jumper wires:** female-to-female for **V2022**, or
+  female-to-male for **V2020**.
 
 Follow the photos in order. At each fork, photos marked **a** show the
 **V2022** hardware and photos marked **b** show the **V2020** hardware.
@@ -39,6 +36,11 @@ GND.
 labels rather than relying on wire colors alone.
 
 ![USB-to-UART adapter](img/step00.jpg)
+
+> [!CAUTION]
+> **WARNING: Set the adapter's jumper to 3.3 V before connecting it to the
+> robot. A 5 V setting could damage the robot.** Check the jumper position
+> again before powering the robot. Never connect the adapter's VCC pin.
 
 **01 — Switch the robot off and disconnect the charger.**
 
