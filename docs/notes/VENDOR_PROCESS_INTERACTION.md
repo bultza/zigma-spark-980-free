@@ -23,8 +23,8 @@ the vendor's own format.
 
 | Queue key | Receiver (checked) | Used by | What is sent |
 |---|---|---|---|
-| `ftok("/",1)` | `wifi_app_server_grit` | `zigma_observe.c`, `zigma_options.c`, `zigma_area.c`, `zigma_zones.c`, `zigma_map_library.h`, `zigma_map_restore.h`, `zigma_navigation.h` | JSON text in the cloud/app protocol, e.g. type 8 `{"ProtocolVersion":"1.0"}` asks for system info; type 9 restores or deletes a map; type 1 clears |
-| `ftok("/",14)` | `demo_rplidar` | `zigmactl.c`, `zigma_map_delete_puron.h`, `zigma_zones.c`, `zigma_area.c` | Binary frames `[len32][AA 03 b0 b1 b2 checksum]` for movement commands (`send_command` in `zigmactl.c`), plus zone and map-ID messages |
+| `ftok("/",1)` | `wifi_app_server_grit` | `zigma_observe.c`, `zigma_options.c`, `zigma_area.c`, `zigma_area_command.h` (`zigmactl cleanzone`), `zigma_zones.c`, `zigma_map_library.h`, `zigma_map_restore.h`, `zigma_navigation.h` | JSON text in the cloud/app protocol, e.g. type 8 `{"ProtocolVersion":"1.0"}` asks for system info; type 9 restores or deletes a map; type 1 clears |
+| `ftok("/",14)` | `demo_rplidar` | `zigmactl.c`, `zigma_map_delete_puron.h`, `zigma_map_delete_issue04.h`, `zigma_zones.c`, `zigma_area.c` | Binary frames `[len32][AA 03 b0 b1 b2 checksum]` for movement, fan and water-flow commands (`send_command` in `zigmactl.c`), plus zone and map-ID messages. Saved-map deletion on Puron and Issue04 is type 27 `{u32 length, u32 id}` (`navigation_map_send`), because the Issue04 app server crashes on its own delete message |
 | `ftok("/",1..4)`: request queue, response queue, 200 KB shared memory, 2 semaphores | `wifi_app_server_grit` (zigma side attaches only) | `zigma_local_ipc.c`, `zigma_core.c` | `zigma-core` takes the place of the vendor cloud client. It sends `{"Connected":true}` and `{"send_map_flag":true}`, reads replies from the response queue, and reads the map from shared memory (attached `SHM_RDONLY`) |
 
 Before every send there is a safety check. `msgctl(IPC_STAT)` returns the PID

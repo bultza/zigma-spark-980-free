@@ -74,22 +74,22 @@ Every command follows the same pattern:
 1. **Web UI → agent.** The page sends `POST /api/commands` with the web token (`Authorization: Bearer …`). Requests without the token are refused.
 2. **Agent checks the state.** Before doing anything that moves the robot or changes its map, the agent checks the latest observed status:
    - Is there an error?
-   - Is the robot idle (for example, area cleaning needs `Standby`, charging or paused)?
+   - Is the robot idle (for example, area cleaning needs `Standby`, charging, finished (`CleanDone`), asleep (`Hibernating`) or paused)?
    - Is the status fresh?
    - Does the request match the map currently loaded?
    The web page applies the same rules to grey out buttons, but the agent decides.
 3. **Agent runs one helper.** Each helper knows one message format, sends it, and exits.
-4. **Some helpers check who is listening.** `zigma-area-arm`, `zigma-zones-arm`, `zigma-maps-arm` and manual driving ask the kernel which process reads the target queue, hash that process's executable, and refuse to send unless it is a reviewed factory build. A message with the wrong format for a given firmware could confuse it.
-   `zigmactl` (clean, pause, resume, dock, fan, goto) and `zigma-options-arm` send **without** this check. For them, the only protection is the installer's firmware check: Zigma Free is installed in full only on recognised firmware.
+4. **Some helpers check who is listening.** `zigma-area-arm`, `zigma-zones-arm`, `zigma-maps-arm`, `zigmactl cleanzone` and manual driving ask the kernel which process reads the target queue, hash that process's executable, and refuse to send unless it is a reviewed factory build. A message with the wrong format for a given firmware could confuse it.
+   The other `zigmactl` commands (clean, mop, pause, resume, dock, fan, water flow, goto) and `zigma-options-arm` send **without** this check. For them, the only protection is the installer's firmware check: Zigma Free is installed in full only on recognised firmware.
 5. **Factory program acts.** The app server or navigation receives the message exactly as if it came from the old phone app or cloud.
 
 | What you do in the web UI | Helper | Queue | Who receives it |
 |---|---|---|---|
-| Clean, pause, resume, return to dock, fan level | `zigmactl` | 14 | navigation |
-| Clean an area (rectangle) | `zigma-area-arm` | 1 | app server |
+| Clean, mop, pause, resume, return to dock, fan level, water flow | `zigmactl` | 14 | navigation |
+| Clean an area (rectangle) | `zigma-area-arm` (web UI), `zigmactl cleanzone` (SSH) | 1 | app server |
 | Go to a point, park at the dock | `zigmactl goto…` | 1 | app server |
 | Edit no-go zones | `zigma-zones-arm` | 1 (14 on Puron builds) | app server (navigation) |
-| Restore or delete a saved map | `zigma-maps-arm` | 1 or 14, depends on the build | app server / navigation |
+| Restore or delete a saved map | `zigma-maps-arm` | 1 or 14, depends on the build (deleting goes straight to navigation on Puron and, since Maps V1.25, Issue04) | app server / navigation |
 | Volume, crossing thresholds, continue after recharge | `zigma-options-arm` | 1 | app server |
 | Name, time zone, NTP | `zigma-settings` | none | Linux only |
 | Reboot | `zigmactl reboot` | none | Holds the AM380 in reset with the factory `hold380`, then reboots Linux, so both processors restart together |
@@ -161,7 +161,8 @@ Rules that keep maps safe:
   - It sends the import message on queue 1.
   - The app server then replaces its catalog and loads the map.
   - Until the robot confirms the new map, the agent hides map geometry, so that you don't draw zones on a map that is about to change. See the [pending map restoration guard](../src/README.md#pending-map-restoration-guard).
-- **Deleting / clearing** native maps uses a build-specific factory message and needs an idle robot.
+- **Deleting / clearing** native maps uses a build-specific factory message and needs an idle robot. On Issue04 (Spark 980 firmware 4.5.56) the app server's own delete message crashes it, so `zigma-maps-arm` sends the delete to navigation on queue 14 instead, as it already did for Puron. Clearing the active map still goes through the app server.
+- **Saved maps can be rendered on a computer.** `src/computer/map-render` reuses the robot's own map decoder to turn copied `MAP_<slot>` files into full-resolution PNG/JPG images, instead of the small preview the robot serves.
 - **No-go zones and area cleaning** carry a `map_context`. If the robot has loaded a different map since the page was drawn, the agent refuses the command instead of applying coordinates to the wrong map.
 
 ## Physical controls: IR remote, buttons and the dock
@@ -238,7 +239,7 @@ On boot, BusyBox `init` runs the start scripts in `/root/etc/init.d` in order:
 ## Design rules worth knowing
 
 - **Factory code is used, never modified.** No factory executable is patched or replaced. Zigma Free only stops two of them (`ygclient`, `daemon`) and takes their place.
-- **Exact identity before installing, and before complex commands.** The installer installs the full stack only on firmware whose SHA-256 hashes are all listed in a profile; unknown firmware gets SSH only. The observer and the area, zones, maps and manual-drive helpers also check the running program's hash each time. Basic commands (`zigmactl`, `zigma-options-arm`) rely on the install-time check.
+- **Exact identity before installing, and before complex commands.** The installer installs the full stack only on firmware whose SHA-256 hashes are all listed in a profile; unknown firmware gets SSH only. The observer, the area, zones, maps and manual-drive helpers, and `zigmactl cleanzone` also check the running program's hash each time. The other basic commands (`zigmactl`, `zigma-options-arm`) rely on the install-time check.
 - **Read-only where possible.** Status, maps and LiDAR are observed. Commands are short, one-shot messages in the factory's own format.
 - **The robot decides.** A sent command is not a finished action. The UI shows what the robot reports afterwards.
 - **Local only.** No cloud. The only internet traffic is NTP time sync (`time.google.com` by default) and, if you set it up, Telegram.
@@ -262,9 +263,9 @@ Replacing them is the long-term plan in the [main README](../README.md#plan-for-
 | Using the robot day to day | [USAGE.md](../USAGE.md) |
 | Board wiring | [hardware-connections.md](hardware-connections.md) |
 | Agent / API | `src/robot/src/zigma_agent.c` |
-| Observer | `src/robot/src/zigma_observe.c`, `zigma_app_profile.h`, `zigma_navigation_profile.h` |
+| Observer | `src/robot/src/zigma_observe.c`, `zigma_app_profile.h`, `zigma_navigation_profile.h`; state names in [STATE_READERS.md](../src/robot/STATE_READERS.md) |
 | Reply bridge | `src/robot/src/zigma_core.c`, `zigma_local_ipc.c` |
-| Maps | `src/robot/src/zigma_maps.c`, `zigma_map_*.h` |
+| Maps | `src/robot/src/zigma_maps.c`, `zigma_map_*.h`; host renderer in `src/computer/map-render/` |
 | Web UI | `src/web/app.js` |
 | Boot and mode | `installer/robot/src/zigma-mode`, `zigma-free-service`, `installer/robot/activate.sh` |
 
