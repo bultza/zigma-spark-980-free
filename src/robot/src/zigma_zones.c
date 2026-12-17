@@ -54,6 +54,7 @@ static bool zones_refresh_pair(const char *app, const char *nav) {
 }
 
 #include "zigma_queue_identity.h"
+#include "zigma_rooms_command.h"
 
 /* Puron lacks forbidden_zone_info and its legacy parser truncates the cache
  * allocation/copy to 4*(count+1). Use the classified-quads protocol directly.
@@ -314,10 +315,48 @@ static int zones_refresh_cache(void) {
     return 0;
 }
 
+/* Room commands go only to the exact app-server/hoslam pair whose room code was
+ * reviewed; any other build refuses without sending. */
+static int rooms_main(int argc, char **argv) {
+    bool dry = argc > 0 && !strcmp(argv[0], "--dry-run");
+
+    struct {
+        long type;
+        char text[4096];
+    } message = {0, {0}};
+
+    if (rooms_message(argc - dry, argv + dry, &message.type, message.text, sizeof message.text))
+        return 2;
+    if (dry) {
+        printf("%ld %s\n", message.type, message.text);
+        return 0;
+    }
+    key_t ak = ftok("/", 1), nk = ftok("/", 14);
+    int aq = ak == (key_t)-1 ? -1 : msgget(ak, 0), nq = nk == (key_t)-1 ? -1 : msgget(nk, 0);
+    char app[65], nav[65];
+    if (aq < 0 || !zones_receiver_hash(aq, "/root/app_server/wifi_app_server_grit", app) ||
+        strcmp(app, ROOMS_APP_SHA256)) {
+        fprintf(stderr, "Unsupported app-server identity; rooms command not dispatched\n");
+        return 1;
+    }
+    if (nq < 0 || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", nav) ||
+        strcmp(nav, ROOMS_NAV_SHA256)) {
+        fprintf(stderr, "Unsupported navigation identity; rooms command not dispatched\n");
+        return 1;
+    }
+    if (msgsnd(aq, &message, sizeof message.text, IPC_NOWAIT)) {
+        perror("Rooms command not dispatched");
+        return 1;
+    }
+    return 0;
+}
+
 /* An explicit JSON argument; never a shell command or an IPC consumer. */
 int main(int argc, char **argv) {
     if (zigma_version_only(argc, argv, "zigma-zones-arm"))
         return 0;
+    if (argc >= 2 && !strcmp(argv[1], "--rooms"))
+        return rooms_main(argc - 2, argv + 2);
     if (argc == 2 && !strcmp(argv[1], "--refresh-cache"))
         return zones_refresh_cache();
     int dry = argc == 3 && !strcmp(argv[1], "--dry-run");
