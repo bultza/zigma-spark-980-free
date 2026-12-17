@@ -11,6 +11,7 @@ Where to find each document. For installing and using Zigma Free, start with the
 | [INSTALLATION_PROCESS.md](INSTALLATION_PROCESS.md) | What the installer does, step by step, and how firmware is identified. |
 | [FIRMWARE-CONTROLS.md](FIRMWARE-CONTROLS.md) | When commands are available and the legacy spatial decoder. |
 | [ARCHITECTURE_DOCS_REVIEW.md](ARCHITECTURE_DOCS_REVIEW.md) | Review of the documents above against the code, and of the AM580 datasheet. |
+| [ARCHITECTURE_DOCS_FIXES.md](ARCHITECTURE_DOCS_FIXES.md) | How the review's suggested next steps were carried out. |
 
 ## Hardware
 

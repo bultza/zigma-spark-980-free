@@ -16,14 +16,14 @@ digraph observation {
 
   st  [label="status.json", shape=note, fillcolor="#eff6ff", color="#2563eb"];
   mp  [label="map.json", shape=note, fillcolor="#eff6ff", color="#2563eb"];
-  ls  [label="laser.json\n360 ranges (mm)", shape=note, fillcolor="#eff6ff", color="#2563eb"];
+  ls  [label="laser.json\n360 ranges (mm),\nnew scan every 2 s", shape=note, fillcolor="#eff6ff", color="#2563eb"];
   dem [label="laser-demand\n6-second lease", shape=note, fillcolor="#eff6ff", color="#2563eb"];
   rec [label="/tmp/zigma-core cache\ndata/core-records", shape=note, fillcolor="#eff6ff", color="#2563eb"];
 
   agent [label="free-zigma-agent-arm\n/api/status, /api/map,\n/api/laser, /api/sessions", fillcolor="#bfdbfe", color="#2563eb"];
-  ui [label="Web UI\nstatus every 2.5 s,\nLiDAR every 0.2 s\n(only while visible)", fillcolor="#ede9fe", color="#7c3aed"];
+  ui [label="Web UI\nstatus + map every 2.5 s,\nLiDAR every 1 s\n(only while visible)", fillcolor="#ede9fe", color="#7c3aed"];
 
-  lidar -> nav [label="UART"]; mcu -> nav [label="SPI"]; mcu -> app [label="UART", style=dashed];
+  lidar -> nav [label="UART"]; mcu -> nav [label="SPI"]; mcu -> app [label="UART ttyS0\nfactory test only", style=dashed];
   nav -> obs [label="memory read", style=dotted];
   app -> obs [label="memory read", style=dotted];
   app -> log; log -> obs [label="tail"];
