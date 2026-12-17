@@ -1,0 +1,41 @@
+// Command path: from a click in the web UI to the factory programs.
+digraph commands {
+  graph [fontname="Helvetica", fontsize=16, labelloc=t, nodesep=0.35, ranksep=0.45, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.15,0.07"];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555"];
+  graph [rankdir=LR, label="Commands: web UI → agent → helper → factory queue"];
+  ui    [label="Web UI (app.js)\nbutton / map tool", fillcolor="#ede9fe", color="#7c3aed"];
+  agent [label="free-zigma-agent-arm\nPOST /api/commands\n1. check token\n2. check state (idle, NoError,\n   fresh status, map context)\n3. run helper", fillcolor="#bfdbfe", color="#2563eb"];
+  cron  [label="crond schedule\n/root/bin/zigmactl clean|dock|reboot", fillcolor="#dbeafe", color="#2563eb"];
+
+  ctl   [label="zigmactl\nclean, mop, pause, resume, dock,\nfan, water, goto, cleanzone,\nwake, reboot", fillcolor="#dbeafe", color="#2563eb"];
+  area  [label="zigma-area-arm\nclean a rectangle", fillcolor="#dbeafe", color="#2563eb"];
+  zones [label="zigma-zones-arm\nno-go zones", fillcolor="#dbeafe", color="#2563eb"];
+  maps  [label="zigma-maps-arm\nrestore / delete map", fillcolor="#dbeafe", color="#2563eb"];
+  opts  [label="zigma-options-arm\nvolume, ridge crossing,\ncontinue cleaning", fillcolor="#dbeafe", color="#2563eb"];
+  sett  [label="zigma-settings\nhostname, time zone, NTP\n(no robot IPC)", fillcolor="#f1f5f9", color="#64748b"];
+
+  idchk [label="identity check\nwho reads the queue?\nSHA-256 of /proc/<pid>/exe\nmust be a reviewed build", shape=diamond, fillcolor="#fef9c3", color="#ca8a04", fontsize=10];
+  nochk [label="no identity check\n(relies on the installer's\nfirmware check)", shape=note, fillcolor="#fee2e2", color="#dc2626", fontsize=10];
+
+  q1  [label="queue 1\nJSON, same as the\nold phone app sent", shape=cylinder, fillcolor="#f1f5f9", color="#64748b"];
+  q14 [label="queue 14\nshort binary frames", shape=cylinder, fillcolor="#f1f5f9", color="#64748b"];
+  app [label="wifi_app_server_grit", fillcolor="#fed7aa", color="#ea580c"];
+  nav [label="demo_rplidar", fillcolor="#fed7aa", color="#ea580c"];
+  mcu [label="AM380\nmotors, fan", fillcolor="#dcfce7", color="#16a34a"];
+
+  ui -> agent [label="HTTP + Bearer token"];
+  agent -> {ctl area zones maps opts sett} [label=""];
+  cron -> ctl;
+  {area zones maps} -> idchk;
+  ctl -> idchk [label="cleanzone"];
+  {ctl opts} -> nochk;
+  idchk -> q1  [label="area, cleanzone,\nzones, maps"];
+  idchk -> q14 [label="zones/maps\non some builds"];
+  nochk -> q1  [label="options, goto"];
+  nochk -> q14 [label="clean, mop, pause,\ndock, fan, water"];
+  q1 -> app; q14 -> nav;
+  app -> nav [label="factory-internal", style=dashed];
+  nav -> mcu [label="SPI"];
+  {rank=same; ctl; area; zones; maps; opts; sett}
+}
