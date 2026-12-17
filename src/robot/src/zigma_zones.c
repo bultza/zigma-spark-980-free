@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <unistd.h>
+#include <time.h>
 #include "zigma_native_identity.h"
 #include "mbedtls/sha256.h"
 #include <sys/ipc.h>
@@ -335,6 +336,82 @@ static int zones_refresh_cache(void) {
     return 0;
 }
 
+/* parse_zone_cmd keeps one request in g_zone_operation_cmd (0x4a27c) until its
+ * reply is published, and ignores any other room command meanwhile. The cached
+ * editing list count is robot_config+60 (0x4ab9c). */
+static bool rooms_app_word(int aq, long address, uint32_t *value) {
+    struct msqid_ds info;
+    char path[64];
+    if (msgctl(aq, IPC_STAT, &info))
+        return false;
+    snprintf(path, sizeof path, "/proc/%d/mem", (int)info.msg_lrpid);
+    FILE *f = fopen(path, "rb");
+    bool ok = f && !fseek(f, address, SEEK_SET) && fread(value, 4, 1, f) == 1;
+    if (f)
+        fclose(f);
+    return ok;
+}
+
+/* Sends one mtype-11 request and waits until the app server consumed it and
+ * published its reply (slot set, then clear). A reply faster than one poll is
+ * accepted once the queue is empty and the slot clear for 300 ms. */
+static bool rooms_request(int aq, const char *text, int timeout_ms) {
+    struct {
+        long type;
+        char text[4096];
+    } request = {11, {0}};
+
+    uint32_t slot = 0;
+    if (!rooms_app_word(aq, ROOMS_OPERATION_SLOT, &slot) || slot)
+        return false;
+    snprintf(request.text, sizeof request.text, "%s", text);
+    if (msgsnd(aq, &request, sizeof request.text, IPC_NOWAIT))
+        return false;
+    bool seen = false;
+    for (int waited = 0; waited < timeout_ms; waited += 20) {
+        struct msqid_ds info;
+        nanosleep(&(struct timespec){0, 20000000}, NULL);
+        if (!rooms_app_word(aq, ROOMS_OPERATION_SLOT, &slot) || msgctl(aq, IPC_STAT, &info))
+            return false;
+        if (slot)
+            seen = true;
+        else if (!info.msg_qnum && (seen || waited >= 300))
+            return true;
+    }
+    return false;
+}
+
+/* A docked hoslam edits rooms in a stashed list that only 0x2d (req_zone_info)
+ * fills from the saved map, and keeps the edit only after 0x2e (save_zone_info)
+ * writes it back with Relocation_SetRoomInfoToBackups. Same order as the vendor
+ * app. save_zone_info with empty data sends the cached list unchanged and skips
+ * the per-room parser (which dereferences a missing cliff_enable).
+ * Exit: 0 changed and saved, 3 robot kept the rooms, 4 changed but not saved. */
+static int rooms_edit(int aq, const char *text) {
+    uint32_t before = 0, after = 0;
+    if (!rooms_request(aq, ROOMS_EDIT_REQUEST, 3000) ||
+        !rooms_app_word(aq, ROOMS_EDIT_COUNT, &before)) {
+        fprintf(stderr, "Robot did not answer the room list request; nothing changed\n");
+        return 1;
+    }
+    if (!rooms_request(aq, text, 12000)) {
+        fprintf(stderr, "Robot did not answer the room change in time\n");
+        return 1;
+    }
+    if (!rooms_app_word(aq, ROOMS_EDIT_COUNT, &after))
+        return 1;
+    if (after == before) {
+        fprintf(stderr, "Robot kept the rooms unchanged\n");
+        return 3;
+    }
+    if (!rooms_request(aq, ROOMS_SAVE_REQUEST, 5000)) {
+        fprintf(stderr, "Rooms changed but saving them was not confirmed\n");
+        return 4;
+    }
+    printf("rooms %u -> %u\n", before, after);
+    return 0;
+}
+
 /* Room commands go only to the exact app-server/hoslam pair whose room code was
  * reviewed; any other build refuses without sending. */
 static int rooms_main(int argc, char **argv) {
@@ -364,6 +441,8 @@ static int rooms_main(int argc, char **argv) {
         fprintf(stderr, "Unsupported navigation identity; rooms command not dispatched\n");
         return 1;
     }
+    if (message.type == 11)
+        return rooms_edit(aq, message.text);
     if (msgsnd(aq, &message, sizeof message.text, IPC_NOWAIT)) {
         perror("Rooms command not dispatched");
         return 1;
