@@ -27,6 +27,31 @@ Treat its specification numbers as unverified. For example, it lists 128 MB of
 DDR, while the boot log of the Zigma Spark-980 (hardware version?)
 (`hack/uart-boot-original.txt`) shows `DRAM: 64 MiB`.
 
+### What the pin table and block diagram tell us
+
+Pin numbers are the module's own (1–40). Where a Linux device or GPIO is
+named, it comes from this project's earlier work
+([hardware-connections.md](../hardware-connections.md)), not from the datasheet.
+
+| Module pins | Signal | What it means for this robot |
+| --- | --- | --- |
+| 8, 12 | `RADAR_RX`, `RADAR_PWR_EN` | The LiDAR link is **one-way**: the module only receives (`/dev/ttyS1`). Pin 12 switches the LiDAR's power (GPIO34, "Laser enable"). |
+| 13–15, 18, 19 | `SPI_MOSI/MISO/CLK`, `HOSLAM_SPI_SS`, `HOSLAM_SPI_IRQ` | The SPI link to the AM380, with the AM580 as master. Matches `/dev/spidev0.1` and `/dev/spi_irq`, both held by `demo_rplidar`. |
+| 17, 21 | `UART2_AM380E_TO_AM580`, `UART2_AM580_TO_AM380` (named `UART2_AM380_TO_AM380E` in the pin table; the module drawing's name is used here) | A UART between the two chips. It is `/dev/ttyS0`: the AM380 log and firmware-update port. In normal operation no process holds it open. The app server opens it only in a factory "380 upgrade test", after stopping navigation, and navigation has an AM380 log reader (`DEV_HOSLAM_380_LOG`, default `/dev/ttyS0`) that was not active when checked. |
+| 22 | `AM580_RESET_AM380` | The AM580 resets the AM380. This is the line `hold380` uses (GPIO148, "Reset sequence"). |
+| 16 | `AM380E_RESET_AM580` | **The AM380 can reset the AM580.** The AM580-side pin is not identified. |
+| 5, 6 | `USB_DP`, `USB_DM` | A USB port. No doc covered it before. The app server has a factory test that loads the USB gadget serial driver (`g_serial`) and opens `/dev/ttyGS0`, so the port is used in device mode at least there. Whether it also offers a USB recovery boot mode (like FEL on the Allwinner V3s) is **not confirmed**. |
+| 20, 23 | `AUDIO_EN`, `AUDIO_L` | Amplifier enable (GPIO147) and a single audio channel. |
+| 30 | `WIFI_WAKE` | The datasheet says output; this project's diagram says input (GPIO132). **Unresolved.** |
+| 10, 11 | `DEBUG_TX`, `DEBUG_RX` | The debug console, `/dev/ttyS2`. |
+
+The block diagram puts the remote control, buttons, wall and cliff sensors,
+odometer, gyroscope, ToF sensor and charging on the AM380E motion-control
+board. This fits the observation that the IR remote never reaches Linux as a
+device, and explains why `S51hoslam` passes gyroscope (`GYRO_*`) and ToF
+(`TOF_*`) calibration to navigation: the readings arrive from the AM380 over
+SPI.
+
 ## Identification
 
 The project identifies the Linux processor as Amicro AM580, with device-tree
