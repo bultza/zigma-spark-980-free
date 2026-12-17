@@ -176,6 +176,26 @@ static char *issue15_zone_payload(cJSON *zones, const char *payload) {
     return out;
 }
 
+/* Issue04: the phone's own wall keys, Y negated by the app server. */
+static char *issue04_wall_payload(cJSON *walls) {
+    cJSON *o = cJSON_CreateObject(), *w;
+    cJSON_AddStringToObject(o, "ProtocolVersion", "1.0");
+    cJSON_AddStringToObject(o, "cmd_origin", "app");
+    cJSON *xs = cJSON_AddArrayToObject(o, "laser_wall_line_x"),
+          *ys = cJSON_AddArrayToObject(o, "laser_wall_line_y");
+    cJSON_ArrayForEach(w, walls) for (int i = 0; i < 2; i++) {
+        cJSON_AddItemToArray(
+            xs,
+            cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(w, "x"), i), 1));
+        cJSON_AddItemToArray(
+            ys,
+            cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(w, "y"), i), 1));
+    }
+    char *out = cJSON_PrintUnformatted(o);
+    cJSON_Delete(o);
+    return out;
+}
+
 /* X-Style: app encoders 0x1cbb4/0x1cea0, navigation handlers 0x71240/
  * 0x710de. Unclassified float records, in 5cm units, with native Y inverted.
  * Bypass the app JSON writer: it changes its cache before navigation replies.
@@ -435,7 +455,8 @@ int main(int argc, char **argv) {
             return 2;
         }
     }
-    if (walls && profile != 4 && profile != 5) {
+    bool issue04_walls = walls && profile == 1 && !strcmp(hash, ROOMS_APP_SHA256);
+    if (walls && profile != 4 && profile != 5 && !issue04_walls) {
         fprintf(stderr, "This adapter has no virtual-wall message format\n");
         cJSON_Delete(o);
         free(payload);
@@ -461,6 +482,24 @@ int main(int argc, char **argv) {
             free(payload);
             return 1;
         }
+    }
+    if (issue04_walls) {
+        /* Issue04 parse_work_status 0x1fb84: walls-only keys send hoslam type 5
+         * (replace live lines) then type 16; forbidden zones stay untouched. */
+        char nav[65];
+        key = ftok("/", 14);
+        int nq = key == (key_t)-1 ? -1 : msgget(key, 0);
+        char *walls_only = issue04_wall_payload(walls);
+        if (nq < 0 || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", nav) ||
+            strcmp(nav, ROOMS_NAV_SHA256) || !walls_only || strlen(walls_only) >= 4096) {
+            fprintf(stderr, "Unsupported navigation identity; walls not dispatched\n");
+            free(walls_only);
+            cJSON_Delete(o);
+            free(payload);
+            return 1;
+        }
+        free(payload);
+        payload = walls_only;
     }
     if (profile == 3 || profile == 4) {
         key = ftok("/", 1);
