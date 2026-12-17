@@ -54,9 +54,13 @@ labels rather than relying on wire colors alone.
 on the V2020 arrangement shown in 03b, unplug it directly from the bottom PCB.
 Pull on the connector bodies, not the wires.
 
-| V2022: battery lead | V2020: bottom PCB socket |
-| --- | --- |
-| <a href="img/step03.jpg"><img src="img/step03.jpg" alt="Battery lead unplugged on V2022" width="360"></a> | <a href="img/step03b.jpg"><img src="img/step03b.jpg" alt="Battery socket on the V2020 bottom PCB" width="360"></a> |
+<table width="100%">
+  <tr><th width="50%">V2022: battery lead</th><th width="50%">V2020: bottom PCB socket</th></tr>
+  <tr>
+    <td width="50%"><a href="img/step03.jpg"><img src="img/step03.jpg" alt="Battery lead unplugged on V2022" width="100%"></a></td>
+    <td width="50%"><a href="img/step03b.jpg"><img src="img/step03b.jpg" alt="Battery socket on the V2020 bottom PCB" width="100%"></a></td>
+  </tr>
+</table>
 
 **04 — Remove the dust bin and the eight screws under the front bumper.**
 
@@ -77,17 +81,25 @@ other screws in place.
 disconnect the LIDAR button and LIDAR connectors marked in 07a. On V2020,
 disconnect the single LIDAR button connector marked in 07b.
 
-| V2022: two connectors | V2020: one connector |
-| --- | --- |
-| <a href="img/step07a.jpg"><img src="img/step07a.jpg" alt="V2022 top-shell LIDAR and LIDAR button connectors" width="360"></a> | <a href="img/step07b.jpg"><img src="img/step07b.jpg" alt="V2020 top-shell LIDAR button connector" width="360"></a> |
+<table width="100%">
+  <tr><th width="50%">V2022: two connectors</th><th width="50%">V2020: one connector</th></tr>
+  <tr>
+    <td width="50%"><a href="img/step07a.jpg"><img src="img/step07a.jpg" alt="V2022 top-shell LIDAR and LIDAR button connectors" width="100%"></a></td>
+    <td width="50%"><a href="img/step07b.jpg"><img src="img/step07b.jpg" alt="V2020 top-shell LIDAR button connector" width="100%"></a></td>
+  </tr>
+</table>
 
 **08 — Locate the UART connection for your board.** In V2022 it is the header
 on the chassis board (08a). In V2020 it is on the CPU Linux board; 08b also
 identifies the separate chassis board.
 
-| V2022: chassis board | V2020: CPU Linux board and chassis board |
-| --- | --- |
-| <a href="img/step08a.jpg"><img src="img/step08a.jpg" alt="V2022 chassis board and UART header" width="360"></a> | <a href="img/step08b.jpg"><img src="img/step08b.jpg" alt="V2020 CPU Linux board, chassis board and UART connection" width="360"></a> |
+<table width="100%">
+  <tr><th width="50%">V2022: chassis board</th><th width="50%">V2020: CPU Linux board and chassis board</th></tr>
+  <tr>
+    <td width="50%"><a href="img/step08a.jpg"><img src="img/step08a.jpg" alt="V2022 chassis board and UART header" width="100%"></a></td>
+    <td width="50%"><a href="img/step08b.jpg"><img src="img/step08b.jpg" alt="V2020 CPU Linux board, chassis board and UART connection" width="100%"></a></td>
+  </tr>
+</table>
 
 ### UART wiring and power
 
@@ -105,9 +117,13 @@ photos in 08b and 10b.
 green is robot TX, and blue is GND. Match the electrical labels on your own
 adapter: robot TX → adapter RX; robot RX ← adapter TX.
 
-| V2022: female-to-female leads | V2020: female-to-male leads |
-| --- | --- |
-| <a href="img/step10a.jpg"><img src="img/step10a.jpg" alt="V2022 UART leads on the header" width="360"></a> | <a href="img/step10b.jpg"><img src="img/step10b.jpg" alt="V2020 UART leads on the CPU Linux board" width="360"></a> |
+<table width="100%">
+  <tr><th width="50%">V2022: female-to-female leads</th><th width="50%">V2020: female-to-male leads</th></tr>
+  <tr>
+    <td width="50%"><a href="img/step10a.jpg"><img src="img/step10a.jpg" alt="V2022 UART leads on the header" width="100%"></a></td>
+    <td width="50%"><a href="img/step10b.jpg"><img src="img/step10b.jpg" alt="V2020 UART leads on the CPU Linux board" width="100%"></a></td>
+  </tr>
+</table>
 
 **11 — Reconnect the battery and switch the robot on** only after checking the
 wiring and keeping loose boards and leads clear of moving parts.
