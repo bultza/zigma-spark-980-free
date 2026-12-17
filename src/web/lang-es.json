@@ -772,5 +772,5 @@
   "app.rooms_clean_n": "Limpiar {0} habitaciones",
   "app.rooms_split_apply": "Dividir por la línea",
   "app.rooms_instruction": "Haz clic en las habitaciones para seleccionarlas · Arrastra para explorar",
-  "app.rooms_sent": "Cambio de habitaciones enviado. Esperando la lista de habitaciones del robot."
+  "app.rooms_sent": "El robot ha cambiado las habitaciones y las ha guardado."
 }

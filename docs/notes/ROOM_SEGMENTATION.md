@@ -1,13 +1,5 @@
 # Room segmentation in the web UI
 
-Status: **deployed 2026-12-16 as `v1.1-rc41-rooms1`; split, merge and room
-cleaning not yet field-tested on the robot.** The room list is read live.
-
-Firmware basis: `zigma-spark-980-rev-eng/demo_rplidar/analysis/room_segmentation/README.md`
-and `wifi_app_server_grit/analysis/protocol/json_messages.md` (mtype 11).
-Only the exact reviewed pair is accepted: `wifi_app_server_grit`
-`8084000b…516c` (profile `zigma-issue04`) and `demo_rplidar` `1b2751ef…e664`.
-
 ## What the user gets
 
 Map toolbar → **Rooms** (shown only when `capabilities.rooms` is true):

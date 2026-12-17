@@ -64,7 +64,13 @@ static void rooms_signature(cJSON *rooms, char out[17]) {
     unsigned long long h = 1469598103934665603ULL;
     cJSON *r;
     cJSON_ArrayForEach(r, rooms) {
-        char *s = cJSON_PrintUnformatted(r);
+        /* Geometry only: result documents repeat rooms with other policy fields. */
+        cJSON *g = cJSON_CreateArray();
+        cJSON_AddItemToArray(g, cJSON_Duplicate(get(r, "room_id"), 1));
+        cJSON_AddItemToArray(g, cJSON_Duplicate(get(r, "room_point_x"), 1));
+        cJSON_AddItemToArray(g, cJSON_Duplicate(get(r, "room_point_y"), 1));
+        char *s = cJSON_PrintUnformatted(g);
+        cJSON_Delete(g);
         for (const char *p = s ? s : ""; *p; p++)
             h = (h ^ (unsigned char)*p) * 1099511628211ULL;
         free(s);
@@ -299,7 +305,31 @@ static bool issue_rooms(const char *action, cJSON *body, char *err, size_t cap) 
     }
     args[argc] = NULL;
     cJSON *baseline = clean ? status_json() : NULL;
-    if (run_process(args, NULL, 0)) {
+    /* Split/merge run prepare, edit and save in the helper (see rooms_edit). */
+    int rc = clean ? run_process(args, NULL, 0) : run_process_timed(args, NULL, 0, 25);
+    if (!clean && (rc == 3 || rc == 4)) {
+        cJSON *op = cJSON_CreateObject();
+        setstr(op, "action", action);
+        setstr(op, "phase", rc == 3 ? "unchanged" : "unsaved");
+        setstr(op, "map_id", str(doc, "map_id", ""));
+        setnum(op, "dispatched_at", (double)time(NULL));
+        setnum(op, "resolved_at", (double)time(NULL));
+        cJSON_DeleteItemFromObjectCaseSensitive(state, "room_operation");
+        cJSON_AddItemToObject(state, "room_operation", op);
+        event("map", rc == 3 ? "Robot kept the rooms unchanged; nothing saved"
+                             : "Rooms changed on the robot, but saving them was not confirmed");
+        save_state();
+        snprintf(err, cap, "%s",
+                 rc == 3 ? (!strcmp(action, "room_split")
+                                ? "The robot did not split the room. Draw the line across the "
+                                  "whole room, from wall to wall"
+                                : "The robot did not merge these rooms. Select two rooms that "
+                                  "touch")
+                         : "The rooms changed, but the robot did not confirm saving them. "
+                           "Check the map before cleaning");
+        goto done;
+    }
+    if (rc) {
         cJSON_Delete(baseline);
         snprintf(err, cap, "Rooms command failed or was refused; nothing confirmed");
         goto done;
@@ -311,15 +341,15 @@ static bool issue_rooms(const char *action, cJSON *body, char *err, size_t cap) 
     } else {
         cJSON *op = cJSON_CreateObject();
         setstr(op, "action", action);
-        setstr(op, "phase", "waiting");
+        setstr(op, "phase", "applied");
         setstr(op, "map_id", str(doc, "map_id", ""));
-        setstr(op, "base_signature", str(doc, "signature", ""));
         setnum(op, "dispatched_at", (double)time(NULL));
+        setnum(op, "resolved_at", (double)time(NULL));
         cJSON_DeleteItemFromObjectCaseSensitive(state, "room_operation");
         cJSON_AddItemToObject(state, "room_operation", op);
-        event("map", !strcmp(action, "room_split")
-                         ? "Room split dispatched; waiting for the robot's room list"
-                         : "Room merge dispatched; waiting for the robot's room list");
+        event("map", !strcmp(action, "room_split") ? "Robot split the room and saved the rooms"
+                                                   : "Robot merged the rooms and saved them");
+        save_state();
     }
     ok = true;
 done:
