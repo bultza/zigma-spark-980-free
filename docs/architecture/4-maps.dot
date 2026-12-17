@@ -1,0 +1,31 @@
+// Map management: where maps live and which component moves them.
+digraph maps {
+  graph [fontname="Helvetica", fontsize=16, labelloc=t, nodesep=0.35, ranksep=0.45, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.15,0.07"];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555"];
+  graph [rankdir=LR, label="Map management"];
+  subgraph cluster_native { label="Factory map store (owned by the factory programs)"; style="rounded,filled"; fillcolor="#fff7ed"; color="#ea580c"; fontcolor="#ea580c";
+    slots [label="/root/hoslam/MAP_<slot>\nsaved HOSLAM maps\n(native catalog)", shape=folder, fillcolor="#fed7aa", color="#ea580c"];
+    live  [label="live map in demo_rplidar\n(memory, current session)", fillcolor="#fed7aa", color="#ea580c"];
+    app   [label="wifi_app_server_grit\nselects / loads / deletes maps\nimports /tmp/tmp.tar.gz\n(the old cloud map-download path)", fillcolor="#fed7aa", color="#ea580c"];
+  }
+  subgraph cluster_zigma { label="Zigma Free"; style="rounded,filled"; fillcolor="#eff6ff"; color="#2563eb"; fontcolor="#2563eb";
+    lib   [label="/root/zigma-free-master-maps\nprivate immutable copies\n(map library)", shape=folder, fillcolor="#bfdbfe", color="#2563eb"];
+    mapsb [label="zigma-maps-arm\ncatalog + preview (read only)\nsave copy, restore, delete", fillcolor="#dbeafe", color="#2563eb"];
+    obs   [label="zigma-observe-arm\nlive grid, pose, path", fillcolor="#dbeafe", color="#2563eb"];
+    hist  [label="history (sessions)\nmap snapshot per cleaning run", shape=folder, fillcolor="#dbeafe", color="#2563eb"];
+    agent [label="free-zigma-agent-arm\n/api/map, /api/maps,\n/api/map-library, /api/sessions", fillcolor="#bfdbfe", color="#2563eb"];
+  }
+  ui [label="Web UI: Map tab, saved maps,\nmap library, history", fillcolor="#ede9fe", color="#7c3aed"];
+
+  live -> obs [label="memory read", style=dotted];
+  obs -> agent [label="map.json"];
+  slots -> mapsb [label="read catalog,\nbuild previews"];
+  mapsb -> lib [label="save a copy /\npick a copy to restore", dir=both];
+  mapsb -> app [label="restore: generated tar.gz + queue 1 import\ndelete / clear: queue 1 or 14 message\n(format depends on the firmware build)"];
+  app -> slots [label="writes"];
+  app -> live [label="loads selected map", style=dashed];
+  agent -> mapsb [label="runs"];
+  agent -> hist [label="records"];
+  agent -> ui; ui -> agent;
+}
