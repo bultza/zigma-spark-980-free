@@ -25,6 +25,7 @@ console.log('Multi-area queue limits, legacy single-area fallback and tool isola
 
 // Reselecting Area must keep both queued and live rectangles tied to their map.
 run(`var canvas={style:{}};function editableMapFrame(){return true;}
+function clearRooms(){}function renderRooms(){}function roomsReady(){return false;}
 function $(){return {};}
 var document={querySelectorAll:()=>[],querySelector:()=>({classList:{toggle(){}}})};`);
 vm.runInContext(text.slice(text.indexOf('function setTool('),text.indexOf('function saveArea(')),ctx);

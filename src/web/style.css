@@ -146,3 +146,4 @@
 .option-tooltip[hidden]{display:none}
 .option-tooltip-state{display:block;margin-top:5px;color:var(--muted)}
 #mopping-options-result:empty{display:none}
+.rooms-panel{padding:15px 20px;border-top:1px solid var(--line);display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap}.rooms-heading strong{display:block;font-size:11px}.rooms-heading span{font-size:9px;color:var(--muted)}.room-list{display:flex;gap:6px;flex-wrap:wrap}.room-chip{font-size:9px;border-radius:5px;padding:4px 8px;background:#f3f4ec;color:var(--ink);border:1px solid transparent;display:flex;align-items:center;gap:6px}.room-chip i{width:9px;height:9px;border-radius:2px;display:inline-block}.room-chip.selected{border-color:var(--green);background:#eaf0e5;font-weight:600}.laser-view .rooms-panel,.detailed-view .rooms-panel{display:none!important}
