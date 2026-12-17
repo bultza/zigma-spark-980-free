@@ -714,6 +714,58 @@ static bool cached_zones_at(cJSON *map, int fd, uint32_t slot) {
     return true;
 }
 
+/* Issue04 robot_config+0x20 (0x4ab80): {u32 n, n x {u32 type, f32 x0,y0,x1,y1}},
+ * written by parse_virtual_wall_set 0x1fb84 and the type-17 reply. A null
+ * pointer means no wall was ever configured. Walls go first, as the agent orders. */
+static bool cached_issue04_walls(cJSON *map, int fd, uint32_t slot) {
+    uint32_t pointer = 0, count = 0, again = 0;
+    if (!memory_read(fd, slot, &pointer, 4))
+        return false;
+    if (!pointer)
+        return true;
+    if (!memory_read(fd, pointer, &count, 4) || count > 64)
+        return false;
+    size_t size = 4 + (size_t)count * 20;
+    unsigned char a[1284], b[1284];
+    if (!memory_read(fd, pointer, a, size) || !memory_read(fd, pointer, b, size) ||
+        memcmp(a, b, size) || memcmp(a, &count, 4) || !memory_read(fd, slot, &again, 4) ||
+        again != pointer)
+        return false;
+    cJSON *origin = get(map, "map_origin"), *zones = get(map, "zones");
+    double ox = cJSON_GetArrayItem(origin, 0)->valuedouble,
+           oy = cJSON_GetArrayItem(origin, 1)->valuedouble;
+    cJSON *walls = cJSON_CreateArray();
+    for (uint32_t i = 0; i < count; i++) {
+        cJSON *wall = cJSON_CreateObject(), *points = cJSON_CreateArray();
+        cJSON_AddItemToArray(walls, wall);
+        for (int j = 0; j < 2; j++) {
+            float x, y;
+            memcpy(&x, a + 8 + i * 20 + j * 8, 4);
+            memcpy(&y, a + 12 + i * 20 + j * 8, 4);
+            if (!isfinite(x) || !isfinite(y) || fabs(x) > 20000 || fabs(y) > 20000) {
+                cJSON_Delete(points);
+                cJSON_Delete(walls);
+                return false;
+            }
+            cJSON *point = cJSON_CreateObject();
+            cJSON_AddNumberToObject(point, "x", x + ox);
+            cJSON_AddNumberToObject(point, "y", -y + oy);
+            cJSON_AddItemToArray(points, point);
+        }
+        cJSON_AddStringToObject(wall, "kind", "virtual_wall");
+        cJSON_AddItemToObject(wall, "points", points);
+        cJSON_AddNullToObject(wall, "can_clean");
+        cJSON_AddNullToObject(wall, "can_mop");
+        cJSON_AddNumberToObject(wall, "id", i + 1);
+        cJSON_AddStringToObject(wall, "source", "vendor_cache");
+    }
+    cJSON *z;
+    while ((z = cJSON_DetachItemFromArray(zones, 0)))
+        cJSON_AddItemToArray(walls, z);
+    replace_value(map, "zones", walls);
+    return true;
+}
+
 #include "zigma_robojet_zones.h"
 
 static bool enrich_zones(cJSON *map) {
@@ -730,10 +782,12 @@ static bool enrich_zones(cJSON *map) {
     int fd = open(file, O_RDONLY | O_CLOEXEC);
     if (fd < 0)
         return false;
-    bool ok = !strcmp(profile->name, "robojet-issue08") ? cached_robojet_zones(map, fd)
-              : !strcmp(profile->name, "okami-issue15") ? cached_issue15_zones(map, fd)
-              : !strcmp(profile->name, "robojet-x-style-issue16")
-                  ? cached_xstyle_zones(map, fd)
+    bool ok = !strcmp(profile->name, "robojet-issue08")           ? cached_robojet_zones(map, fd)
+              : !strcmp(profile->name, "okami-issue15")           ? cached_issue15_zones(map, fd)
+              : !strcmp(profile->name, "robojet-x-style-issue16") ? cached_xstyle_zones(map, fd)
+              : !strcmp(profile->name, "zigma-issue04")
+                  ? cached_zones_at(map, fd, profile->zones) &&
+                        cached_issue04_walls(map, fd, profile->zones - 8)
                   : cached_zones_at(map, fd, profile->zones);
     close(fd);
     return ok;
