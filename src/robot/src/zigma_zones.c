@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <unistd.h>
+#include <time.h>
 #include "zigma_native_identity.h"
 #include "mbedtls/sha256.h"
 #include <sys/ipc.h>
@@ -54,6 +55,7 @@ static bool zones_refresh_pair(const char *app, const char *nav) {
 }
 
 #include "zigma_queue_identity.h"
+#include "zigma_rooms_command.h"
 
 /* Puron lacks forbidden_zone_info and its legacy parser truncates the cache
  * allocation/copy to 4*(count+1). Use the classified-quads protocol directly.
@@ -172,6 +174,26 @@ static char *issue15_zone_payload(cJSON *zones, const char *payload) {
     char *out = cJSON_PrintUnformatted(o);
     cJSON_Delete(o);
     cJSON_Delete(request);
+    return out;
+}
+
+/* Issue04: the phone's own wall keys, Y negated by the app server. */
+static char *issue04_wall_payload(cJSON *walls) {
+    cJSON *o = cJSON_CreateObject(), *w;
+    cJSON_AddStringToObject(o, "ProtocolVersion", "1.0");
+    cJSON_AddStringToObject(o, "cmd_origin", "app");
+    cJSON *xs = cJSON_AddArrayToObject(o, "laser_wall_line_x"),
+          *ys = cJSON_AddArrayToObject(o, "laser_wall_line_y");
+    cJSON_ArrayForEach(w, walls) for (int i = 0; i < 2; i++) {
+        cJSON_AddItemToArray(
+            xs,
+            cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(w, "x"), i), 1));
+        cJSON_AddItemToArray(
+            ys,
+            cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(w, "y"), i), 1));
+    }
+    char *out = cJSON_PrintUnformatted(o);
+    cJSON_Delete(o);
     return out;
 }
 
@@ -314,10 +336,126 @@ static int zones_refresh_cache(void) {
     return 0;
 }
 
+/* parse_zone_cmd keeps one request in g_zone_operation_cmd (0x4a27c) until its
+ * reply is published, and ignores any other room command meanwhile. The cached
+ * editing list count is robot_config+60 (0x4ab9c). */
+static bool rooms_app_word(int aq, long address, uint32_t *value) {
+    struct msqid_ds info;
+    char path[64];
+    if (msgctl(aq, IPC_STAT, &info))
+        return false;
+    snprintf(path, sizeof path, "/proc/%d/mem", (int)info.msg_lrpid);
+    FILE *f = fopen(path, "rb");
+    bool ok = f && !fseek(f, address, SEEK_SET) && fread(value, 4, 1, f) == 1;
+    if (f)
+        fclose(f);
+    return ok;
+}
+
+/* Sends one mtype-11 request and waits until the app server consumed it and
+ * published its reply (slot set, then clear). A reply faster than one poll is
+ * accepted once the queue is empty and the slot clear for 300 ms. */
+static bool rooms_request(int aq, const char *text, int timeout_ms) {
+    struct {
+        long type;
+        char text[4096];
+    } request = {11, {0}};
+
+    uint32_t slot = 0;
+    if (!rooms_app_word(aq, ROOMS_OPERATION_SLOT, &slot) || slot)
+        return false;
+    snprintf(request.text, sizeof request.text, "%s", text);
+    if (msgsnd(aq, &request, sizeof request.text, IPC_NOWAIT))
+        return false;
+    bool seen = false;
+    for (int waited = 0; waited < timeout_ms; waited += 20) {
+        struct msqid_ds info;
+        nanosleep(&(struct timespec){0, 20000000}, NULL);
+        if (!rooms_app_word(aq, ROOMS_OPERATION_SLOT, &slot) || msgctl(aq, IPC_STAT, &info))
+            return false;
+        if (slot)
+            seen = true;
+        else if (!info.msg_qnum && (seen || waited >= 300))
+            return true;
+    }
+    return false;
+}
+
+/* A docked hoslam edits rooms in a stashed list that only 0x2d (req_zone_info)
+ * fills from the saved map, and keeps the edit only after 0x2e (save_zone_info)
+ * writes it back with Relocation_SetRoomInfoToBackups. Same order as the vendor
+ * app. save_zone_info with empty data sends the cached list unchanged and skips
+ * the per-room parser (which dereferences a missing cliff_enable).
+ * Exit: 0 changed and saved, 3 robot kept the rooms, 4 changed but not saved. */
+static int rooms_edit(int aq, const char *text) {
+    uint32_t before = 0, after = 0;
+    if (!rooms_request(aq, ROOMS_EDIT_REQUEST, 3000) ||
+        !rooms_app_word(aq, ROOMS_EDIT_COUNT, &before)) {
+        fprintf(stderr, "Robot did not answer the room list request; nothing changed\n");
+        return 1;
+    }
+    if (!rooms_request(aq, text, 12000)) {
+        fprintf(stderr, "Robot did not answer the room change in time\n");
+        return 1;
+    }
+    if (!rooms_app_word(aq, ROOMS_EDIT_COUNT, &after))
+        return 1;
+    if (after == before) {
+        fprintf(stderr, "Robot kept the rooms unchanged\n");
+        return 3;
+    }
+    if (!rooms_request(aq, ROOMS_SAVE_REQUEST, 5000)) {
+        fprintf(stderr, "Rooms changed but saving them was not confirmed\n");
+        return 4;
+    }
+    printf("rooms %u -> %u\n", before, after);
+    return 0;
+}
+
+/* Room commands go only to the exact app-server/hoslam pair whose room code was
+ * reviewed; any other build refuses without sending. */
+static int rooms_main(int argc, char **argv) {
+    bool dry = argc > 0 && !strcmp(argv[0], "--dry-run");
+
+    struct {
+        long type;
+        char text[4096];
+    } message = {0, {0}};
+
+    if (rooms_message(argc - dry, argv + dry, &message.type, message.text, sizeof message.text))
+        return 2;
+    if (dry) {
+        printf("%ld %s\n", message.type, message.text);
+        return 0;
+    }
+    key_t ak = ftok("/", 1), nk = ftok("/", 14);
+    int aq = ak == (key_t)-1 ? -1 : msgget(ak, 0), nq = nk == (key_t)-1 ? -1 : msgget(nk, 0);
+    char app[65], nav[65];
+    if (aq < 0 || !zones_receiver_hash(aq, "/root/app_server/wifi_app_server_grit", app) ||
+        strcmp(app, ROOMS_APP_SHA256)) {
+        fprintf(stderr, "Unsupported app-server identity; rooms command not dispatched\n");
+        return 1;
+    }
+    if (nq < 0 || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", nav) ||
+        strcmp(nav, ROOMS_NAV_SHA256)) {
+        fprintf(stderr, "Unsupported navigation identity; rooms command not dispatched\n");
+        return 1;
+    }
+    if (message.type == 11)
+        return rooms_edit(aq, message.text);
+    if (msgsnd(aq, &message, sizeof message.text, IPC_NOWAIT)) {
+        perror("Rooms command not dispatched");
+        return 1;
+    }
+    return 0;
+}
+
 /* An explicit JSON argument; never a shell command or an IPC consumer. */
 int main(int argc, char **argv) {
     if (zigma_version_only(argc, argv, "zigma-zones-arm"))
         return 0;
+    if (argc >= 2 && !strcmp(argv[1], "--rooms"))
+        return rooms_main(argc - 2, argv + 2);
     if (argc == 2 && !strcmp(argv[1], "--refresh-cache"))
         return zones_refresh_cache();
     int dry = argc == 3 && !strcmp(argv[1], "--dry-run");
@@ -396,7 +534,8 @@ int main(int argc, char **argv) {
             return 2;
         }
     }
-    if (walls && profile != 4 && profile != 5) {
+    bool issue04_walls = walls && profile == 1 && !strcmp(hash, ROOMS_APP_SHA256);
+    if (walls && profile != 4 && profile != 5 && !issue04_walls) {
         fprintf(stderr, "This adapter has no virtual-wall message format\n");
         cJSON_Delete(o);
         free(payload);
@@ -422,6 +561,24 @@ int main(int argc, char **argv) {
             free(payload);
             return 1;
         }
+    }
+    if (issue04_walls) {
+        /* Issue04 parse_work_status 0x1fb84: walls-only keys send hoslam type 5
+         * (replace live lines) then type 16; forbidden zones stay untouched. */
+        char nav[65];
+        key = ftok("/", 14);
+        int nq = key == (key_t)-1 ? -1 : msgget(key, 0);
+        char *walls_only = issue04_wall_payload(walls);
+        if (nq < 0 || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", nav) ||
+            strcmp(nav, ROOMS_NAV_SHA256) || !walls_only || strlen(walls_only) >= 4096) {
+            fprintf(stderr, "Unsupported navigation identity; walls not dispatched\n");
+            free(walls_only);
+            cJSON_Delete(o);
+            free(payload);
+            return 1;
+        }
+        free(payload);
+        payload = walls_only;
     }
     if (profile == 3 || profile == 4) {
         key = ftok("/", 1);

@@ -56,6 +56,19 @@ int main(void) {
                                "unknown"));
     cJSON *empty = cJSON_CreateArray();
     const char *both = "{\"virtual_wall_info\":[{\"x\":[-4,20],\"y\":[30,-9]}]}";
+    cJSON *issue04in = cJSON_Parse("[{\"x\":[-4,20],\"y\":[30,-9]},{\"x\":[1,2],\"y\":[3,4]}]");
+    char *issue04wire = issue04_wall_payload(issue04in);
+    assert(issue04wire &&
+           !strcmp(issue04wire,
+                   "{\"ProtocolVersion\":\"1.0\",\"cmd_origin\":\"app\","
+                   "\"laser_wall_line_x\":[-4,20,1,2],\"laser_wall_line_y\":[30,-9,3,4]}"));
+    free(issue04wire);
+    cJSON_Delete(issue04in);
+    issue04in = cJSON_CreateArray();
+    issue04wire = issue04_wall_payload(issue04in);
+    assert(issue04wire && strstr(issue04wire, "\"laser_wall_line_x\":[],\"laser_wall_line_y\":[]"));
+    free(issue04wire);
+    cJSON_Delete(issue04in);
     char *wallwire = issue15_zone_payload(empty, both);
     assert(wallwire);
     cJSON *walljson = cJSON_Parse(wallwire);

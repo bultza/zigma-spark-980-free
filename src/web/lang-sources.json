@@ -218,5 +218,13 @@
   "Language": "html.language",
   "About Y-pattern mopping": "html.about_y_pattern_mopping",
   "About Do not disturb": "html.about_do_not_disturb",
-  "Mutes voice prompts during vacuuming and mopping.": "html.dnd_voice_prompts"
+  "Mutes voice prompts during vacuuming and mopping.": "html.dnd_voice_prompts",
+  "Rooms": "html.rooms",
+  "Rooms on the map": "html.rooms_on_the_map",
+  "Clear selection": "html.rooms_clear_selection",
+  "Merge rooms": "html.rooms_merge",
+  "Split room": "html.rooms_split",
+  "Clean selected rooms": "html.rooms_clean_selected",
+  "Join the two selected rooms. They must touch.": "html.rooms_merge_help",
+  "Draw a line across the selected room, from wall to wall.": "html.rooms_split_help"
 }

@@ -295,3 +295,9 @@ test-mop-options:
 	build/tests/test-mop-options-api
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) src/zigma_options.c -o build/tests/options-host
 	python3 tests/test_mop_options_cli.py
+
+.PHONY: test-rooms-command
+test-rooms-command:
+	mkdir -p build/tests
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) tests/test_rooms_command.c -o build/tests/test-rooms-command
+	build/tests/test-rooms-command
