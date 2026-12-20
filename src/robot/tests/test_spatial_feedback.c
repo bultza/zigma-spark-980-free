@@ -53,14 +53,22 @@ int main(void) {
     assert(!strcmp(cf_spatial_phase(o, s, 104), "target_cache_observed"));
     cJSON *pair = cJSON_Parse("{\"app_server_profile\":\"zigma-issue04\","
                               "\"navigation_support\":{\"profile\":\"zigma-issue04\"}}");
-    assert(pair && issue04_pair(pair));
+    assert(pair && zigma_spatial_pair(pair));
     mode = "run";
     zones_bin = "/unused/zigma-zones-arm";
     assert(rooms_supported(pair));
     setstr(get(pair, "navigation_support"), "profile", "zigma");
-    assert(!issue04_pair(pair) && !rooms_supported(pair));
+    assert(!zigma_spatial_pair(pair) && !rooms_supported(pair));
     cJSON_DeleteItemFromObjectCaseSensitive(pair, "navigation_support");
-    assert(!issue04_pair(pair) && !rooms_supported(pair));
+    assert(!zigma_spatial_pair(pair) && !rooms_supported(pair));
+    setstr(pair, "app_server_profile", "zigma");
+    cJSON_AddItemToObject(pair, "navigation_support", cJSON_Parse("{\"profile\":\"zigma\"}"));
+    assert(zigma_spatial_pair(pair) && rooms_supported(pair));
+    setstr(pair, "app_server_profile", "zigma-uart-20261212");
+    setstr(get(pair, "navigation_support"), "profile", "zigma-uart-20261212");
+    assert(zigma_spatial_pair(pair) && rooms_supported(pair));
+    setstr(get(pair, "navigation_support"), "profile", "puron");
+    assert(!zigma_spatial_pair(pair) && !rooms_supported(pair));
     cJSON_Delete(pair);
     cJSON_Delete(o);
     cJSON_Delete(s);

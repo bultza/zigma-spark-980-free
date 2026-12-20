@@ -298,6 +298,7 @@ static bool publish_observer_starting(const char *dir) {
 }
 
 #include "zigma_navigation_profile.h"
+#include "zigma_spatial_profiles.h"
 #include "zigma_issue15_spatial.h"
 #include "zigma_issue15_progress.h"
 #include "zigma_issue15_active.h"
@@ -718,7 +719,7 @@ static bool cached_zones_at(cJSON *map, int fd, uint32_t slot) {
 /* The vendor publishes its wall configuration on the map SHM channel after
  * the type-16 readback request. The core retains this independently of map
  * frames, which can overwrite the latest spatial message. */
-static bool issue04_zones_from_report(cJSON *map, const cJSON *report) {
+static bool zigma_zones_from_report(cJSON *map, const cJSON *report) {
     cJSON *xs = cJSON_GetObjectItemCaseSensitive(report, "laser_wall_line_x");
     cJSON *ys = cJSON_GetObjectItemCaseSensitive(report, "laser_wall_line_y");
     cJSON *polygons = cJSON_GetObjectItemCaseSensitive(report, "forbidden_zone_info");
@@ -798,13 +799,13 @@ static bool issue04_zones_from_report(cJSON *map, const cJSON *report) {
     return true;
 }
 
-static bool issue04_zones_from_core(cJSON *map) {
+static bool zigma_zones_from_core(cJSON *map) {
     if (!wall_core_dir || !wall_core_exe)
         return false;
     cJSON *health = core_load(wall_core_dir, "health.json", 16384);
     bool active = core_identity(health, wall_core_exe, core_clock_ms());
     cJSON *report = active ? core_load(wall_core_dir, "wall-config.json", 16384) : NULL;
-    bool ok = report && core_generation(report, health) && issue04_zones_from_report(map, report);
+    bool ok = report && core_generation(report, health) && zigma_zones_from_report(map, report);
     cJSON_Delete(report);
     cJSON_Delete(health);
     return ok;
@@ -822,8 +823,11 @@ static bool enrich_zones(cJSON *map) {
     const struct zigma_app_profile *profile = zigma_app_profile_process(cache_pid);
     if (!profile)
         return false;
-    if (!strcmp(profile->name, "zigma-issue04"))
-        return issue04_zones_from_core(map);
+    if (zigma_spatial_app_profile(profile->name)) {
+        const struct navigation_profile *nav = nav_pid ? navigation_profile_process(nav_pid) : NULL;
+        return nav && zigma_spatial_pair_profiles(profile->name, nav->name) &&
+               zigma_zones_from_core(map);
+    }
     snprintf(file, sizeof(file), "/proc/%d/mem", cache_pid);
     int fd = open(file, O_RDONLY | O_CLOEXEC);
     if (fd < 0)

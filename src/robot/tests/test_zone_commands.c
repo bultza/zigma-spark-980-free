@@ -67,6 +67,12 @@ int main(void) {
     assert(!rooms_response(receipt, "request-456", "zone_split_rsp", &result));
     assert(!rooms_response(receipt, "request-123", "zone_merge_rsp", &result));
     assert(!unlink(receipt));
+    assert(zigma_spatial_pair_hashes(ZIGMA_ORIGINAL_APP_SHA, ZIGMA_ORIGINAL_NAV_SHA));
+    assert(zigma_spatial_pair_hashes(ZIGMA_ISSUE04_APP_SHA, ZIGMA_ISSUE04_NAV_SHA));
+    assert(zigma_spatial_pair_hashes(ZIGMA_UART_APP_SHA, ZIGMA_UART_NAV_SHA));
+    assert(!zigma_spatial_pair_hashes(ZIGMA_ISSUE04_APP_SHA, ZIGMA_ORIGINAL_NAV_SHA));
+    assert(!zigma_spatial_pair_hashes(ZIGMA_UART_APP_SHA, ZIGMA_ISSUE04_NAV_SHA));
+    assert(!zigma_spatial_app_hash("unknown"));
     assert(zones_profile_hash("8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c") ==
            3);
     assert(
@@ -94,7 +100,7 @@ int main(void) {
     cJSON *empty = cJSON_CreateArray();
     const char *both = "{\"virtual_wall_info\":[{\"x\":[-4,20],\"y\":[30,-9]}]}";
     cJSON *issue04in = cJSON_Parse("[{\"x\":[-4,20],\"y\":[30,-9]},{\"x\":[1,2],\"y\":[3,4]}]");
-    char *issue04wire = issue04_wall_payload(issue04in);
+    char *issue04wire = zigma_wall_payload(issue04in);
     assert(issue04wire &&
            !strcmp(issue04wire,
                    "{\"ProtocolVersion\":\"1.0\",\"cmd_origin\":\"app\","
@@ -102,7 +108,7 @@ int main(void) {
     free(issue04wire);
     cJSON_Delete(issue04in);
     issue04in = cJSON_CreateArray();
-    issue04wire = issue04_wall_payload(issue04in);
+    issue04wire = zigma_wall_payload(issue04in);
     assert(issue04wire && strstr(issue04wire, "\"laser_wall_line_x\":[],\"laser_wall_line_y\":[]"));
     free(issue04wire);
     cJSON_Delete(issue04in);

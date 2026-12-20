@@ -1,8 +1,7 @@
 #ifndef ZIGMA_ROOMS_COMMAND_H
 #define ZIGMA_ROOMS_COMMAND_H
-/* Room segmentation commands. Only for the exact reviewed pair:
- * wifi_app_server_grit 8084000b…516c (parse_zone_cmd @0x20458, mtype 11) and
- * hoslam demo_rplidar 1b2751ef…e664 (RoomCleaning_split_room 0x123fb4).
+/* Room segmentation commands for the Zigma spatial profile pairs.
+ * App mtype 11 parses room edits; navigation handles room split and merge.
  * zone_split -> hoslam 0x24, zone_merge -> hoslam 0x25; selected_zone in
  * mtype 1 (parse_work_status) -> hoslam 0x40.
  * Room units are grid cells x10 from MapOrigin: the app server multiplies by
@@ -13,8 +12,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define ROOMS_APP_SHA256 "8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c"
-#define ROOMS_NAV_SHA256 "1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664"
 #define ROOMS_EDIT_REQUEST                                                                         \
     "{\"ProtocolVersion\":\"1.0\",\"cmd\":\"req_zone_info\",\"data\":[],\"extend\":{}}"
 #define ROOMS_SAVE_REQUEST                                                                         \

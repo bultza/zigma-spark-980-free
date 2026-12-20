@@ -26,6 +26,7 @@
 #include <unistd.h>
 #include "cJSON.h"
 #include "zigma_grid_units.h"
+#include "zigma_spatial_profiles.h"
 #include "zigma_experimental.h"
 #include "zigma_timezone.h"
 
@@ -666,9 +667,9 @@ static void experimental_view(cJSON *out, bool settings) {
 static void issue15_progress_current(cJSON *status, double now);
 static int area_clean_max(cJSON *st);
 
-static bool issue04_pair(cJSON *st) {
-    return !strcmp(str(st, "app_server_profile", ""), "zigma-issue04") &&
-           !strcmp(str(get(st, "navigation_support"), "profile", ""), "zigma-issue04");
+static bool zigma_spatial_pair(cJSON *st) {
+    return zigma_spatial_pair_profiles(str(st, "app_server_profile", ""),
+                                       str(get(st, "navigation_support"), "profile", ""));
 }
 
 static void normalize_mop_options(cJSON *o) {
@@ -803,16 +804,17 @@ static cJSON *status_json(void) {
     cJSON_AddBoolToObject(caps, "virtual_walls",
                           (!strcmp(str(o, "app_server_profile", ""), "okami-issue15") ||
                            !strcmp(str(o, "app_server_profile", ""), "robojet-x-style-issue16") ||
-                           (issue04_pair(o) && strcmp(mode, "demo"))));
+                           (zigma_spatial_pair(o) && strcmp(mode, "demo"))));
     cJSON_AddBoolToObject(caps, "basic_control", !strcmp(mode, "demo") || control_bin);
     cJSON_AddBoolToObject(caps, "map_edit",
                           !reset_waiting() && (!strcmp(mode, "demo") || zones_bin));
     cJSON_AddBoolToObject(caps, "area_clean",
                           !reset_waiting() && (!strcmp(mode, "demo") || area_bin));
     cJSON_AddNumberToObject(caps, "area_clean_max", area_clean_max(o));
-    /* Only the reviewed app/navigation pair has this IPC contract. */
+    /* Only reviewed app/navigation pairs have this IPC contract. */
     cJSON_AddBoolToObject(caps, "rooms",
-                          !reset_waiting() && zones_bin && strcmp(mode, "demo") && issue04_pair(o));
+                          !reset_waiting() && zones_bin && strcmp(mode, "demo") &&
+                              zigma_spatial_pair(o));
     cJSON_AddBoolToObject(caps, "zone_restriction_classes",
                           strcmp(str(o, "app_server_profile", ""), "robojet-issue08") != 0 &&
                               strcmp(str(o, "app_server_profile", ""), "okami-issue15") != 0 &&
@@ -1157,17 +1159,17 @@ static bool issue_zones(cJSON *body, char *err, size_t cap) {
         goto done;
     }
     bool floating_grid = !strcmp(str(st, "app_server_profile", ""), "robojet-x-style-issue16");
-    bool issue04 = issue04_pair(st);
+    bool zigma_pair = zigma_spatial_pair(st);
     bool wall_support = !strcmp(str(st, "app_server_profile", ""), "okami-issue15") ||
                         !strcmp(str(st, "app_server_profile", ""), "robojet-x-style-issue16") ||
-                        issue04;
+                        zigma_pair;
     bool wall_edit =
         wall_support &&
         (!strcmp(op, "add") ? !strcmp(str(body, "kind", ""), "virtual_wall")
                             : !strcmp(str(cJSON_GetArrayItem(get(map, "zones"), index), "kind", ""),
                                       "virtual_wall"));
-    bool legacy =
-        !strcmp(str(st, "app_server_profile", ""), "robojet-issue08") || (wall_support && !issue04);
+    bool legacy = !strcmp(str(st, "app_server_profile", ""), "robojet-issue08") ||
+                  (wall_support && !zigma_pair);
     if (legacy && !wall_support && strcmp(op, "add") &&
         cJSON_IsTrue(get(cJSON_GetArrayItem(get(map, "zones"), index), "read_only"))) {
         snprintf(err, cap, "Virtual walls are preserved and cannot be edited here");
@@ -1207,8 +1209,8 @@ static bool issue_zones(cJSON *body, char *err, size_t cap) {
     cJSON_AddStringToObject(wire, "ProtocolVersion", "1.0");
     cJSON_AddStringToObject(wire, "cmd_origin", "app");
     cJSON *zones = cJSON_AddArrayToObject(wire, "forbidden_zone_info"), *z;
-    /* Issue04 keeps classified zones; a wall edit sends walls only, a zone edit zones only. */
-    cJSON *walls = wall_support && (!issue04 || wall_edit)
+    /* Zigma keeps classified zones; a wall edit sends walls only, a zone edit zones only. */
+    cJSON *walls = wall_support && (!zigma_pair || wall_edit)
                        ? cJSON_AddArrayToObject(wire, "virtual_wall_info")
                        : NULL;
     cJSON *origin = get(map, "map_origin");

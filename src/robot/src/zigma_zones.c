@@ -58,6 +58,7 @@ static bool zones_refresh_pair(const char *app, const char *nav) {
 
 #include "zigma_queue_identity.h"
 #include "zigma_rooms_command.h"
+#include "zigma_spatial_profiles.h"
 
 /* Puron lacks forbidden_zone_info and its legacy parser truncates the cache
  * allocation/copy to 4*(count+1). Use the classified-quads protocol directly.
@@ -179,8 +180,8 @@ static char *issue15_zone_payload(cJSON *zones, const char *payload) {
     return out;
 }
 
-/* Issue04: the phone's own wall keys, Y negated by the app server. */
-static char *issue04_wall_payload(cJSON *walls) {
+/* Zigma app wall keys; the app server negates Y. */
+static char *zigma_wall_payload(cJSON *walls) {
     cJSON *o = cJSON_CreateObject(), *w;
     cJSON_AddStringToObject(o, "ProtocolVersion", "1.0");
     cJSON_AddStringToObject(o, "cmd_origin", "app");
@@ -438,8 +439,7 @@ static int rooms_edit(int aq, const char *text) {
     return 0;
 }
 
-/* Room commands go only to the exact app-server/hoslam pair whose room code was
- * reviewed; any other build refuses without sending. */
+/* Room commands use only a reviewed Zigma app/navigation pair. */
 static int rooms_main(int argc, char **argv) {
     bool dry = argc > 0 && !strcmp(argv[0], "--dry-run");
 
@@ -458,13 +458,13 @@ static int rooms_main(int argc, char **argv) {
     int aq = ak == (key_t)-1 ? -1 : msgget(ak, 0), nq = nk == (key_t)-1 ? -1 : msgget(nk, 0);
     char app[65], nav[65];
     if (aq < 0 || !zones_receiver_hash(aq, "/root/app_server/wifi_app_server_grit", app) ||
-        strcmp(app, ROOMS_APP_SHA256)) {
+        !zigma_spatial_app_hash(app)) {
         fprintf(stderr, "Unsupported app-server identity; rooms command not dispatched\n");
         return 1;
     }
     if (nq < 0 || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", nav) ||
-        strcmp(nav, ROOMS_NAV_SHA256)) {
-        fprintf(stderr, "Unsupported navigation identity; rooms command not dispatched\n");
+        !zigma_spatial_pair_hashes(app, nav)) {
+        fprintf(stderr, "Unsupported app/navigation pair; rooms command not dispatched\n");
         return 1;
     }
     if (message.type == 11) {
@@ -570,8 +570,8 @@ int main(int argc, char **argv) {
             return 2;
         }
     }
-    bool issue04_walls = walls && profile == 1 && !strcmp(hash, ROOMS_APP_SHA256);
-    if (walls && profile != 4 && profile != 5 && !issue04_walls) {
+    bool zigma_walls = walls && profile == 1 && zigma_spatial_app_hash(hash);
+    if (walls && profile != 4 && profile != 5 && !zigma_walls) {
         fprintf(stderr, "This adapter has no virtual-wall message format\n");
         cJSON_Delete(o);
         free(payload);
@@ -598,16 +598,16 @@ int main(int argc, char **argv) {
             return 1;
         }
     }
-    if (issue04_walls) {
-        /* Issue04 parse_work_status 0x1fb84: walls-only keys send hoslam type 5
+    if (zigma_walls) {
+        /* Zigma parse_work_status: walls-only keys send hoslam type 5
          * (replace live lines) then type 16; forbidden zones stay untouched. */
         char nav[65];
         key = ftok("/", 14);
         int nq = key == (key_t)-1 ? -1 : msgget(key, 0);
-        char *walls_only = issue04_wall_payload(walls);
+        char *walls_only = zigma_wall_payload(walls);
         if (nq < 0 || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", nav) ||
-            strcmp(nav, ROOMS_NAV_SHA256) || !walls_only || strlen(walls_only) >= 4096) {
-            fprintf(stderr, "Unsupported navigation identity; walls not dispatched\n");
+            !zigma_spatial_pair_hashes(hash, nav) || !walls_only || strlen(walls_only) >= 4096) {
+            fprintf(stderr, "Unsupported app/navigation pair; walls not dispatched\n");
             free(walls_only);
             cJSON_Delete(o);
             free(payload);
