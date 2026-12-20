@@ -434,7 +434,7 @@ static int rooms_edit(int aq, const char *text) {
         fprintf(stderr, "Rooms changed but saving them was not confirmed: %d\n", result);
         return 4;
     }
-    puts("Room edit and save accepted; waiting for updated room geometry");
+    puts("Room edit response received; waiting for updated room geometry");
     return 0;
 }
 

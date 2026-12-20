@@ -26,4 +26,9 @@ run(`function displayedMap(){return {geometry:false};}app.connected=true;app.sta
 assert.equal(run('roomsReady()'),true,'unset mapView counts as map');
 run(`app.mapView='laser'`);assert.equal(run('roomsReady()'),false);
 run(`app.mapView='map';app.status.capabilities.rooms=false`);assert.equal(run('roomsReady()'),false);
-console.log('Room hit-testing, centroids and map alignment: PASS');
+const outcomes=vm.createContext({t:key=>key});
+vm.runInContext(text.slice(text.indexOf('function roomOutcomeText('),text.indexOf('function roomsStatusText(')),outcomes);
+assert.equal(vm.runInContext("roomOutcomeText({phase:'unconfirmed'})",outcomes),'app.rooms_unconfirmed');
+assert.equal(vm.runInContext("roomOutcomeText({phase:'unsaved'})",outcomes),'app.rooms_unsaved');
+assert.equal(vm.runInContext("roomOutcomeText({phase:'unchanged',action:'room_split'})",outcomes),'app.rooms_split_unchanged');
+console.log('Room hit-testing, centroids, map alignment and outcome labels: PASS');

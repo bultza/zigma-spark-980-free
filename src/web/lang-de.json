@@ -762,6 +762,8 @@
   "app.rooms_other_map": "Die Räume gehören zu einer anderen Karte. Warte, bis die Karte aktualisiert ist.",
   "app.rooms_waiting": "Warte auf die neue Raumliste des Roboters…",
   "app.rooms_applied": "Der Roboter hat die Räume aktualisiert.",
+  "app.rooms_unconfirmed": "Keine aktualisierte Raumkarte empfangen. Prüfe die Karte vor dem Reinigen.",
+  "app.rooms_unsaved": "Der Roboter hat das Speichern der Räume nicht bestätigt. Prüfe die Karte vor dem Reinigen.",
   "app.rooms_split_unchanged": "Der Roboter hat die Räume nicht geändert. Ziehe die Linie quer durch den ganzen Raum, von Wand zu Wand. Beide Teile müssen größer als der Roboter sein.",
   "app.rooms_merge_unchanged": "Der Roboter hat die Räume nicht geändert. Nur aneinandergrenzende Räume lassen sich zusammenführen.",
   "app.rooms_split_draw": "Ziehe eine Linie quer durch Raum {0}, von Wand zu Wand.",
@@ -772,5 +774,5 @@
   "app.rooms_clean_n": "{0} Räume reinigen",
   "app.rooms_split_apply": "Entlang der Linie teilen",
   "app.rooms_instruction": "Räume anklicken zum Auswählen · Ziehen zum Erkunden",
-  "app.rooms_sent": "Der Roboter hat die Raumänderung und das Speichern bestätigt. Die aktualisierte Karte steht noch aus."
+  "app.rooms_sent": "Der Roboter hat auf die Raumänderung geantwortet. Die aktualisierte Karte steht noch aus."
 }

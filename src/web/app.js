@@ -542,14 +542,20 @@ function drawRooms(ctx,g){
   ctx.font='600 11px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#ffffffd9';ctx.strokeText(label,c.x,c.y);ctx.fillStyle='#253b32';ctx.fillText(label,c.x,c.y);ctx.textAlign='start';}
  if(app.roomLine){const a=toScreen(app.roomLine.a,g),b=toScreen(app.roomLine.b,g);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#c0392b';ctx.lineWidth=2.5;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);for(const p of [a,b]){ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fillStyle='#c0392b';ctx.fill();}}
 }
+function roomOutcomeText(op){
+ if(op.phase==='applied')return t('app.rooms_applied');
+ if(op.phase==='unconfirmed')return t('app.rooms_unconfirmed');
+ if(op.phase==='unsaved')return t('app.rooms_unsaved');
+ if(op.phase==='unchanged')return op.action==='room_split'?t('app.rooms_split_unchanged'):t('app.rooms_merge_unchanged');
+ return null;
+}
 function roomsStatusText(){
  const r=app.rooms;if(!r)return t('app.rooms_loading');
  if(!r.available)return {unsupported:t('app.rooms_unsupported'),map_unavailable:t('app.rooms_map_unavailable'),rooms_unavailable:t('app.rooms_none'),rooms_malformed:t('app.rooms_malformed')}[r.reason]||t('app.rooms_none');
  if(!roomsAligned())return t('app.rooms_other_map');
  const op=r.operation,recent=op&&Number.isFinite(op.resolved_at)&&sTime()-op.resolved_at<60;
  if(op?.phase==='waiting')return t('app.rooms_waiting');
- if(recent&&op.phase==='applied')return t('app.rooms_applied');
- if(recent&&op.phase==='unchanged')return op.action==='room_split'?t('app.rooms_split_unchanged'):t('app.rooms_merge_unchanged');
+ if(recent){const outcome=roomOutcomeText(op);if(outcome)return outcome;}
  if(app.roomSplit)return app.roomLine?t('app.rooms_split_ready'):tf('app.rooms_split_draw',app.roomPick[0]);
  if(!r.editable)return t('app.rooms_not_idle');
  return tf('app.rooms_count',r.rooms.length);
@@ -569,7 +575,7 @@ function renderRooms(){
 }
 async function loadRooms(){
  const before=app.rooms?.operation;app.rooms=await api('/api/rooms');
- const after=app.rooms?.operation;if(before?.phase==='waiting'&&after&&after.phase!=='waiting'&&after.dispatched_at===before.dispatched_at){toast(after.phase==='applied'?t('app.rooms_applied'):after.action==='room_split'?t('app.rooms_split_unchanged'):t('app.rooms_merge_unchanged'));}
+ const after=app.rooms?.operation;if(before?.phase==='waiting'&&after&&after.phase!=='waiting'&&after.dispatched_at===before.dispatched_at){const outcome=roomOutcomeText(after);if(outcome)toast(outcome);}
 }
 async function sendRooms(action,extra){const ok=await sendCommand(action,{...extra,map_context:app.rooms.map_context});if(ok){clearRooms();await loadRooms().catch(()=>{});renderRooms();drawMap();}}
 function visibleMapZones(map) {return (map.zones||[]).filter((zone,index)=>!((app.tool==='zone'||app.tool==='wall')&&app.selection&&app.editingZone===index));}

@@ -128,7 +128,7 @@ static void rooms_resolve(cJSON *doc) {
         strcmp(str(doc, "signature", ""), str(op, "base_signature", "")))
         phase = "applied";
     else if (now - rooms_number(op, "waiting_since", sent) >= ROOMS_CONFIRM_S || now < sent)
-        phase = "unchanged";
+        phase = "unconfirmed";
     if (!phase)
         return;
     setstr(op, "phase", phase);
@@ -350,7 +350,7 @@ static bool issue_rooms(const char *action, cJSON *body, char *err, size_t cap) 
         setnum(op, "waiting_since", (double)time(NULL));
         cJSON_DeleteItemFromObjectCaseSensitive(state, "room_operation");
         cJSON_AddItemToObject(state, "room_operation", op);
-        event("map", "Room edit and save accepted; waiting for updated room geometry");
+        event("map", "Room edit response received; waiting for updated room geometry");
         save_state();
     }
     ok = true;
