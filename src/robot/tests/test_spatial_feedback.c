@@ -69,18 +69,6 @@ int main(void) {
     assert(zigma_spatial_pair(pair) && rooms_supported(pair));
     setstr(get(pair, "navigation_support"), "profile", "puron");
     assert(!zigma_spatial_pair(pair) && !rooms_supported(pair));
-    setstr(pair, "app_server_profile", "puron");
-    assert(!zigma_spatial_pair(pair) && rooms_supported(pair));
-    setstr(pair, "app_server_profile", "robojet-issue08");
-    setstr(get(pair, "navigation_support"), "profile", "robojet-issue08-map-only");
-    assert(!zigma_spatial_pair(pair) && rooms_supported(pair));
-    setstr(pair, "app_server_profile", "robojet-x-style-issue16");
-    setstr(get(pair, "navigation_support"), "profile",
-           "robojet-x-style-issue16-telemetry-only");
-    assert(!zigma_spatial_pair(pair) && rooms_supported(pair));
-    setstr(pair, "app_server_profile", "okami-issue15");
-    setstr(get(pair, "navigation_support"), "profile", "okami-issue15-telemetry-only");
-    assert(!rooms_supported(pair));
     cJSON_Delete(pair);
     cJSON_Delete(o);
     cJSON_Delete(s);

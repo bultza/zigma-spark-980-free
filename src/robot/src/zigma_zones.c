@@ -439,7 +439,7 @@ static int rooms_edit(int aq, const char *text) {
     return 0;
 }
 
-/* Room commands use only a reviewed native app/navigation pair. */
+/* Room commands use only a reviewed Zigma app/navigation pair. */
 static int rooms_main(int argc, char **argv) {
     bool dry = argc > 0 && !strcmp(argv[0], "--dry-run");
 
@@ -458,12 +458,12 @@ static int rooms_main(int argc, char **argv) {
     int aq = ak == (key_t)-1 ? -1 : msgget(ak, 0), nq = nk == (key_t)-1 ? -1 : msgget(nk, 0);
     char app[65], nav[65];
     if (aq < 0 || !zones_receiver_hash(aq, "/root/app_server/wifi_app_server_grit", app) ||
-        !zigma_room_app_hash(app)) {
+        !zigma_spatial_app_hash(app)) {
         fprintf(stderr, "Unsupported app-server identity; rooms command not dispatched\n");
         return 1;
     }
     if (nq < 0 || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", nav) ||
-        !zigma_room_pair_hashes(app, nav)) {
+        !zigma_spatial_pair_hashes(app, nav)) {
         fprintf(stderr, "Unsupported app/navigation pair; rooms command not dispatched\n");
         return 1;
     }

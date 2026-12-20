@@ -1,6 +1,6 @@
 #ifndef ZIGMA_ROOMS_COMMAND_H
 #define ZIGMA_ROOMS_COMMAND_H
-/* Room segmentation commands for reviewed native app/navigation pairs.
+/* Room segmentation commands for the Zigma spatial profile pairs.
  * App mtype 11 parses room edits; navigation handles room split and merge.
  * zone_split -> hoslam 0x24, zone_merge -> hoslam 0x25; selected_zone in
  * mtype 1 (parse_work_status) -> hoslam 0x40.
