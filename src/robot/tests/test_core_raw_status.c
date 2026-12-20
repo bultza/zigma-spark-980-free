@@ -47,8 +47,11 @@ int main(void) {
     room_response(reply);
     cJSON_Delete(reply);
     assert(!unlink(receipt));
-    cJSON *map = cJSON_Parse("{\"MapData\":\"AA==\",\"map_id\":\"floor-a\","
-                             "\"laser_wall_line_x\":[1,2],\"laser_wall_line_y\":[3,4]}");
+    cJSON *map = cJSON_Parse("{\"laser_wall_line_x\":[1,2],"
+                             "\"laser_wall_line_y\":[3,4]}");
+    spatial(map);
+    cJSON_Delete(map);
+    map = cJSON_Parse("{\"MapData\":\"AA==\",\"map_id\":\"floor-a\"}");
     spatial(map);
     cJSON_Delete(map);
     char walls[256];

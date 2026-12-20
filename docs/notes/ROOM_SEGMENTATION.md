@@ -29,23 +29,31 @@ Confirmed by overlaying the live outlines on the raster: they fit the free space
 | Layer | Change |
 |---|---|
 | `zigma_rooms_command.h` | strict encoder: `split ID X1 Y1 X2 Y2`, `merge A B`, `clean ID:TIMES…` (≤16 rooms, times 1–3) |
-| `zigma-zones-arm --rooms [--dry-run] …` (V1.15) | checks both receivers' SHA-256 before `msgsnd`; dry run prints `mtype json` |
-| `zigma_rooms_api.h`, agent V1.61 | `GET /api/rooms`; `POST /api/commands` actions `room_split`, `room_merge`, `room_clean`; capability `rooms`; optional `--core-dir` (default `/tmp/zigma-core`) |
+| `zigma-zones-arm --rooms [--dry-run] …` (V1.18) | checks both receivers' SHA-256 before `msgsnd`; dry run prints `mtype json`; split/merge use a request ID, wait for the corresponding vendor replies and serialize edits with a local lock |
+| `zigma_rooms_api.h`, agent V1.64 | `GET /api/rooms`; `POST /api/commands` actions `room_split`, `room_merge`, `room_clean`; capability `rooms`; optional `--core-dir` (default `/tmp/zigma-core`) |
 | `zigma_command_feedback.h` | `room_clean` confirmed by `SelectClean`/`AutoClean` |
 | `src/web` | Rooms tool, panel, en/de/es strings |
 
 ### How results are confirmed
 
-`zigma-core` keeps `room_zone_info` from every shm-3 document but not the
-factory `result_code`. The agent records the room-list signature at dispatch;
-a later snapshot with a different list → `applied`; no change within 20 s →
-`unchanged` (the robot refused: e.g. a split whose pieces are smaller than the
-robot footprint, hoslam result -4). `zone_info_rsp` may carry an empty list, so
-an empty list never replaces a known one, and the UI never sends `req_zone_info`.
+For split/merge, the helper sends `req_zone_info`, the edit and `save_zone_info`
+in sequence through mtype 11. Each command carries a fresh `extend.zigma_request_id`.
+The app server echoes it in `zone_info_rsp`, `zone_split_rsp` or `zone_merge_rsp`,
+and `zone_save_rsp` on the map SHM channel. `zigma-core` retains only the
+correlated command, ID and `result_code` in `room-response.json`; the helper
+checks each reply before the next command. No new vendor memory offsets are
+read to decide whether an edit was accepted.
+
+After the save reply, the agent waits for a new `room_zone_info` signature on
+the same map. It reports `applied` only on a changed room list; a 20 s timeout
+means updated geometry was not observed, so the physical result remains
+unconfirmed. `zone_info_rsp` can carry an empty list, which never replaces a
+known room list. The web UI does not issue `req_zone_info` by itself.
 
 ## Tests
 
-`make -C src/robot test-rooms-command`, `node installer/tests/test_rooms_web.js`.
+`make -C src/robot test-rooms-command test-zone-commands test-core-raw-status
+test-spatial-feedback`, `node installer/tests/test_rooms_web.js`.
 
 ## Open
 

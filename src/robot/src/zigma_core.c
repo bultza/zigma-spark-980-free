@@ -32,6 +32,7 @@ static const char *last_kind = "none";
 static bool io_failed;
 static cJSON *reported_status, *reported_settings, *reported_info;
 static char active_map_id[65];
+static cJSON *latest_walls;
 
 static long long monotonic_ms(void) {
     struct timespec t;
@@ -346,12 +347,19 @@ static void spatial(const cJSON *in) {
         id = get(in, "HisMapId");
     if (cJSON_IsString(raster) && cJSON_IsString(id) && strlen(id->valuestring) <= 64 &&
         strcmp(active_map_id, id->valuestring)) {
-        if (active_map_id[0]) {
+        bool switched = active_map_id[0] != 0;
+        if (switched) {
             char file[1024];
             if (path_join(file, sizeof file, "wall-config.json"))
                 unlink(file);
+            cJSON_Delete(latest_walls);
+            latest_walls = NULL;
         }
         strcpy(active_map_id, id->valuestring);
+        if (!switched && latest_walls) {
+            cJSON_AddStringToObject(latest_walls, "map_id", active_map_id);
+            output("wall-config.json", cJSON_Duplicate(latest_walls, 1));
+        }
     }
     cJSON *xs = get(in, "laser_wall_line_x"), *ys = get(in, "laser_wall_line_y");
     if (cJSON_IsArray(xs) && cJSON_IsArray(ys)) {
@@ -364,12 +372,13 @@ static void spatial(const cJSON *in) {
                     fabs(y->valuedouble) <= 20000;
         }
         if (valid) {
-            cJSON *walls = stamp();
-            cJSON_AddItemToObject(walls, "laser_wall_line_x", cJSON_Duplicate(xs, 1));
-            cJSON_AddItemToObject(walls, "laser_wall_line_y", cJSON_Duplicate(ys, 1));
+            cJSON_Delete(latest_walls);
+            latest_walls = stamp();
+            cJSON_AddItemToObject(latest_walls, "laser_wall_line_x", cJSON_Duplicate(xs, 1));
+            cJSON_AddItemToObject(latest_walls, "laser_wall_line_y", cJSON_Duplicate(ys, 1));
             if (active_map_id[0])
-                cJSON_AddStringToObject(walls, "map_id", active_map_id);
-            output("wall-config.json", walls);
+                cJSON_AddStringToObject(latest_walls, "map_id", active_map_id);
+            output("wall-config.json", cJSON_Duplicate(latest_walls, 1));
         }
     }
     static const char *const fields[] = {"MapWidth",
