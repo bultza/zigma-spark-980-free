@@ -1,6 +1,6 @@
 /* Generated from versions.json; do not edit by hand. */
 static const struct {const char *name,*version;} zigma_versions[]={
- {"free-zigma-agent-arm","V1.60"},
+ {"free-zigma-agent-arm","V1.61"},
  {"zigma-core-arm","V1.3"},
  {"zigma-observe-arm","V1.40"},
  {"zigma-network-arm","V1.5"},
