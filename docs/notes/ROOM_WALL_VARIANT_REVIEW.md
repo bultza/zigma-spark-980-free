@@ -15,10 +15,10 @@ review and QEMU software check, not physical validation.
 
 | Family | Current geometry path | What would be needed for rooms without RAM offsets |
 |---|---|---|
-| Puron (`784fbcda…d912` / `6b7b1109…d8`) | Classified polygon quads sent directly to navigation by mtype 6, followed by type 16 readback. No wall editor. | Its app contains room command names and room senders, but the parser and map configuration differ from the three Zigma apps. A read-only QEMU `req_zone_info` probe reached the app parser, which attempted `zone_info_rsp`; navigation's queue returned `EAGAIN`, so there was no correlated room snapshot. Verify navigation opcodes, room units and response before enabling edits. |
-| RoboJet Issue08 and Okami Issue09 (`8e323cfe…6c` / `f793e93a…8c`) | Legacy polygon JSON. The RoboJet app contains room command names and room send functions, but that alone does not establish matching geometry or result semantics. Its `req_zone_info` parser sends navigation opcode `0x2a`, while Zigma sends `0x2d`; the Zigma adapter therefore cannot be assumed compatible. A read-only QEMU query reached the app parser, but navigation's queue returned `EAGAIN` before a room snapshot. | Trace the specific parser and navigation reply, then test request correlation and a fresh room snapshot. |
+| Puron (`784fbcda…d912` / `6b7b1109…d8`) | Classified polygon quads sent directly to navigation by mtype 6, followed by type 16 readback. No wall editor. | Static app and navigation paths implement room query, split, merge and save with the Zigma native opcodes and 0x17c records. QEMU navigation returned `EAGAIN`; obtain an accepted edit/save and fresh snapshot before enabling. |
+| RoboJet Issue08 and Okami Issue09 (`8e323cfe…6c` / `f793e93a…8c`) | Legacy polygon JSON. Its app uses native query `0x2a` and save `0x22`, translating the shared JSON interface; navigation handles both plus split/merge and 0x114 room records. | QEMU navigation returned `EAGAIN` before an edit result. Confirm request correlation, accepted save and changed geometry before enabling. |
 | Okami Issue15 (`2431bc88…3034` / `74781c54…6034`) | Existing wall editor uses `laser_wall_line_x/y` and configuration feedback. | This app lacks the room command strings. Keep rooms disabled; retain the independently verified wall route. |
-| RoboJet X-Style Issue16 (`c8257951…b1b6` / `dc9fb51d…fade`) | Existing native mtype 5/6 wall/polygon edits and type 16 readback. Offline parser analysis identifies `req_zone_info`, split, merge and save names. A read-only QEMU query returned `zone_info_rsp` with the echoed request ID, `result_code:1` and map 20 through the local core. | Confirm X-Style split/merge coordinate conversion, acceptance and save replies, and room snapshot freshness before enabling edits. Query compatibility alone does not establish edit compatibility. |
+| RoboJet X-Style Issue16 (`c8257951…b1b6` / `dc9fb51d…fade`) | Existing native mtype 5/6 wall/polygon edits and type 16 readback. App and navigation implement room query, split, merge and save with 0x13c records. A QEMU query returned `zone_info_rsp` with the echoed request ID, `result_code:1` and map 20. | Confirm edit acceptance, save reply and fresh geometry before enabling; the emulator's navigation queue returned `EAGAIN` during edit probes. |
 | Reconstructed or unclassified images | No exact supported room pair. | First identify both running executable hashes and the command/readback contract. |
 
 The three reviewed Zigma pairs share one protocol adapter. The UI and both
@@ -27,6 +27,28 @@ an unreviewed mixed pair remains disabled. A matching command name in a
 non-Zigma binary is insufficient to enable editing: the coordinates,
 navigation opcode, save behavior and refusal code must also match. Existing
 non-Zigma wall paths are unchanged by this branch.
+
+### Native room path in the reviewed binaries
+
+An offline disassembly of each exact app/navigation pair found more than room
+command strings. The app translates mtype 11 JSON to native messages; the
+navigation message receiver dispatches split, merge, query and save to room
+code. The native room record size differs by family, so these binary records
+must remain inside the vendor app/navigation pair.
+
+| Pair | Native query / split / merge / save | Room record | Static navigation evidence |
+|---|---|---|---|
+| Zigma Issue04 | `0x2d` / `0x24` / `0x25` / `0x2e` | `0x17c` | Query reads editing rooms; split and merge call `RoomCleaning`; save writes room info to relocation backups and requests disk save. |
+| Puron Issue01a/03 | `0x2d` / `0x24` / `0x25` / `0x2e` | `0x17c` | The navigation receiver branches on all four codes and calls its room split/merge functions; save consumes the room records. |
+| RoboJet Issue08 / Okami Issue09 / Abir Issue12 reconstructed | `0x2a` / `0x24` / `0x25` / `0x22` | `0x114` | The receiver calls `RoomCleaning::split_room`/`merge_room`, sends their result back to the app, and on save calls `set_rooms` plus `Relocation::SetDiskSave`. |
+| X-Style Issue16 / Ciccia-adapted | `0x2d` / `0x24` / `0x25` / `0x2e` | `0x13c` | The receiver branches on all four codes, calls its split/merge routines, and consumes the family-specific save records. |
+| Okami Issue15 / repaired | No mtype 11 room route observed | — | The app ignored all room probes in QEMU; navigation alone cannot make the common JSON interface work. |
+
+This establishes **implemented native room capability** for the Puron,
+RoboJet and X-Style pairs, and corrects the earlier inference that `EAGAIN`
+could mean the feature was absent. It does not establish a successful edit
+on a real map. Those pairs remain disabled in the product until a correlated
+edit/save reply and a changed room snapshot can be observed.
 
 ### Extended non-Zigma QEMU probes
 
