@@ -380,8 +380,8 @@ static bool rooms_request(int aq, const char *text, const char *expected, unsign
     if (clock_gettime(CLOCK_MONOTONIC, &start))
         return false;
     char id[80];
-    snprintf(id, sizeof id, "%ld-%ld-%d-%u", (long)start.tv_sec, start.tv_nsec,
-             (int)getpid(), sequence);
+    snprintf(id, sizeof id, "%ld-%ld-%d-%u", (long)start.tv_sec, start.tv_nsec, (int)getpid(),
+             sequence);
     cJSON *body = cJSON_Parse(text), *extend = cJSON_GetObjectItemCaseSensitive(body, "extend");
     if (!cJSON_IsObject(body) || !cJSON_IsObject(extend) ||
         !cJSON_AddStringToObject(extend, "zigma_request_id", id)) {
@@ -404,8 +404,8 @@ static bool rooms_request(int aq, const char *text, const char *expected, unsign
         nanosleep(&(struct timespec){0, 20000000}, NULL);
         if (clock_gettime(CLOCK_MONOTONIC, &now))
             return false;
-    } while ((now.tv_sec - start.tv_sec) * 1000 +
-                 (now.tv_nsec - start.tv_nsec) / 1000000 < timeout_ms);
+    } while ((now.tv_sec - start.tv_sec) * 1000 + (now.tv_nsec - start.tv_nsec) / 1000000 <
+             timeout_ms);
     return false;
 }
 

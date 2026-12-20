@@ -724,17 +724,16 @@ static bool issue04_zones_from_report(cJSON *map, const cJSON *report) {
     cJSON *polygons = cJSON_GetObjectItemCaseSensitive(report, "forbidden_zone_info");
     cJSON *origin = get(map, "map_origin");
     if (!cJSON_IsArray(xs) || !cJSON_IsArray(ys) ||
-        cJSON_GetArraySize(xs) != cJSON_GetArraySize(ys) ||
-        cJSON_GetArraySize(xs) > 128 || cJSON_GetArraySize(xs) % 2 ||
-        !cJSON_IsArray(polygons) || cJSON_GetArraySize(polygons) > 64 ||
-        cJSON_GetArraySize(origin) != 2 ||
+        cJSON_GetArraySize(xs) != cJSON_GetArraySize(ys) || cJSON_GetArraySize(xs) > 128 ||
+        cJSON_GetArraySize(xs) % 2 || !cJSON_IsArray(polygons) ||
+        cJSON_GetArraySize(polygons) > 64 || cJSON_GetArraySize(origin) != 2 ||
         !cJSON_IsNumber(cJSON_GetArrayItem(origin, 0)) ||
         !cJSON_IsNumber(cJSON_GetArrayItem(origin, 1)))
         return false;
     cJSON *map_id = get(map, "map_id");
     cJSON *report_id = cJSON_GetObjectItemCaseSensitive(report, "map_id");
-    if (cJSON_IsString(map_id) && (!cJSON_IsString(report_id) ||
-                                   strcmp(map_id->valuestring, report_id->valuestring)))
+    if (cJSON_IsString(map_id) &&
+        (!cJSON_IsString(report_id) || strcmp(map_id->valuestring, report_id->valuestring)))
         return false;
     double ox = cJSON_GetArrayItem(origin, 0)->valuedouble,
            oy = cJSON_GetArrayItem(origin, 1)->valuedouble;
@@ -766,9 +765,8 @@ static bool issue04_zones_from_report(cJSON *map, const cJSON *report) {
     }
     for (int i = 0; i < cJSON_GetArraySize(polygons); i++) {
         cJSON *raw = cJSON_GetArrayItem(polygons, i), *px = get(raw, "x"), *py = get(raw, "y");
-        if (!cJSON_IsObject(raw) || cJSON_GetArraySize(px) != 4 ||
-            cJSON_GetArraySize(py) != 4 || !cJSON_IsBool(get(raw, "can_clean")) ||
-            !cJSON_IsBool(get(raw, "can_mop"))) {
+        if (!cJSON_IsObject(raw) || cJSON_GetArraySize(px) != 4 || cJSON_GetArraySize(py) != 4 ||
+            !cJSON_IsBool(get(raw, "can_clean")) || !cJSON_IsBool(get(raw, "can_mop"))) {
             cJSON_Delete(zones);
             return false;
         }
@@ -830,10 +828,11 @@ static bool enrich_zones(cJSON *map) {
     int fd = open(file, O_RDONLY | O_CLOEXEC);
     if (fd < 0)
         return false;
-    bool ok = !strcmp(profile->name, "robojet-issue08")           ? cached_robojet_zones(map, fd)
-              : !strcmp(profile->name, "okami-issue15")           ? cached_issue15_zones(map, fd)
-              : !strcmp(profile->name, "robojet-x-style-issue16") ? cached_xstyle_zones(map, fd)
-              : cached_zones_at(map, fd, profile->zones);
+    bool ok = !strcmp(profile->name, "robojet-issue08") ? cached_robojet_zones(map, fd)
+              : !strcmp(profile->name, "okami-issue15") ? cached_issue15_zones(map, fd)
+              : !strcmp(profile->name, "robojet-x-style-issue16")
+                  ? cached_xstyle_zones(map, fd)
+                  : cached_zones_at(map, fd, profile->zones);
     close(fd);
     return ok;
 }

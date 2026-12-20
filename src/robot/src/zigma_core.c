@@ -346,9 +346,8 @@ static bool config_polygons_valid(const cJSON *zones) {
     cJSON *zone;
     cJSON_ArrayForEach(zone, zones) {
         cJSON *xs = get(zone, "x"), *ys = get(zone, "y");
-        if (!cJSON_IsObject(zone) || cJSON_GetArraySize(xs) != 4 ||
-            cJSON_GetArraySize(ys) != 4 || !cJSON_IsBool(get(zone, "can_clean")) ||
-            !cJSON_IsBool(get(zone, "can_mop")))
+        if (!cJSON_IsObject(zone) || cJSON_GetArraySize(xs) != 4 || cJSON_GetArraySize(ys) != 4 ||
+            !cJSON_IsBool(get(zone, "can_clean")) || !cJSON_IsBool(get(zone, "can_mop")))
             return false;
         for (int i = 0; i < 4; i++) {
             cJSON *x = cJSON_GetArrayItem(xs, i), *y = cJSON_GetArrayItem(ys, i);
@@ -368,8 +367,7 @@ static void spatial(const cJSON *in) {
     if (!cJSON_IsString(id))
         id = get(in, "HisMapId");
     if (!historical && cJSON_IsString(raster) && cJSON_IsString(id) &&
-        strlen(id->valuestring) <= 64 &&
-        strcmp(active_map_id, id->valuestring)) {
+        strlen(id->valuestring) <= 64 && strcmp(active_map_id, id->valuestring)) {
         bool switched = active_map_id[0] != 0;
         if (switched) {
             char file[1024];
@@ -388,8 +386,7 @@ static void spatial(const cJSON *in) {
     }
     cJSON *xs = get(in, "laser_wall_line_x"), *ys = get(in, "laser_wall_line_y"),
           *zones = get(in, "forbidden_zone_info");
-    if (!historical && cJSON_IsArray(xs) && cJSON_IsArray(ys) &&
-        config_polygons_valid(zones)) {
+    if (!historical && cJSON_IsArray(xs) && cJSON_IsArray(ys) && config_polygons_valid(zones)) {
         int n = cJSON_GetArraySize(xs);
         bool valid = n == cJSON_GetArraySize(ys) && n <= 128 && !(n % 2);
         cJSON *report_id = get(in, "map_id");
@@ -407,8 +404,7 @@ static void spatial(const cJSON *in) {
             latest_walls = stamp();
             cJSON_AddItemToObject(latest_walls, "laser_wall_line_x", cJSON_Duplicate(xs, 1));
             cJSON_AddItemToObject(latest_walls, "laser_wall_line_y", cJSON_Duplicate(ys, 1));
-            cJSON_AddItemToObject(latest_walls, "forbidden_zone_info",
-                                  cJSON_Duplicate(zones, 1));
+            cJSON_AddItemToObject(latest_walls, "forbidden_zone_info", cJSON_Duplicate(zones, 1));
             if (active_map_id[0])
                 cJSON_AddStringToObject(latest_walls, "map_id", active_map_id);
             output("wall-config.json", cJSON_Duplicate(latest_walls, 1));
@@ -459,12 +455,12 @@ static void spatial(const cJSON *in) {
  * command queue. Keep only the correlated result; never copy room geometry
  * or an arbitrary vendor payload into this small acknowledgement file. */
 static void room_response(const cJSON *in) {
-    cJSON *cmd = get(in, "cmd"), *extend = get(in, "extend"),
-          *id = get(extend, "zigma_request_id"), *code = get(in, "result_code");
+    cJSON *cmd = get(in, "cmd"), *extend = get(in, "extend"), *id = get(extend, "zigma_request_id"),
+          *code = get(in, "result_code");
     if (!cJSON_IsString(cmd) || !cJSON_IsObject(extend) || !cJSON_IsString(id) ||
-        strlen(id->valuestring) < 8 || strlen(id->valuestring) > 80 ||
-        !cJSON_IsNumber(code) || !isfinite(code->valuedouble) ||
-        floor(code->valuedouble) != code->valuedouble || fabs(code->valuedouble) > 100000)
+        strlen(id->valuestring) < 8 || strlen(id->valuestring) > 80 || !cJSON_IsNumber(code) ||
+        !isfinite(code->valuedouble) || floor(code->valuedouble) != code->valuedouble ||
+        fabs(code->valuedouble) > 100000)
         return;
     const char *names[] = {"zone_info_rsp", "zone_split_rsp", "zone_merge_rsp", "zone_save_rsp"};
     bool known = false;
@@ -488,8 +484,8 @@ static void room_response(const cJSON *in) {
 static void room_geometry(const cJSON *in) {
     cJSON *rooms = get(in, "room_zone_info"), *id = get(in, "map_id");
     if (cJSON_IsTrue(get(in, "CUploadRecord")) || !cJSON_IsArray(rooms) ||
-        cJSON_GetArraySize(rooms) < 1 || cJSON_GetArraySize(rooms) > 64 ||
-        !cJSON_IsString(id) || !id->valuestring[0] || strlen(id->valuestring) > 64 ||
+        cJSON_GetArraySize(rooms) < 1 || cJSON_GetArraySize(rooms) > 64 || !cJSON_IsString(id) ||
+        !id->valuestring[0] || strlen(id->valuestring) > 64 ||
         (active_map_id[0] && strcmp(active_map_id, id->valuestring)))
         return;
     cJSON *o = stamp();

@@ -67,13 +67,15 @@ int main(void) {
     assert(f);
     fputs("{\"receiver_pid\":7,\"receiver_start_ticks\":11,"
           "\"received_monotonic_ms\":200,\"map_id\":\"floor-a\","
-          "\"room_zone_info\":[{\"room_id\":2}]}", f);
+          "\"room_zone_info\":[{\"room_id\":2}]}",
+          f);
     assert(!fclose(f));
     snprintf(file, sizeof file, "%s/spatial.json", dir);
     f = fopen(file, "w");
     assert(f);
     fputs("{\"receiver_pid\":7,\"receiver_start_ticks\":11,"
-          "\"received_monotonic_ms\":300,\"map_id\":\"floor-a\"}", f);
+          "\"received_monotonic_ms\":300,\"map_id\":\"floor-a\"}",
+          f);
     assert(!fclose(f));
     cJSON *snapshot = rooms_snapshot();
     assert(snapshot && cJSON_GetArraySize(get(snapshot, "room_zone_info")) == 1);

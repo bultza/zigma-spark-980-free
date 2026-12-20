@@ -26,18 +26,16 @@ int zone_test_msgsnd(int q, const void *msg, size_t size, int flags) {
         cJSON *id = cJSON_GetObjectItemCaseSensitive(extend, "zigma_request_id");
         assert(cJSON_IsString(cmd) && cJSON_IsString(id) && strlen(id->valuestring) >= 8);
         snprintf(room_cmds[sends], sizeof room_cmds[sends], "%s", cmd->valuestring);
-        const char *response = !strcmp(cmd->valuestring, "req_zone_info")
-                                   ? "zone_info_rsp"
-                                   : !strcmp(cmd->valuestring, "zone_merge")
-                                         ? "zone_merge_rsp"
-                                         : "zone_save_rsp";
-        int code = !strcmp(response, "zone_merge_rsp") ? edit_result
+        const char *response = !strcmp(cmd->valuestring, "req_zone_info") ? "zone_info_rsp"
+                               : !strcmp(cmd->valuestring, "zone_merge")  ? "zone_merge_rsp"
+                                                                          : "zone_save_rsp";
+        int code = !strcmp(response, "zone_merge_rsp")  ? edit_result
                    : !strcmp(response, "zone_save_rsp") ? save_result
-                                                           : 0;
+                                                        : 0;
         FILE *f = fopen(room_receipt_path, "wb");
         assert(f);
-        fprintf(f, "{\"cmd\":\"%s\",\"zigma_request_id\":\"%s\",\"result_code\":%d}",
-                response, id->valuestring, code);
+        fprintf(f, "{\"cmd\":\"%s\",\"zigma_request_id\":\"%s\",\"result_code\":%d}", response,
+                id->valuestring, code);
         assert(!fclose(f));
         cJSON_Delete(body);
     }
@@ -60,7 +58,8 @@ int main(void) {
     char receipt[] = "/tmp/room-response-test-XXXXXX";
     int receipt_fd = mkstemp(receipt);
     assert(receipt_fd >= 0);
-    const char *reply = "{\"cmd\":\"zone_split_rsp\",\"zigma_request_id\":\"request-123\",\"result_code\":7}";
+    const char *reply =
+        "{\"cmd\":\"zone_split_rsp\",\"zigma_request_id\":\"request-123\",\"result_code\":7}";
     assert(write(receipt_fd, reply, strlen(reply)) == (ssize_t)strlen(reply));
     close(receipt_fd);
     int result = -1;
@@ -271,8 +270,7 @@ int main(void) {
     sends = 0;
     assert(rooms_edit(123, "{\"cmd\":\"zone_merge\",\"extend\":{}}") == 0);
     assert(sends == 3 && types[0] == 11 && types[1] == 11 && types[2] == 11);
-    assert(!strcmp(room_cmds[0], "req_zone_info") &&
-           !strcmp(room_cmds[1], "zone_merge") &&
+    assert(!strcmp(room_cmds[0], "req_zone_info") && !strcmp(room_cmds[1], "zone_merge") &&
            !strcmp(room_cmds[2], "save_zone_info"));
     sends = 0;
     edit_result = -4;

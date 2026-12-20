@@ -519,8 +519,7 @@ static char *cron_block(void) {
                 snprintf(command, sizeof command, "%s", SCHEDULE_RANDOM);
             else if (!strcmp(action, "play_song")) {
                 schedule_audio_command(command, sizeof command, str(j, "song", ""));
-            }
-            else {
+            } else {
                 schedule_quote(quoted, str(j, "command", ""));
                 snprintf(command, sizeof command, "/bin/sh -c %s", quoted);
             }
