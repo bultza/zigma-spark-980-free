@@ -22,17 +22,18 @@ already negated by the app server, so on both axes
 grid_cell = native / 10 + MapOrigin        native = (grid_cell − MapOrigin) × 10
 ```
 
-The Issue04 outlines were overlaid on its raster. Original and UART use the
-same app command parser and coordinate conversion; their room outlines still
-need a map with rooms in QEMU or on the target hardware.
+The Issue04 outlines were overlaid on its raster. QEMU logs show the same
+`10` input units becoming `0.05 m` in Puron, RoboJet and X-Style split parsers.
+Their actual room outlines still need a native map with rooms and a navigation
+reply; a saved map file alone does not establish that state.
 
 ## Pieces
 
 | Layer | Change |
 |---|---|
 | `zigma_rooms_command.h` | strict encoder: `split ID X1 Y1 X2 Y2`, `merge A B`, `clean ID:TIMES…` (≤16 rooms, times 1–3) |
-| `zigma-zones-arm --rooms [--dry-run] …` (V1.20) | checks both receivers' SHA-256 against the three reviewed Zigma pairs before `msgsnd`; dry run prints `mtype json`; split/merge use a request ID, wait for the corresponding vendor replies and serialize edits with a local lock |
-| `zigma_rooms_api.h`, agent V1.67 | `GET /api/rooms`; `POST /api/commands` actions `room_split`, `room_merge`, `room_clean`; capability `rooms`; optional `--core-dir` (default `/tmp/zigma-core`) |
+| `zigma-zones-arm --rooms [--dry-run] …` (V1.21) | checks both receivers' SHA-256 against three Zigma and three additional native pairs before `msgsnd`; dry run prints `mtype json`; split/merge use a request ID, wait for the corresponding vendor replies and serialize edits with a local lock |
+| `zigma_rooms_api.h`, agent V1.68 | `GET /api/rooms`; `POST /api/commands` actions `room_split`, `room_merge`, `room_clean`; capability `rooms`; optional `--core-dir` (default `/tmp/zigma-core`) |
 | `zigma_command_feedback.h` | `room_clean` confirmed by `SelectClean`/`AutoClean` |
 | `src/web` | Rooms tool, panel, en/de/es strings |
 

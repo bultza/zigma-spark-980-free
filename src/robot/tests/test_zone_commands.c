@@ -73,6 +73,15 @@ int main(void) {
     assert(!zigma_spatial_pair_hashes(ZIGMA_ISSUE04_APP_SHA, ZIGMA_ORIGINAL_NAV_SHA));
     assert(!zigma_spatial_pair_hashes(ZIGMA_UART_APP_SHA, ZIGMA_ISSUE04_NAV_SHA));
     assert(!zigma_spatial_app_hash("unknown"));
+    assert(zigma_room_pair_hashes(ZIGMA_ORIGINAL_APP_SHA, ZIGMA_ORIGINAL_NAV_SHA));
+    assert(zigma_room_pair_hashes(ROOM_PURON_APP_SHA, ROOM_PURON_NAV_SHA));
+    assert(zigma_room_pair_hashes(ROOM_ROBOJET_APP_SHA, ROOM_ROBOJET_NAV_SHA));
+    assert(zigma_room_pair_hashes(ROOM_XSTYLE_APP_SHA, ROOM_XSTYLE_NAV_SHA));
+    assert(!zigma_room_pair_hashes(ROOM_PURON_APP_SHA, ROOM_ROBOJET_NAV_SHA));
+    assert(!zigma_room_pair_hashes(ROOM_ROBOJET_APP_SHA, ROOM_XSTYLE_NAV_SHA));
+    assert(!zigma_spatial_pair_hashes(ROOM_XSTYLE_APP_SHA, ROOM_XSTYLE_NAV_SHA));
+    assert(zigma_room_app_hash(ROOM_PURON_APP_SHA));
+    assert(!zigma_room_app_hash("unknown"));
     assert(zones_profile_hash("8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c") ==
            3);
     assert(
