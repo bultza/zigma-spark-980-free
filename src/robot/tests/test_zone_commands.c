@@ -1,4 +1,6 @@
 #define msgsnd zone_test_msgsnd
+#define ROOMS_RESPONSE_PATH room_receipt_path
+static char room_receipt_path[] = "/tmp/room-ipc-test-XXXXXX";
 #define main zones_cli_main
 #include "../src/zigma_zones.c"
 #undef main
@@ -7,6 +9,9 @@ static int sends, fail_at = -1;
 static long types[4];
 static size_t sizes[4];
 static unsigned char sent[4][4096];
+static bool simulate_room;
+static int edit_result, save_result;
+static char room_cmds[4][32];
 
 int zone_test_msgsnd(int q, const void *msg, size_t size, int flags) {
     assert(q == 123 && size <= 4096 && flags == IPC_NOWAIT && sends < 4);
@@ -14,6 +19,28 @@ int zone_test_msgsnd(int q, const void *msg, size_t size, int flags) {
     sizes[sends] = size;
     memset(sent[sends], 0, 4096);
     memcpy(sent[sends], (const unsigned char *)msg + sizeof(long), size);
+    if (simulate_room) {
+        cJSON *body = cJSON_Parse((const char *)msg + sizeof(long));
+        cJSON *cmd = cJSON_GetObjectItemCaseSensitive(body, "cmd");
+        cJSON *extend = cJSON_GetObjectItemCaseSensitive(body, "extend");
+        cJSON *id = cJSON_GetObjectItemCaseSensitive(extend, "zigma_request_id");
+        assert(cJSON_IsString(cmd) && cJSON_IsString(id) && strlen(id->valuestring) >= 8);
+        snprintf(room_cmds[sends], sizeof room_cmds[sends], "%s", cmd->valuestring);
+        const char *response = !strcmp(cmd->valuestring, "req_zone_info")
+                                   ? "zone_info_rsp"
+                                   : !strcmp(cmd->valuestring, "zone_merge")
+                                         ? "zone_merge_rsp"
+                                         : "zone_save_rsp";
+        int code = !strcmp(response, "zone_merge_rsp") ? edit_result
+                   : !strcmp(response, "zone_save_rsp") ? save_result
+                                                           : 0;
+        FILE *f = fopen(room_receipt_path, "wb");
+        assert(f);
+        fprintf(f, "{\"cmd\":\"%s\",\"zigma_request_id\":\"%s\",\"result_code\":%d}",
+                response, id->valuestring, code);
+        assert(!fclose(f));
+        cJSON_Delete(body);
+    }
     return sends++ == fail_at ? -1 : 0;
 }
 
@@ -237,7 +264,28 @@ int main(void) {
     assert(!zones_refresh_pair("8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c",
                                "188bef9d3b7a22d93c4a6b2df414fac94441139806e850cb41a1cc8bd14d8607"));
     assert(!zones_navigation_hash("unknown"));
+    int room_file = mkstemp(room_receipt_path);
+    assert(room_file >= 0);
+    close(room_file);
+    simulate_room = true;
+    sends = 0;
+    assert(rooms_edit(123, "{\"cmd\":\"zone_merge\",\"extend\":{}}") == 0);
+    assert(sends == 3 && types[0] == 11 && types[1] == 11 && types[2] == 11);
+    assert(!strcmp(room_cmds[0], "req_zone_info") &&
+           !strcmp(room_cmds[1], "zone_merge") &&
+           !strcmp(room_cmds[2], "save_zone_info"));
+    sends = 0;
+    edit_result = -4;
+    assert(rooms_edit(123, "{\"cmd\":\"zone_merge\",\"extend\":{}}") == 3);
+    assert(sends == 2);
+    sends = 0;
+    edit_result = 0;
+    save_result = 5;
+    assert(rooms_edit(123, "{\"cmd\":\"zone_merge\",\"extend\":{}}") == 4);
+    assert(sends == 3);
+    simulate_room = false;
+    assert(!unlink(room_receipt_path));
     puts("Zone native edit/delete/empty framing, signed grid coordinates, restrictions and exact "
-         "profile selection: PASS");
+         "profile selection, correlated room edit/save sequence: PASS");
     return 0;
 }

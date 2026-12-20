@@ -341,6 +341,9 @@ static int zones_refresh_cache(void) {
 /* zigma-core is the sole consumer of the vendor's map SHM. It publishes only
  * correlated room responses in an atomic file. A successful msgsnd by itself
  * says nothing about whether the app server accepted or completed an edit. */
+#ifndef ROOMS_RESPONSE_PATH
+#define ROOMS_RESPONSE_PATH "/tmp/zigma-core/room-response.json"
+#endif
 static bool rooms_response(const char *file, const char *id, const char *expected, int *result) {
     FILE *f = fopen(file, "rb");
     if (!f)
@@ -396,7 +399,7 @@ static bool rooms_request(int aq, const char *text, const char *expected, unsign
     if (msgsnd(aq, &request, sizeof request.text, IPC_NOWAIT))
         return false;
     do {
-        if (rooms_response("/tmp/zigma-core/room-response.json", id, expected, result))
+        if (rooms_response(ROOMS_RESPONSE_PATH, id, expected, result))
             return true;
         nanosleep(&(struct timespec){0, 20000000}, NULL);
         if (clock_gettime(CLOCK_MONOTONIC, &now))
