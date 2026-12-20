@@ -7,7 +7,7 @@ review and QEMU software check, not physical validation.
 
 | Vendor pair | Rooms | Walls | Evidence and decision |
 |---|---|---|---|
-| Issue04 app `8084000b…516c`, nav `1b2751ef…e664` | Enabled only for this exact pair | Enabled only for this exact pair | mtype 11 room commands and echoed `extend`/`result_code`; wall mtype 1 and map SHM configuration readback. Room and zone observation use core IPC reports; Issue04 zones no longer need a process-memory read. |
+| Issue04 app `8084000b…516c`, nav `1b2751ef…e664` | Enabled only for this exact pair | Enabled only for this exact pair | mtype 11 room commands and echoed `extend`/`result_code`; wall mtype 1 and map SHM configuration readback. Room and zone observation use core IPC reports; Issue04 zones no longer need a process-memory read. The web capability and edit endpoints check both executable profiles. |
 | Issue01b app `4cf07099…9a9a`, nav `b10fc7b4…255` | Disabled | Disabled | Existing classified polygon path remains. Room helper refuses this app SHA. Original Ciccia/Ciccio belong to the same executable family, so repeating the room hash gate on both adds little protocol coverage. |
 | UART app `ce4c8235…f7fc`, nav `188bef9d…607` | Disabled | Disabled | Distinct executable pair and configuration path. Room and wall command/reply contracts have not been established for this build. |
 
@@ -39,7 +39,7 @@ replay does not establish real room segmentation or physical wall enforcement.
 
 | Variant | Observed result |
 |---|---|
-| Issue04, previously installed local mode | New core V1.4 and helper V1.18 executed in a disposable layer. The core received an empty `laser_wall_line_x/y` configuration report over map IPC. The vendor parsed `req_zone_info`, but navigation's queue returned `EAGAIN`, so no room reply arrived. The helper timed out with rc 1 and did not report a changed room. The full split/merge and wall-edit behavior remains unconfirmed in this emulator. |
+| Issue04, previously installed local mode | Core V1.5, helper V1.19, observer V1.43 and agent V1.65 executed in disposable layers. The core received an empty `laser_wall_line_x/y` configuration report over map IPC. With fuller MCU replay, the helper's wall command returned rc 0 and the vendor logged one wall at `(10,-15)`–`(12,-15)`. Navigation's queue returned `EAGAIN`, and a later IPC readback still had empty walls, so wall application was **not confirmed**. The vendor also parsed `req_zone_info`, but no room reply arrived; the helper returned rc 1 and made no change claim. Full split/merge and physical wall enforcement remain unconfirmed in this emulator. |
 | Issue01b, original boot | Branch binaries executed; app/nav hashes were `4cf07099…9a9a` / `b10fc7b4…255`. A room merge attempt returned rc 1 at the app identity gate before dispatch. |
 | UART, original boot | Branch binaries executed; app/nav hashes were `ce4c8235…f7fc` / `188bef9d…607`. A room merge attempt returned rc 1 at the app identity gate before dispatch. |
 
@@ -47,3 +47,10 @@ All three runs reached Linux userspace and exited QEMU without a kernel panic;
 the original images and backing layers retained their hashes. The room tests
 with synthetic replies cover the successful sequence that the Issue04 QEMU
 navigation backlog could not complete.
+
+A positive wall helper exit means the SysV message was dispatched, not that
+navigation applied it. The web keeps the edit pending until map feedback; the
+QEMU readback stayed empty. The later app V1.66 capability gate further hides
+Issue04 editing when the navigation profile is missing or belongs to another
+build. That final small gate has host tests and an ARM build, but was not in
+the QEMU staged agent V1.65.

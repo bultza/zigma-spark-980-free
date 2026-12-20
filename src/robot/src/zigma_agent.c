@@ -666,6 +666,11 @@ static void experimental_view(cJSON *out, bool settings) {
 static void issue15_progress_current(cJSON *status, double now);
 static int area_clean_max(cJSON *st);
 
+static bool issue04_pair(cJSON *st) {
+    return !strcmp(str(st, "app_server_profile", ""), "zigma-issue04") &&
+           !strcmp(str(get(st, "navigation_support"), "profile", ""), "zigma-issue04");
+}
+
 static void normalize_mop_options(cJSON *o) {
     double options_age = difftime(time(NULL), (time_t)num(o, "options_read_at", 0));
     for (const char **key = (const char *[]){"y_mop", "dnd", NULL}; *key; key++) {
@@ -795,21 +800,19 @@ static cJSON *status_json(void) {
         setstr(o, "source", "external_status_file");
     }
     cJSON *caps = cJSON_CreateObject();
-    cJSON_AddBoolToObject(
-        caps, "virtual_walls",
-        (!strcmp(str(o, "app_server_profile", ""), "okami-issue15") ||
-         !strcmp(str(o, "app_server_profile", ""), "robojet-x-style-issue16") ||
-         (!strcmp(str(o, "app_server_profile", ""), "zigma-issue04") && strcmp(mode, "demo"))));
+    cJSON_AddBoolToObject(caps, "virtual_walls",
+                          (!strcmp(str(o, "app_server_profile", ""), "okami-issue15") ||
+                           !strcmp(str(o, "app_server_profile", ""), "robojet-x-style-issue16") ||
+                           (issue04_pair(o) && strcmp(mode, "demo"))));
     cJSON_AddBoolToObject(caps, "basic_control", !strcmp(mode, "demo") || control_bin);
     cJSON_AddBoolToObject(caps, "map_edit",
                           !reset_waiting() && (!strcmp(mode, "demo") || zones_bin));
     cJSON_AddBoolToObject(caps, "area_clean",
                           !reset_waiting() && (!strcmp(mode, "demo") || area_bin));
     cJSON_AddNumberToObject(caps, "area_clean_max", area_clean_max(o));
-    /* Exact reviewed app server; zigma-zones-arm also checks both receivers. */
+    /* Only the reviewed app/navigation pair has this IPC contract. */
     cJSON_AddBoolToObject(caps, "rooms",
-                          !reset_waiting() && zones_bin && strcmp(mode, "demo") &&
-                              !strcmp(str(o, "app_server_profile", ""), "zigma-issue04"));
+                          !reset_waiting() && zones_bin && strcmp(mode, "demo") && issue04_pair(o));
     cJSON_AddBoolToObject(caps, "zone_restriction_classes",
                           strcmp(str(o, "app_server_profile", ""), "robojet-issue08") != 0 &&
                               strcmp(str(o, "app_server_profile", ""), "okami-issue15") != 0 &&
@@ -1154,7 +1157,7 @@ static bool issue_zones(cJSON *body, char *err, size_t cap) {
         goto done;
     }
     bool floating_grid = !strcmp(str(st, "app_server_profile", ""), "robojet-x-style-issue16");
-    bool issue04 = !strcmp(str(st, "app_server_profile", ""), "zigma-issue04");
+    bool issue04 = issue04_pair(st);
     bool wall_support = !strcmp(str(st, "app_server_profile", ""), "okami-issue15") ||
                         !strcmp(str(st, "app_server_profile", ""), "robojet-x-style-issue16") ||
                         issue04;

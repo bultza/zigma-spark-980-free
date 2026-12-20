@@ -19,8 +19,7 @@
 static const char *core_dir = "/tmp/zigma-core";
 
 static bool rooms_supported(cJSON *st) {
-    return !reset_waiting() && zones_bin && strcmp(mode, "demo") &&
-           !strcmp(str(st, "app_server_profile", ""), "zigma-issue04");
+    return !reset_waiting() && zones_bin && strcmp(mode, "demo") && issue04_pair(st);
 }
 
 static double rooms_number(cJSON *o, const char *k, double fallback) {
