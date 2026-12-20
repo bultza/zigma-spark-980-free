@@ -7,6 +7,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <unistd.h>
+#include <time.h>
+#include <fcntl.h>
+#include <sys/file.h>
 #include "zigma_native_identity.h"
 #include "mbedtls/sha256.h"
 #include <sys/ipc.h>
@@ -54,6 +57,8 @@ static bool zones_refresh_pair(const char *app, const char *nav) {
 }
 
 #include "zigma_queue_identity.h"
+#include "zigma_rooms_command.h"
+#include "zigma_spatial_profiles.h"
 
 /* Puron lacks forbidden_zone_info and its legacy parser truncates the cache
  * allocation/copy to 4*(count+1). Use the classified-quads protocol directly.
@@ -172,6 +177,26 @@ static char *issue15_zone_payload(cJSON *zones, const char *payload) {
     char *out = cJSON_PrintUnformatted(o);
     cJSON_Delete(o);
     cJSON_Delete(request);
+    return out;
+}
+
+/* Zigma app wall keys; the app server negates Y. */
+static char *zigma_wall_payload(cJSON *walls) {
+    cJSON *o = cJSON_CreateObject(), *w;
+    cJSON_AddStringToObject(o, "ProtocolVersion", "1.0");
+    cJSON_AddStringToObject(o, "cmd_origin", "app");
+    cJSON *xs = cJSON_AddArrayToObject(o, "laser_wall_line_x"),
+          *ys = cJSON_AddArrayToObject(o, "laser_wall_line_y");
+    cJSON_ArrayForEach(w, walls) for (int i = 0; i < 2; i++) {
+        cJSON_AddItemToArray(
+            xs,
+            cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(w, "x"), i), 1));
+        cJSON_AddItemToArray(
+            ys,
+            cJSON_Duplicate(cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(w, "y"), i), 1));
+    }
+    char *out = cJSON_PrintUnformatted(o);
+    cJSON_Delete(o);
     return out;
 }
 
@@ -314,10 +339,159 @@ static int zones_refresh_cache(void) {
     return 0;
 }
 
+/* zigma-core is the sole consumer of the vendor's map SHM. It publishes only
+ * correlated room responses in an atomic file. A successful msgsnd by itself
+ * says nothing about whether the app server accepted or completed an edit. */
+#ifndef ROOMS_RESPONSE_PATH
+#define ROOMS_RESPONSE_PATH "/tmp/zigma-core/room-response.json"
+#endif
+static bool rooms_response(const char *file, const char *id, const char *expected, int *result) {
+    FILE *f = fopen(file, "rb");
+    if (!f)
+        return false;
+    char raw[4096];
+    size_t n = fread(raw, 1, sizeof raw - 1, f);
+    bool complete = !ferror(f) && feof(f);
+    fclose(f);
+    if (!complete)
+        return false;
+    raw[n] = 0;
+    cJSON *o = cJSON_Parse(raw);
+    cJSON *got_id = cJSON_GetObjectItemCaseSensitive(o, "zigma_request_id"),
+          *cmd = cJSON_GetObjectItemCaseSensitive(o, "cmd"),
+          *code = cJSON_GetObjectItemCaseSensitive(o, "result_code");
+    bool matched = cJSON_IsString(got_id) && !strcmp(got_id->valuestring, id) &&
+                   cJSON_IsString(cmd) && !strcmp(cmd->valuestring, expected) &&
+                   cJSON_IsNumber(code) && isfinite(code->valuedouble) &&
+                   floor(code->valuedouble) == code->valuedouble &&
+                   fabs(code->valuedouble) <= 100000;
+    if (matched)
+        *result = code->valueint;
+    cJSON_Delete(o);
+    return matched;
+}
+
+static bool rooms_request(int aq, const char *text, const char *expected, unsigned sequence,
+                          int timeout_ms, int *result) {
+    struct {
+        long type;
+        char text[4096];
+    } request = {11, {0}};
+    struct timespec start, now;
+    if (clock_gettime(CLOCK_MONOTONIC, &start))
+        return false;
+    char id[80];
+    snprintf(id, sizeof id, "%ld-%ld-%d-%u", (long)start.tv_sec, start.tv_nsec, (int)getpid(),
+             sequence);
+    cJSON *body = cJSON_Parse(text), *extend = cJSON_GetObjectItemCaseSensitive(body, "extend");
+    if (!cJSON_IsObject(body) || !cJSON_IsObject(extend) ||
+        !cJSON_AddStringToObject(extend, "zigma_request_id", id)) {
+        cJSON_Delete(body);
+        return false;
+    }
+    char *wire = cJSON_PrintUnformatted(body);
+    cJSON_Delete(body);
+    if (!wire || strlen(wire) >= sizeof request.text) {
+        free(wire);
+        return false;
+    }
+    memcpy(request.text, wire, strlen(wire));
+    free(wire);
+    if (msgsnd(aq, &request, sizeof request.text, IPC_NOWAIT))
+        return false;
+    do {
+        if (rooms_response(ROOMS_RESPONSE_PATH, id, expected, result))
+            return true;
+        nanosleep(&(struct timespec){0, 20000000}, NULL);
+        if (clock_gettime(CLOCK_MONOTONIC, &now))
+            return false;
+    } while ((now.tv_sec - start.tv_sec) * 1000 + (now.tv_nsec - start.tv_nsec) / 1000000 <
+             timeout_ms);
+    return false;
+}
+
+/* Ask the native app for its current editing rooms before changing them, then
+ * ask it to save its cached edited list. Each family translates these JSON
+ * commands to its own navigation opcodes and binary room layout (RoboJet uses
+ * 0x2a/0x22 rather than Zigma's 0x2d/0x2e for query/save). Empty save data
+ * leaves per-room policies untouched. Never report success from msgsnd alone.
+ * Exit: 0 edit and save acknowledged, 3 edit rejected, 4 save unconfirmed. */
+static int rooms_edit(int aq, const char *text) {
+    int result = 0;
+    if (!rooms_request(aq, ROOMS_EDIT_REQUEST, "zone_info_rsp", 1, 3000, &result) || result) {
+        fprintf(stderr, "Robot did not accept the room list request\n");
+        return 1;
+    }
+    const char *reply = strstr(text, "\"zone_split\"") ? "zone_split_rsp" : "zone_merge_rsp";
+    if (!rooms_request(aq, text, reply, 2, 12000, &result)) {
+        fprintf(stderr, "Robot did not answer the room change\n");
+        return 1;
+    }
+    if (result) {
+        fprintf(stderr, "Robot refused the room change: %d\n", result);
+        return 3;
+    }
+    if (!rooms_request(aq, ROOMS_SAVE_REQUEST, "zone_save_rsp", 3, 5000, &result) || result) {
+        fprintf(stderr, "Rooms changed but saving them was not confirmed: %d\n", result);
+        return 4;
+    }
+    puts("Room edit response received; waiting for updated room geometry");
+    return 0;
+}
+
+/* Room commands use only a reviewed native app/navigation pair. */
+static int rooms_main(int argc, char **argv) {
+    bool dry = argc > 0 && !strcmp(argv[0], "--dry-run");
+
+    struct {
+        long type;
+        char text[4096];
+    } message = {0, {0}};
+
+    if (rooms_message(argc - dry, argv + dry, &message.type, message.text, sizeof message.text))
+        return 2;
+    if (dry) {
+        printf("%ld %s\n", message.type, message.text);
+        return 0;
+    }
+    key_t ak = ftok("/", 1), nk = ftok("/", 14);
+    int aq = ak == (key_t)-1 ? -1 : msgget(ak, 0), nq = nk == (key_t)-1 ? -1 : msgget(nk, 0);
+    char app[65], nav[65];
+    if (aq < 0 || !zones_receiver_hash(aq, "/root/app_server/wifi_app_server_grit", app) ||
+        !zigma_room_app_hash(app)) {
+        fprintf(stderr, "Unsupported app-server identity; rooms command not dispatched\n");
+        return 1;
+    }
+    if (nq < 0 || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", nav) ||
+        !zigma_room_pair_hashes(app, nav)) {
+        fprintf(stderr, "Unsupported app/navigation pair; rooms command not dispatched\n");
+        return 1;
+    }
+    if (message.type == 11) {
+        int lock = open("/tmp/zigma-core/room-command.lock", O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+        if (lock < 0 || flock(lock, LOCK_EX | LOCK_NB)) {
+            if (lock >= 0)
+                close(lock);
+            fprintf(stderr, "Another room edit is in progress or local core is unavailable\n");
+            return 1;
+        }
+        int rc = rooms_edit(aq, message.text);
+        close(lock);
+        return rc;
+    }
+    if (msgsnd(aq, &message, sizeof message.text, IPC_NOWAIT)) {
+        perror("Rooms command not dispatched");
+        return 1;
+    }
+    return 0;
+}
+
 /* An explicit JSON argument; never a shell command or an IPC consumer. */
 int main(int argc, char **argv) {
     if (zigma_version_only(argc, argv, "zigma-zones-arm"))
         return 0;
+    if (argc >= 2 && !strcmp(argv[1], "--rooms"))
+        return rooms_main(argc - 2, argv + 2);
     if (argc == 2 && !strcmp(argv[1], "--refresh-cache"))
         return zones_refresh_cache();
     int dry = argc == 3 && !strcmp(argv[1], "--dry-run");
@@ -396,7 +570,8 @@ int main(int argc, char **argv) {
             return 2;
         }
     }
-    if (walls && profile != 4 && profile != 5) {
+    bool zigma_walls = walls && profile == 1 && zigma_spatial_app_hash(hash);
+    if (walls && profile != 4 && profile != 5 && !zigma_walls) {
         fprintf(stderr, "This adapter has no virtual-wall message format\n");
         cJSON_Delete(o);
         free(payload);
@@ -422,6 +597,24 @@ int main(int argc, char **argv) {
             free(payload);
             return 1;
         }
+    }
+    if (zigma_walls) {
+        /* Zigma parse_work_status: walls-only keys send hoslam type 5
+         * (replace live lines) then type 16; forbidden zones stay untouched. */
+        char nav[65];
+        key = ftok("/", 14);
+        int nq = key == (key_t)-1 ? -1 : msgget(key, 0);
+        char *walls_only = zigma_wall_payload(walls);
+        if (nq < 0 || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", nav) ||
+            !zigma_spatial_pair_hashes(hash, nav) || !walls_only || strlen(walls_only) >= 4096) {
+            fprintf(stderr, "Unsupported app/navigation pair; walls not dispatched\n");
+            free(walls_only);
+            cJSON_Delete(o);
+            free(payload);
+            return 1;
+        }
+        free(payload);
+        payload = walls_only;
     }
     if (profile == 3 || profile == 4) {
         key = ftok("/", 1);

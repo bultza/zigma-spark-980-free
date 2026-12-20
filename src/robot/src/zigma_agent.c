@@ -26,6 +26,7 @@
 #include <unistd.h>
 #include "cJSON.h"
 #include "zigma_grid_units.h"
+#include "zigma_spatial_profiles.h"
 #include "zigma_experimental.h"
 #include "zigma_timezone.h"
 
@@ -519,8 +520,7 @@ static char *cron_block(void) {
                 snprintf(command, sizeof command, "%s", SCHEDULE_RANDOM);
             else if (!strcmp(action, "play_song")) {
                 schedule_audio_command(command, sizeof command, str(j, "song", ""));
-            }
-            else {
+            } else {
                 schedule_quote(quoted, str(j, "command", ""));
                 snprintf(command, sizeof command, "/bin/sh -c %s", quoted);
             }
@@ -667,6 +667,16 @@ static void experimental_view(cJSON *out, bool settings) {
 static void issue15_progress_current(cJSON *status, double now);
 static int area_clean_max(cJSON *st);
 
+static bool zigma_spatial_pair(cJSON *st) {
+    return zigma_spatial_pair_profiles(str(st, "app_server_profile", ""),
+                                       str(get(st, "navigation_support"), "profile", ""));
+}
+
+static bool room_pair(cJSON *st) {
+    return zigma_room_pair_profiles(str(st, "app_server_profile", ""),
+                                    str(get(st, "navigation_support"), "profile", ""));
+}
+
 static void normalize_mop_options(cJSON *o) {
     double options_age = difftime(time(NULL), (time_t)num(o, "options_read_at", 0));
     for (const char **key = (const char *[]){"y_mop", "dnd", NULL}; *key; key++) {
@@ -798,13 +808,18 @@ static cJSON *status_json(void) {
     cJSON *caps = cJSON_CreateObject();
     cJSON_AddBoolToObject(caps, "virtual_walls",
                           (!strcmp(str(o, "app_server_profile", ""), "okami-issue15") ||
-                           !strcmp(str(o, "app_server_profile", ""), "robojet-x-style-issue16")));
+                           !strcmp(str(o, "app_server_profile", ""), "robojet-x-style-issue16") ||
+                           (zigma_spatial_pair(o) && strcmp(mode, "demo"))));
     cJSON_AddBoolToObject(caps, "basic_control", !strcmp(mode, "demo") || control_bin);
     cJSON_AddBoolToObject(caps, "map_edit",
                           !reset_waiting() && (!strcmp(mode, "demo") || zones_bin));
     cJSON_AddBoolToObject(caps, "area_clean",
                           !reset_waiting() && (!strcmp(mode, "demo") || area_bin));
     cJSON_AddNumberToObject(caps, "area_clean_max", area_clean_max(o));
+    /* Only reviewed app/navigation pairs have this IPC contract. */
+    cJSON_AddBoolToObject(caps, "rooms",
+                          !reset_waiting() && zones_bin && strcmp(mode, "demo") &&
+                              room_pair(o));
     cJSON_AddBoolToObject(caps, "zone_restriction_classes",
                           strcmp(str(o, "app_server_profile", ""), "robojet-issue08") != 0 &&
                               strcmp(str(o, "app_server_profile", ""), "okami-issue15") != 0 &&
@@ -1149,14 +1164,17 @@ static bool issue_zones(cJSON *body, char *err, size_t cap) {
         goto done;
     }
     bool floating_grid = !strcmp(str(st, "app_server_profile", ""), "robojet-x-style-issue16");
+    bool zigma_pair = zigma_spatial_pair(st);
     bool wall_support = !strcmp(str(st, "app_server_profile", ""), "okami-issue15") ||
-                        !strcmp(str(st, "app_server_profile", ""), "robojet-x-style-issue16");
+                        !strcmp(str(st, "app_server_profile", ""), "robojet-x-style-issue16") ||
+                        zigma_pair;
     bool wall_edit =
         wall_support &&
         (!strcmp(op, "add") ? !strcmp(str(body, "kind", ""), "virtual_wall")
                             : !strcmp(str(cJSON_GetArrayItem(get(map, "zones"), index), "kind", ""),
                                       "virtual_wall"));
-    bool legacy = !strcmp(str(st, "app_server_profile", ""), "robojet-issue08") || wall_support;
+    bool legacy = !strcmp(str(st, "app_server_profile", ""), "robojet-issue08") ||
+                  (wall_support && !zigma_pair);
     if (legacy && !wall_support && strcmp(op, "add") &&
         cJSON_IsTrue(get(cJSON_GetArrayItem(get(map, "zones"), index), "read_only"))) {
         snprintf(err, cap, "Virtual walls are preserved and cannot be edited here");
@@ -1165,10 +1183,9 @@ static bool issue_zones(cJSON *body, char *err, size_t cap) {
     int editable = 0;
     cJSON *existing;
     cJSON_ArrayForEach(
-        existing,
-        get(map, "zones")) if (wall_edit
-                                   ? !strcmp(str(existing, "kind", ""), "virtual_wall")
-                                   : (!legacy || strcmp(str(existing, "kind", ""), "virtual_wall")))
+        existing, get(map, "zones")) if (wall_edit
+                                             ? !strcmp(str(existing, "kind", ""), "virtual_wall")
+                                             : strcmp(str(existing, "kind", ""), "virtual_wall"))
         editable++;
     if (editable > 12 || (!strcmp(op, "add") && editable >= 12)) {
         snprintf(err, cap, "Maximum 12 zones");
@@ -1197,14 +1214,17 @@ static bool issue_zones(cJSON *body, char *err, size_t cap) {
     cJSON_AddStringToObject(wire, "ProtocolVersion", "1.0");
     cJSON_AddStringToObject(wire, "cmd_origin", "app");
     cJSON *zones = cJSON_AddArrayToObject(wire, "forbidden_zone_info"), *z;
-    cJSON *walls = wall_support ? cJSON_AddArrayToObject(wire, "virtual_wall_info") : NULL;
+    /* Zigma keeps classified zones; a wall edit sends walls only, a zone edit zones only. */
+    cJSON *walls = wall_support && (!zigma_pair || wall_edit)
+                       ? cJSON_AddArrayToObject(wire, "virtual_wall_info")
+                       : NULL;
     cJSON *origin = get(map, "map_origin");
     double ox = cJSON_GetArrayItem(origin, 0)->valuedouble,
            oy = cJSON_GetArrayItem(origin, 1)->valuedouble;
     cJSON_ArrayForEach(z, target) {
         bool wall = !strcmp(str(z, "kind", ""), "virtual_wall");
-        if (wall && !wall_support) {
-            if (legacy)
+        if (wall && !walls) {
+            if (legacy || wall_support)
                 continue;
             snprintf(err, cap, "No wall encoder for this map format");
             goto done;
@@ -1398,6 +1418,8 @@ static bool issue_option(cJSON *body, char *err, size_t cap) {
     return true;
 }
 
+#include "zigma_rooms_api.h"
+
 static bool issue(const char *action, cJSON *body, char *err, size_t cap) {
     if (!strcmp(action, "setoption"))
         return issue_option(body, err, cap);
@@ -1473,6 +1495,14 @@ static bool issue(const char *action, cJSON *body, char *err, size_t cap) {
         snprintf(err, cap,
                  "Waiting for a new map after clear request; geometry commands are blocked");
         return false;
+    }
+    if (!strcmp(action, "room_split") || !strcmp(action, "room_merge") ||
+        !strcmp(action, "room_clean")) {
+        if (!strcmp(mode, "demo")) {
+            snprintf(err, cap, "Rooms need a connected robot");
+            return false;
+        }
+        return issue_rooms(action, body, err, cap);
     }
     bool basic = !strcmp(action, "clean") || !strcmp(action, "pause") ||
                  !strcmp(action, "resume") || !strcmp(action, "dock");
@@ -3420,6 +3450,10 @@ static void api(int fd, const char *method, const char *url, const char *body,
         map_response(fd, request);
         return;
     }
+    if (!strcmp(method, "GET") && !strcmp(url, "/api/rooms")) {
+        json_response(fd, 200, rooms_document());
+        return;
+    }
     if (!strcmp(method, "GET") && !strcmp(url, "/api/events")) {
         cJSON *o = cJSON_CreateObject();
         cJSON_AddItemToObject(o, "items", cJSON_Duplicate(get(state, "events"), 1));
@@ -3624,9 +3658,8 @@ static void client_timeouts(int fd) {
 }
 
 static bool language_file(const char *name) {
-    return strlen(name) == 12 && !strncmp(name, "lang-", 5) &&
-           name[5] >= 'a' && name[5] <= 'z' && name[6] >= 'a' && name[6] <= 'z' &&
-           !strcmp(name + 7, ".json");
+    return strlen(name) == 12 && !strncmp(name, "lang-", 5) && name[5] >= 'a' && name[5] <= 'z' &&
+           name[6] >= 'a' && name[6] <= 'z' && !strcmp(name + 7, ".json");
 }
 
 static void language_catalog(int fd) {
@@ -3641,8 +3674,8 @@ static void language_catalog(int fd) {
         if (!language_file(entry->d_name))
             continue;
         struct stat st;
-        if (fstatat(dirfd(dir), entry->d_name, &st, AT_SYMLINK_NOFOLLOW) ||
-            !S_ISREG(st.st_mode) || st.st_size < 0 || st.st_size > 1024 * 1024)
+        if (fstatat(dirfd(dir), entry->d_name, &st, AT_SYMLINK_NOFOLLOW) || !S_ISREG(st.st_mode) ||
+            st.st_size < 0 || st.st_size > 1024 * 1024)
             continue;
         found[entry->d_name[5] - 'a'][entry->d_name[6] - 'a'] = true;
     }
@@ -3768,8 +3801,7 @@ static void handle(int fd) {
     } else if (!strcmp(url, "/i18n.js")) {
         file = "i18n.js";
         type = "text/javascript; charset=utf-8";
-    } else if (!strcmp(url, "/lang-sources.json") ||
-               (url[0] == '/' && language_file(url + 1))) {
+    } else if (!strcmp(url, "/lang-sources.json") || (url[0] == '/' && language_file(url + 1))) {
         file = url + 1;
         type = "application/json; charset=utf-8";
     } else if (!strcmp(url, "/style.css")) {
@@ -3891,6 +3923,8 @@ int main(int argc, char **argv) {
             maps_dir = v;
         else if (!strcmp(k, "--zones-bin"))
             zones_bin = v;
+        else if (!strcmp(k, "--core-dir"))
+            core_dir = v;
         else if (!strcmp(k, "--data-dir"))
             data_arg = v;
         else if (!strcmp(k, "--web-dir"))

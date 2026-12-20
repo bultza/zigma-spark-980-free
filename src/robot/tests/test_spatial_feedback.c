@@ -51,9 +51,79 @@ int main(void) {
     setstr(pose, "map_id", "frame");
     setnum(pose, "measured_at", 99);
     assert(!strcmp(cf_spatial_phase(o, s, 104), "target_cache_observed"));
+    cJSON *pair = cJSON_Parse("{\"app_server_profile\":\"zigma-issue04\","
+                              "\"navigation_support\":{\"profile\":\"zigma-issue04\"}}");
+    assert(pair && zigma_spatial_pair(pair));
+    mode = "run";
+    zones_bin = "/unused/zigma-zones-arm";
+    assert(rooms_supported(pair));
+    setstr(get(pair, "navigation_support"), "profile", "zigma");
+    assert(!zigma_spatial_pair(pair) && !rooms_supported(pair));
+    cJSON_DeleteItemFromObjectCaseSensitive(pair, "navigation_support");
+    assert(!zigma_spatial_pair(pair) && !rooms_supported(pair));
+    setstr(pair, "app_server_profile", "zigma");
+    cJSON_AddItemToObject(pair, "navigation_support", cJSON_Parse("{\"profile\":\"zigma\"}"));
+    assert(zigma_spatial_pair(pair) && rooms_supported(pair));
+    setstr(pair, "app_server_profile", "zigma-uart-20261212");
+    setstr(get(pair, "navigation_support"), "profile", "zigma-uart-20261212");
+    assert(zigma_spatial_pair(pair) && rooms_supported(pair));
+    setstr(get(pair, "navigation_support"), "profile", "puron");
+    assert(!zigma_spatial_pair(pair) && !rooms_supported(pair));
+    setstr(pair, "app_server_profile", "puron");
+    assert(!zigma_spatial_pair(pair) && rooms_supported(pair));
+    setstr(pair, "app_server_profile", "robojet-issue08");
+    setstr(get(pair, "navigation_support"), "profile", "robojet-issue08-map-only");
+    assert(!zigma_spatial_pair(pair) && rooms_supported(pair));
+    setstr(pair, "app_server_profile", "robojet-x-style-issue16");
+    setstr(get(pair, "navigation_support"), "profile",
+           "robojet-x-style-issue16-telemetry-only");
+    assert(!zigma_spatial_pair(pair) && rooms_supported(pair));
+    setstr(pair, "app_server_profile", "okami-issue15");
+    setstr(get(pair, "navigation_support"), "profile", "okami-issue15-telemetry-only");
+    assert(!rooms_supported(pair));
+    cJSON_Delete(pair);
     cJSON_Delete(o);
     cJSON_Delete(s);
+    char dir[] = "/tmp/room-snapshot-test-XXXXXX";
+    assert(mkdtemp(dir));
+    core_dir = dir;
+    char file[256];
+    snprintf(file, sizeof file, "%s/health.json", dir);
+    FILE *f = fopen(file, "w");
+    assert(f);
+    fputs("{\"phase\":\"receiving\",\"pid\":7,\"start_ticks\":11}", f);
+    assert(!fclose(f));
+    snprintf(file, sizeof file, "%s/room-snapshot.json", dir);
+    f = fopen(file, "w");
+    assert(f);
+    fputs("{\"receiver_pid\":7,\"receiver_start_ticks\":11,"
+          "\"received_monotonic_ms\":200,\"map_id\":\"floor-a\","
+          "\"room_zone_info\":[{\"room_id\":2}]}",
+          f);
+    assert(!fclose(f));
+    snprintf(file, sizeof file, "%s/spatial.json", dir);
+    f = fopen(file, "w");
+    assert(f);
+    fputs("{\"receiver_pid\":7,\"receiver_start_ticks\":11,"
+          "\"received_monotonic_ms\":300,\"map_id\":\"floor-a\"}",
+          f);
+    assert(!fclose(f));
+    cJSON *snapshot = rooms_snapshot();
+    assert(snapshot && cJSON_GetArraySize(get(snapshot, "room_zone_info")) == 1);
+    assert(rooms_number(cJSON_GetArrayItem(get(snapshot, "room_zone_info"), 0), "room_id", 0) == 2);
+    cJSON_Delete(snapshot);
+    snprintf(file, sizeof file, "%s/health.json", dir);
+    f = fopen(file, "w");
+    assert(f);
+    fputs("{\"phase\":\"receiving\",\"pid\":8,\"start_ticks\":11}", f);
+    assert(!fclose(f));
+    assert(!rooms_snapshot());
+    assert(!unlink(file));
+    snprintf(file, sizeof file, "%s/room-snapshot.json", dir);
+    assert(!unlink(file));
+    snprintf(file, sizeof file, "%s/spatial.json", dir);
+    assert(!unlink(file) && !rmdir(dir));
     puts("Spatial feedback: receipt ordering, actual area start, completion vs idle, cached vs "
-         "measured arrival PASS");
+         "measured arrival and current-generation room snapshot PASS");
     return 0;
 }
