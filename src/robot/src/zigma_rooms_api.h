@@ -2,13 +2,14 @@
 #define ZIGMA_ROOMS_API_H
 /* Room segmentation for the web API. Included by zigma_agent.c only.
  *
- * Rooms are read from the newest zigma-core snapshot (spatial.json or
- * raster.json) whose room_zone_info belongs to the displayed map. Map frames
- * and split/merge results both carry the full room list; zone_info_rsp can
- * carry an empty list, so an empty list never replaces a known one. Native
+ * Rooms are read from the newest zigma-core snapshot (including the retained
+ * room-snapshot.json) whose room_zone_info belongs to the displayed map and
+ * current receiver generation. Map frames and split/merge results both carry
+ * the full room list; zone_info_rsp can carry an empty list, so an empty list
+ * never replaces a known one. Native
  * room units are grid cells x10 from MapOrigin on both axes (the app server
  * already negated y). A split or merge is confirmed only when a later snapshot
- * shows a different room list; the factory result code is not retained. */
+ * shows a different room list after the correlated factory result. */
 #define ZIGMA_ROOMS_LIMITS_ONLY
 #include "zigma_rooms_command.h"
 
@@ -29,24 +30,37 @@ static double rooms_number(cJSON *o, const char *k, double fallback) {
 
 /* Newest core document that carries a non-empty room list. */
 static cJSON *rooms_snapshot(void) {
-    const char *names[] = {"spatial.json", "raster.json"};
+    char file[600];
+    snprintf(file, sizeof file, "%s/health.json", core_dir);
+    char *raw = read_file(file, 16384);
+    cJSON *health = raw ? strict_json(raw) : NULL;
+    free(raw);
+    if (!cJSON_IsObject(health) || strcmp(str(health, "phase", ""), "receiving")) {
+        cJSON_Delete(health);
+        return NULL;
+    }
+    const char *names[] = {"room-snapshot.json", "spatial.json", "raster.json"};
     cJSON *best = NULL;
-    for (int i = 0; i < 2; i++) {
-        char file[600];
+    for (int i = 0; i < 3; i++) {
         snprintf(file, sizeof file, "%s/%s", core_dir, names[i]);
-        char *raw = read_file(file, 4 * 1024 * 1024);
+        raw = read_file(file, 4 * 1024 * 1024);
         cJSON *o = raw ? strict_json(raw) : NULL;
         free(raw);
         cJSON *rooms = get(o, "room_zone_info");
         if (!cJSON_IsArray(rooms) || !cJSON_GetArraySize(rooms) ||
             !cJSON_IsString(get(o, "map_id")) ||
-            (best && rooms_number(o, "received_at", 0) <= rooms_number(best, "received_at", 0))) {
+            rooms_number(o, "receiver_pid", -1) != rooms_number(health, "pid", -2) ||
+            rooms_number(o, "receiver_start_ticks", -1) !=
+                rooms_number(health, "start_ticks", -2) ||
+            (best && rooms_number(o, "received_monotonic_ms", 0) <=
+                         rooms_number(best, "received_monotonic_ms", 0))) {
             cJSON_Delete(o);
             continue;
         }
         cJSON_Delete(best);
         best = o;
     }
+    cJSON_Delete(health);
     return best;
 }
 

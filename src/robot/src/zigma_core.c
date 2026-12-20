@@ -340,17 +340,42 @@ static void record(const cJSON *in) {
     last_kind = "record";
 }
 
+static bool config_polygons_valid(const cJSON *zones) {
+    if (!cJSON_IsArray(zones) || cJSON_GetArraySize(zones) > 64)
+        return false;
+    cJSON *zone;
+    cJSON_ArrayForEach(zone, zones) {
+        cJSON *xs = get(zone, "x"), *ys = get(zone, "y");
+        if (!cJSON_IsObject(zone) || cJSON_GetArraySize(xs) != 4 ||
+            cJSON_GetArraySize(ys) != 4 || !cJSON_IsBool(get(zone, "can_clean")) ||
+            !cJSON_IsBool(get(zone, "can_mop")))
+            return false;
+        for (int i = 0; i < 4; i++) {
+            cJSON *x = cJSON_GetArrayItem(xs, i), *y = cJSON_GetArrayItem(ys, i);
+            if (!cJSON_IsNumber(x) || !cJSON_IsNumber(y) || !isfinite(x->valuedouble) ||
+                !isfinite(y->valuedouble) || fabs(x->valuedouble) > 20000 ||
+                fabs(y->valuedouble) > 20000)
+                return false;
+        }
+    }
+    return true;
+}
+
 static void spatial(const cJSON *in) {
+    bool historical = cJSON_IsTrue(get(in, "CUploadRecord"));
     cJSON *raster = get(in, "MapData");
     cJSON *id = get(in, "map_id");
     if (!cJSON_IsString(id))
         id = get(in, "HisMapId");
-    if (cJSON_IsString(raster) && cJSON_IsString(id) && strlen(id->valuestring) <= 64 &&
+    if (!historical && cJSON_IsString(raster) && cJSON_IsString(id) &&
+        strlen(id->valuestring) <= 64 &&
         strcmp(active_map_id, id->valuestring)) {
         bool switched = active_map_id[0] != 0;
         if (switched) {
             char file[1024];
             if (path_join(file, sizeof file, "wall-config.json"))
+                unlink(file);
+            if (path_join(file, sizeof file, "room-snapshot.json"))
                 unlink(file);
             cJSON_Delete(latest_walls);
             latest_walls = NULL;
@@ -361,10 +386,16 @@ static void spatial(const cJSON *in) {
             output("wall-config.json", cJSON_Duplicate(latest_walls, 1));
         }
     }
-    cJSON *xs = get(in, "laser_wall_line_x"), *ys = get(in, "laser_wall_line_y");
-    if (cJSON_IsArray(xs) && cJSON_IsArray(ys)) {
+    cJSON *xs = get(in, "laser_wall_line_x"), *ys = get(in, "laser_wall_line_y"),
+          *zones = get(in, "forbidden_zone_info");
+    if (!historical && cJSON_IsArray(xs) && cJSON_IsArray(ys) &&
+        config_polygons_valid(zones)) {
         int n = cJSON_GetArraySize(xs);
         bool valid = n == cJSON_GetArraySize(ys) && n <= 128 && !(n % 2);
+        cJSON *report_id = get(in, "map_id");
+        if (cJSON_IsString(report_id) && active_map_id[0] &&
+            strcmp(report_id->valuestring, active_map_id))
+            valid = false;
         for (int i = 0; valid && i < n; i++) {
             cJSON *x = cJSON_GetArrayItem(xs, i), *y = cJSON_GetArrayItem(ys, i);
             valid = cJSON_IsNumber(x) && cJSON_IsNumber(y) && isfinite(x->valuedouble) &&
@@ -376,6 +407,8 @@ static void spatial(const cJSON *in) {
             latest_walls = stamp();
             cJSON_AddItemToObject(latest_walls, "laser_wall_line_x", cJSON_Duplicate(xs, 1));
             cJSON_AddItemToObject(latest_walls, "laser_wall_line_y", cJSON_Duplicate(ys, 1));
+            cJSON_AddItemToObject(latest_walls, "forbidden_zone_info",
+                                  cJSON_Duplicate(zones, 1));
             if (active_map_id[0])
                 cJSON_AddStringToObject(latest_walls, "map_id", active_map_id);
             output("wall-config.json", cJSON_Duplicate(latest_walls, 1));
@@ -448,6 +481,21 @@ static void room_response(const cJSON *in) {
     if (cJSON_IsString(map_id) && strlen(map_id->valuestring) <= 64)
         cJSON_AddStringToObject(o, "map_id", map_id->valuestring);
     output("room-response.json", o);
+}
+
+/* A later map/config message can replace spatial.json immediately. Retain the
+ * latest non-empty room list separately for the agent's map confirmation. */
+static void room_geometry(const cJSON *in) {
+    cJSON *rooms = get(in, "room_zone_info"), *id = get(in, "map_id");
+    if (cJSON_IsTrue(get(in, "CUploadRecord")) || !cJSON_IsArray(rooms) ||
+        cJSON_GetArraySize(rooms) < 1 || cJSON_GetArraySize(rooms) > 64 ||
+        !cJSON_IsString(id) || !id->valuestring[0] || strlen(id->valuestring) > 64 ||
+        (active_map_id[0] && strcmp(active_map_id, id->valuestring)))
+        return;
+    cJSON *o = stamp();
+    cJSON_AddStringToObject(o, "map_id", id->valuestring);
+    cJSON_AddItemToObject(o, "room_zone_info", cJSON_Duplicate(rooms, 1));
+    output("room-snapshot.json", o);
 }
 
 static void metadata_message(const cJSON *in, bool settings) {
@@ -534,6 +582,7 @@ static void handle(long type, const char *text, size_t length, bool from_map) {
         if (cJSON_IsTrue(get(in, "CUploadRecord")))
             record(in);
         spatial(in);
+        room_geometry(in);
         if (cJSON_IsTrue(get(in, "CUploadRecord")))
             session_projection();
     } else if (type == 1 && cJSON_IsString(get(in, "SoftAPMode")) &&
@@ -922,6 +971,7 @@ int main(int argc, char **argv) {
     cJSON_Delete(reported_status);
     cJSON_Delete(reported_settings);
     cJSON_Delete(reported_info);
+    cJSON_Delete(latest_walls);
     zlocal_detach(&ipc);
     health(failed ? "failed" : "stopped");
     close(lock);

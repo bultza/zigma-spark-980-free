@@ -48,7 +48,7 @@ int main(void) {
     cJSON_Delete(reply);
     assert(!unlink(receipt));
     cJSON *map = cJSON_Parse("{\"laser_wall_line_x\":[1,2],"
-                             "\"laser_wall_line_y\":[3,4]}");
+                             "\"laser_wall_line_y\":[3,4],\"forbidden_zone_info\":[]}");
     spatial(map);
     cJSON_Delete(map);
     map = cJSON_Parse("{\"MapData\":\"AA==\",\"map_id\":\"floor-a\"}");
@@ -61,11 +61,40 @@ int main(void) {
     memset(buf, 0, sizeof buf);
     assert(fread(buf, 1, sizeof buf - 1, f) > 0);
     fclose(f);
-    assert(strstr(buf, "floor-a") && strstr(buf, "laser_wall_line_x"));
+    assert(strstr(buf, "floor-a") && strstr(buf, "laser_wall_line_x") &&
+           strstr(buf, "forbidden_zone_info"));
+    cJSON *geometry = cJSON_Parse("{\"map_id\":\"floor-a\","
+                                  "\"room_zone_info\":[{\"room_id\":2}]}");
+    room_geometry(geometry);
+    cJSON_Delete(geometry);
+    char rooms_file[256];
+    snprintf(rooms_file, sizeof rooms_file, "%s/room-snapshot.json", dir);
+    assert(access(rooms_file, F_OK) == 0);
+    map = cJSON_Parse("{\"CUploadRecord\":true,\"MapData\":\"AA==\","
+                      "\"map_id\":\"old-floor\",\"laser_wall_line_x\":[],"
+                      "\"laser_wall_line_y\":[]}");
+    spatial(map);
+    cJSON_Delete(map);
+    assert(access(rooms_file, F_OK) == 0 && access(walls, F_OK) == 0);
+    f = fopen(walls, "r");
+    assert(f);
+    memset(buf, 0, sizeof buf);
+    assert(fread(buf, 1, sizeof buf - 1, f) > 0);
+    fclose(f);
+    assert(strstr(buf, "floor-a") && !strstr(buf, "old-floor"));
+    char record_spatial[256];
+    snprintf(record_spatial, sizeof record_spatial, "%s/record-spatial.json", dir);
+    assert(!unlink(record_spatial));
+    map = cJSON_Parse("{\"laser_wall_line_x\":[],\"laser_wall_line_y\":[],"
+                      "\"forbidden_zone_info\":[]}");
+    spatial(map);
+    cJSON_Delete(map);
+    assert(access(rooms_file, F_OK) == 0);
     map = cJSON_Parse("{\"MapData\":\"AA==\",\"map_id\":\"floor-b\"}");
     spatial(map);
     cJSON_Delete(map);
     assert(access(walls, F_OK) != 0);
+    assert(access(rooms_file, F_OK) != 0);
     char spatial_file[256], raster_file[256];
     snprintf(spatial_file, sizeof spatial_file, "%s/spatial.json", dir);
     snprintf(raster_file, sizeof raster_file, "%s/raster.json", dir);

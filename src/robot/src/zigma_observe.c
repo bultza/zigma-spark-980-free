@@ -718,14 +718,18 @@ static bool cached_zones_at(cJSON *map, int fd, uint32_t slot) {
 /* The vendor publishes its wall configuration on the map SHM channel after
  * the type-16 readback request. The core retains this independently of map
  * frames, which can overwrite the latest spatial message. */
-static bool issue04_walls_from_report(cJSON *map, const cJSON *report) {
+static bool issue04_zones_from_report(cJSON *map, const cJSON *report) {
     cJSON *xs = cJSON_GetObjectItemCaseSensitive(report, "laser_wall_line_x");
     cJSON *ys = cJSON_GetObjectItemCaseSensitive(report, "laser_wall_line_y");
-    cJSON *origin = get(map, "map_origin"), *zones = get(map, "zones");
+    cJSON *polygons = cJSON_GetObjectItemCaseSensitive(report, "forbidden_zone_info");
+    cJSON *origin = get(map, "map_origin");
     if (!cJSON_IsArray(xs) || !cJSON_IsArray(ys) ||
         cJSON_GetArraySize(xs) != cJSON_GetArraySize(ys) ||
         cJSON_GetArraySize(xs) > 128 || cJSON_GetArraySize(xs) % 2 ||
-        cJSON_GetArraySize(origin) != 2 || !cJSON_IsArray(zones))
+        !cJSON_IsArray(polygons) || cJSON_GetArraySize(polygons) > 64 ||
+        cJSON_GetArraySize(origin) != 2 ||
+        !cJSON_IsNumber(cJSON_GetArrayItem(origin, 0)) ||
+        !cJSON_IsNumber(cJSON_GetArrayItem(origin, 1)))
         return false;
     cJSON *map_id = get(map, "map_id");
     cJSON *report_id = cJSON_GetObjectItemCaseSensitive(report, "map_id");
@@ -734,10 +738,10 @@ static bool issue04_walls_from_report(cJSON *map, const cJSON *report) {
         return false;
     double ox = cJSON_GetArrayItem(origin, 0)->valuedouble,
            oy = cJSON_GetArrayItem(origin, 1)->valuedouble;
-    cJSON *walls = cJSON_CreateArray();
+    cJSON *zones = cJSON_CreateArray();
     for (int i = 0; i < cJSON_GetArraySize(xs) / 2; i++) {
         cJSON *wall = cJSON_CreateObject(), *points = cJSON_CreateArray();
-        cJSON_AddItemToArray(walls, wall);
+        cJSON_AddItemToArray(zones, wall);
         for (int j = 0; j < 2; j++) {
             cJSON *x = cJSON_GetArrayItem(xs, i * 2 + j);
             cJSON *y = cJSON_GetArrayItem(ys, i * 2 + j);
@@ -745,7 +749,7 @@ static bool issue04_walls_from_report(cJSON *map, const cJSON *report) {
                 !isfinite(y->valuedouble) || fabs(x->valuedouble) > 20000 ||
                 fabs(y->valuedouble) > 20000) {
                 cJSON_Delete(points);
-                cJSON_Delete(walls);
+                cJSON_Delete(zones);
                 return false;
             }
             cJSON *point = cJSON_CreateObject();
@@ -760,20 +764,49 @@ static bool issue04_walls_from_report(cJSON *map, const cJSON *report) {
         cJSON_AddNumberToObject(wall, "id", i + 1);
         cJSON_AddStringToObject(wall, "source", "local_core_ipc");
     }
-    cJSON *z;
-    while ((z = cJSON_DetachItemFromArray(zones, 0)))
-        cJSON_AddItemToArray(walls, z);
-    replace_value(map, "zones", walls);
+    for (int i = 0; i < cJSON_GetArraySize(polygons); i++) {
+        cJSON *raw = cJSON_GetArrayItem(polygons, i), *px = get(raw, "x"), *py = get(raw, "y");
+        if (!cJSON_IsObject(raw) || cJSON_GetArraySize(px) != 4 ||
+            cJSON_GetArraySize(py) != 4 || !cJSON_IsBool(get(raw, "can_clean")) ||
+            !cJSON_IsBool(get(raw, "can_mop"))) {
+            cJSON_Delete(zones);
+            return false;
+        }
+        cJSON *zone = cJSON_CreateObject(), *points = cJSON_CreateArray();
+        cJSON_AddItemToArray(zones, zone);
+        for (int j = 0; j < 4; j++) {
+            cJSON *x = cJSON_GetArrayItem(px, j), *y = cJSON_GetArrayItem(py, j);
+            if (!cJSON_IsNumber(x) || !cJSON_IsNumber(y) || !isfinite(x->valuedouble) ||
+                !isfinite(y->valuedouble) || fabs(x->valuedouble) > 20000 ||
+                fabs(y->valuedouble) > 20000) {
+                cJSON_Delete(points);
+                cJSON_Delete(zones);
+                return false;
+            }
+            cJSON *point = cJSON_CreateObject();
+            cJSON_AddNumberToObject(point, "x", x->valuedouble + ox);
+            cJSON_AddNumberToObject(point, "y", y->valuedouble + oy);
+            cJSON_AddItemToArray(points, point);
+        }
+        cJSON_AddItemToObject(zone, "points", points);
+        cJSON_AddItemToObject(zone, "can_clean", cJSON_Duplicate(get(raw, "can_clean"), 1));
+        cJSON_AddItemToObject(zone, "can_mop", cJSON_Duplicate(get(raw, "can_mop"), 1));
+        cJSON_AddNumberToObject(zone, "id", i + 1);
+        cJSON_AddStringToObject(zone, "source", "local_core_ipc");
+    }
+    replace_value(map, "zones", zones);
+    cJSON_AddBoolToObject(map, "zones_available", true);
+    cJSON_AddNumberToObject(map, "zones_read_at", time(NULL));
     return true;
 }
 
-static bool issue04_walls_from_core(cJSON *map) {
+static bool issue04_zones_from_core(cJSON *map) {
     if (!wall_core_dir || !wall_core_exe)
         return false;
     cJSON *health = core_load(wall_core_dir, "health.json", 16384);
     bool active = core_identity(health, wall_core_exe, core_clock_ms());
     cJSON *report = active ? core_load(wall_core_dir, "wall-config.json", 16384) : NULL;
-    bool ok = report && core_generation(report, health) && issue04_walls_from_report(map, report);
+    bool ok = report && core_generation(report, health) && issue04_zones_from_report(map, report);
     cJSON_Delete(report);
     cJSON_Delete(health);
     return ok;
@@ -791,6 +824,8 @@ static bool enrich_zones(cJSON *map) {
     const struct zigma_app_profile *profile = zigma_app_profile_process(cache_pid);
     if (!profile)
         return false;
+    if (!strcmp(profile->name, "zigma-issue04"))
+        return issue04_zones_from_core(map);
     snprintf(file, sizeof(file), "/proc/%d/mem", cache_pid);
     int fd = open(file, O_RDONLY | O_CLOEXEC);
     if (fd < 0)
@@ -800,8 +835,6 @@ static bool enrich_zones(cJSON *map) {
               : !strcmp(profile->name, "robojet-x-style-issue16") ? cached_xstyle_zones(map, fd)
               : cached_zones_at(map, fd, profile->zones);
     close(fd);
-    if (ok && !strcmp(profile->name, "zigma-issue04"))
-        ok = issue04_walls_from_core(map);
     return ok;
 }
 

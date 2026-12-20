@@ -29,8 +29,8 @@ Confirmed by overlaying the live outlines on the raster: they fit the free space
 | Layer | Change |
 |---|---|
 | `zigma_rooms_command.h` | strict encoder: `split ID X1 Y1 X2 Y2`, `merge A B`, `clean ID:TIMES…` (≤16 rooms, times 1–3) |
-| `zigma-zones-arm --rooms [--dry-run] …` (V1.18) | checks both receivers' SHA-256 before `msgsnd`; dry run prints `mtype json`; split/merge use a request ID, wait for the corresponding vendor replies and serialize edits with a local lock |
-| `zigma_rooms_api.h`, agent V1.64 | `GET /api/rooms`; `POST /api/commands` actions `room_split`, `room_merge`, `room_clean`; capability `rooms`; optional `--core-dir` (default `/tmp/zigma-core`) |
+| `zigma-zones-arm --rooms [--dry-run] …` (V1.19) | checks both receivers' SHA-256 before `msgsnd`; dry run prints `mtype json`; split/merge use a request ID, wait for the corresponding vendor replies and serialize edits with a local lock |
+| `zigma_rooms_api.h`, agent V1.65 | `GET /api/rooms`; `POST /api/commands` actions `room_split`, `room_merge`, `room_clean`; capability `rooms`; optional `--core-dir` (default `/tmp/zigma-core`) |
 | `zigma_command_feedback.h` | `room_clean` confirmed by `SelectClean`/`AutoClean` |
 | `src/web` | Rooms tool, panel, en/de/es strings |
 
@@ -39,9 +39,10 @@ Confirmed by overlaying the live outlines on the raster: they fit the free space
 For split/merge, the helper sends `req_zone_info`, the edit and `save_zone_info`
 in sequence through mtype 11. Each command carries a fresh `extend.zigma_request_id`.
 The app server echoes it in `zone_info_rsp`, `zone_split_rsp` or `zone_merge_rsp`,
-and `zone_save_rsp` on the map SHM channel. `zigma-core` retains only the
-correlated command, ID and `result_code` in `room-response.json`; the helper
-checks each reply before the next command. No new vendor memory offsets are
+and `zone_save_rsp` on the map SHM channel. `zigma-core` retains the correlated
+command, ID and `result_code` in `room-response.json` and the latest non-empty
+room list in `room-snapshot.json`, bound to the receiver generation and map.
+The helper checks each reply before the next command. No vendor memory offsets are
 read to decide whether an edit was accepted.
 
 After the save reply, the agent waits for a new `room_zone_info` signature on

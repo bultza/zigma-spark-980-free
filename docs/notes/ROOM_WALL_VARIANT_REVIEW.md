@@ -7,7 +7,7 @@ review and QEMU software check, not physical validation.
 
 | Vendor pair | Rooms | Walls | Evidence and decision |
 |---|---|---|---|
-| Issue04 app `8084000b…516c`, nav `1b2751ef…e664` | Enabled only for this exact pair | Enabled only for this exact pair | mtype 11 room commands and echoed `extend`/`result_code`; wall mtype 1 and map SHM configuration readback. The new implementation uses `msgsnd` and core IPC reports for both, with no new process-memory offsets. |
+| Issue04 app `8084000b…516c`, nav `1b2751ef…e664` | Enabled only for this exact pair | Enabled only for this exact pair | mtype 11 room commands and echoed `extend`/`result_code`; wall mtype 1 and map SHM configuration readback. Room and zone observation use core IPC reports; Issue04 zones no longer need a process-memory read. |
 | Issue01b app `4cf07099…9a9a`, nav `b10fc7b4…255` | Disabled | Disabled | Existing classified polygon path remains. Room helper refuses this app SHA. Original Ciccia/Ciccio belong to the same executable family, so repeating the room hash gate on both adds little protocol coverage. |
 | UART app `ce4c8235…f7fc`, nav `188bef9d…607` | Disabled | Disabled | Distinct executable pair and configuration path. Room and wall command/reply contracts have not been established for this build. |
 

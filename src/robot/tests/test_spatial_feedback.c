@@ -53,7 +53,44 @@ int main(void) {
     assert(!strcmp(cf_spatial_phase(o, s, 104), "target_cache_observed"));
     cJSON_Delete(o);
     cJSON_Delete(s);
+    char dir[] = "/tmp/room-snapshot-test-XXXXXX";
+    assert(mkdtemp(dir));
+    core_dir = dir;
+    char file[256];
+    snprintf(file, sizeof file, "%s/health.json", dir);
+    FILE *f = fopen(file, "w");
+    assert(f);
+    fputs("{\"phase\":\"receiving\",\"pid\":7,\"start_ticks\":11}", f);
+    assert(!fclose(f));
+    snprintf(file, sizeof file, "%s/room-snapshot.json", dir);
+    f = fopen(file, "w");
+    assert(f);
+    fputs("{\"receiver_pid\":7,\"receiver_start_ticks\":11,"
+          "\"received_monotonic_ms\":200,\"map_id\":\"floor-a\","
+          "\"room_zone_info\":[{\"room_id\":2}]}", f);
+    assert(!fclose(f));
+    snprintf(file, sizeof file, "%s/spatial.json", dir);
+    f = fopen(file, "w");
+    assert(f);
+    fputs("{\"receiver_pid\":7,\"receiver_start_ticks\":11,"
+          "\"received_monotonic_ms\":300,\"map_id\":\"floor-a\"}", f);
+    assert(!fclose(f));
+    cJSON *snapshot = rooms_snapshot();
+    assert(snapshot && cJSON_GetArraySize(get(snapshot, "room_zone_info")) == 1);
+    assert(rooms_number(cJSON_GetArrayItem(get(snapshot, "room_zone_info"), 0), "room_id", 0) == 2);
+    cJSON_Delete(snapshot);
+    snprintf(file, sizeof file, "%s/health.json", dir);
+    f = fopen(file, "w");
+    assert(f);
+    fputs("{\"phase\":\"receiving\",\"pid\":8,\"start_ticks\":11}", f);
+    assert(!fclose(f));
+    assert(!rooms_snapshot());
+    assert(!unlink(file));
+    snprintf(file, sizeof file, "%s/room-snapshot.json", dir);
+    assert(!unlink(file));
+    snprintf(file, sizeof file, "%s/spatial.json", dir);
+    assert(!unlink(file) && !rmdir(dir));
     puts("Spatial feedback: receipt ordering, actual area start, completion vs idle, cached vs "
-         "measured arrival PASS");
+         "measured arrival and current-generation room snapshot PASS");
     return 0;
 }
