@@ -36,14 +36,16 @@ unsigned int fake_sleep(unsigned int seconds) {
                         : scenario == 4 ? (tick < 1003   ? "Hibernating"
                                            : tick < 1006 ? "BackCharging"
                                                          : "PileCharging")
+                        : scenario == 5 ? (tick < 1023 ? "PlanningLocation" : "Standby")
                         : scenario != 1 ? (tick < 1006 ? "PlanningLocation" : "Standby")
                                         : "Standby";
         time_t sample = scenario == 2 ? tick - tick % 3 : tick;
+        time_t link_sample = scenario == 5 && tick < 1021 ? 1000 : sample;
         fprintf(f,
                 "{\"working_status\":\"%s\",\"error\":\"NoError\",\"cache_read_at\":%ld,\"local_"
                 "link_received_at\":%ld,\"navigation_pose\":{\"map_id\":\"a\",\"width\":100,"
                 "\"height\":100,\"map_origin\":[40,50],\"x\":60,\"y\":80,\"cache_read_at\":%ld}}",
-                w, (long)sample, (long)sample, (long)sample);
+                w, (long)sample, (long)link_sample, (long)sample);
         fclose(f);
     }
     return 0;
@@ -153,7 +155,9 @@ int main(void) {
     cJSON_SetValuestring(nv(s, "error"), "WheelSuspendInMidair");
     assert(nav_progress(s, m, 20, 30, false, &started) == -5);
     cJSON_SetValuestring(nv(s, "error"), "NoError");
-    cJSON_SetNumberValue(nv(s, "local_link_received_at"), time(NULL) - 20);
+    cJSON_SetNumberValue(nv(s, "local_link_received_at"), time(NULL) - 21);
+    assert(nav_progress(s, m, 20, 30, false, &started) == 1);
+    cJSON_SetNumberValue(nv(s, "local_link_received_at"), time(NULL) - 46);
     assert(nav_progress(s, m, 20, 30, false, &started) == -3);
     cJSON_SetNumberValue(nv(s, "local_link_received_at"), time(NULL));
     started = false;
@@ -165,9 +169,12 @@ int main(void) {
     assert(nav_progress(s, NULL, 0, 0, true, &started) == 1);
     cJSON_SetValuestring(nv(s, "working_status"), "Hibernating");
     assert(nav_idle(s));
-    cJSON_SetNumberValue(nv(s, "local_link_received_at"), time(NULL) - 20);
+    cJSON_SetNumberValue(nv(s, "local_link_received_at"), time(NULL) - 46);
     assert(!nav_link(s));
     cJSON_SetNumberValue(nv(s, "local_link_received_at"), time(NULL));
+    cJSON_SetNumberValue(nv(s, "cache_read_at"), time(NULL) - 16);
+    assert(!nav_link(s));
+    cJSON_SetNumberValue(nv(s, "cache_read_at"), time(NULL));
     started = false;
     assert(nav_progress(s, m, 20, 30, false, &started) == 0 && !started); /* sleep is not arrival */
     cJSON_SetValuestring(nv(s, "working_status"), "AutoClean");
@@ -230,6 +237,13 @@ int main(void) {
     tick = 1000;
     scenario = 1;
     fake_sleep(0);
+    scenario = 5;
+    sends = 0;
+    assert(nav_move(20, 30, false, true, 30) == 0 && sends == 2 && tick == 1024);
+    /* A 21-second gap in native reports must not interrupt a fresh observer. */
+    tick = 1000;
+    scenario = 1;
+    fake_sleep(0);
     sends = 0;
     assert(nav_move(20, 30, false, true, 10) == 4 &&
            sends == 2); /* no active transition: timeout and pause */
@@ -268,7 +282,7 @@ int main(void) {
     FILE *stale = fopen(status, "w");
     assert(stale);
     fputs("{\"working_status\":\"Hibernating\",\"error\":\"NoError\",\"cache_read_at\":1000,"
-          "\"local_link_received_at\":980}",
+          "\"local_link_received_at\":954}",
           stale);
     fclose(stale);
     assert(nav_move(20, 30, false, true, 30) == 3 &&

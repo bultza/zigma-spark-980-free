@@ -111,7 +111,7 @@ In **Schedules → New schedule**, select **Custom command** and enter `/root/zi
 
 ```sh
 #!/bin/sh
-# Send Caccamora to a location, play a random sound, and return to dock.
+# Send Ciccio to a location, play a random sound, and return to dock.
 # Assumes: zigmactl getvolume/setvolume/gotoblock/dockblock are available.
 
 set -eu
@@ -127,17 +127,56 @@ case "$original_volume" in
 esac
 
 echo "Original volume: $original_volume"
+journey_pending=0
+dock_attempted=0
+cancelled=0
+
 restore_volume() {
-  "$ZIGMACTL" setvolume "$original_volume" || echo "WARNING: failed to restore volume" >&2
+  attempts=0
+  while [ "$attempts" -lt 24 ]; do
+    if "$ZIGMACTL" setvolume "$original_volume"; then return 0; fi
+    attempts=$((attempts + 1))
+    [ "$attempts" -lt 24 ] || break
+    sleep 5
+  done
+  echo "WARNING: failed to restore volume" >&2
+  return 1
 }
-trap 'restore_volume' EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+
+recover_dock() {
+  attempts=0
+  until "$ZIGMACTL" getvolume >/dev/null 2>&1; do
+    attempts=$((attempts + 1))
+    [ "$attempts" -lt 24 ] || return 1
+    sleep 5
+  done
+  # Allow a requested Pause to settle before asking for the dock.
+  sleep 5
+  "$ZIGMACTL" dockblock 300
+}
+
+finish() {
+  result=$1
+  trap - EXIT INT TERM
+  set +e
+  if [ "$journey_pending" -eq 1 ] && [ "$dock_attempted" -eq 0 ] &&
+     [ "$cancelled" -eq 0 ]; then
+    echo "Visit interrupted; requesting return to dock" >&2
+    if ! recover_dock; then
+      echo "WARNING: return to dock not confirmed" >&2
+      [ "$result" -ne 0 ] || result=1
+    fi
+  fi
+  if ! restore_volume; then [ "$result" -ne 0 ] || result=1; fi
+  exit "$result"
+}
+trap 'finish $?' EXIT
+trap 'cancelled=1; exit 130' INT
+trap 'cancelled=1; exit 143' TERM
 
 "$ZIGMACTL" setvolume 0
 sleep 5
-#"$ZIGMACTL" gotoblock -60 -34
-#sleep 10
+journey_pending=1
 "$ZIGMACTL" gotoblock -66 34
 echo "Setting volume to loud."
 "$ZIGMACTL" setvolume 100
@@ -146,9 +185,9 @@ echo "Playing random greetings"
 "$ZIGMACTL" setvolume 0
 echo "Going back home"
 sleep 2
+dock_attempted=1
 "$ZIGMACTL" dockblock
-sleep 10
-# Original volume is automatically restored by EXIT trap.
+# Original volume is automatically restored by EXIT trap, even on failure.
 ```
 
 ## Add an SSH key after installation
