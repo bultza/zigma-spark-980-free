@@ -684,6 +684,7 @@
   "html.contains_private_wi_fi_credentials_keys_.4ce0f7": "Enthält private WLAN-Zugangsdaten, Schlüssel und Karten. Sicherung privat aufbewahren.",
   "html.read_and_verify_nor.87f31b": "NOR lesen und prüfen",
   "html.installer_updater_version.39b67c": "Installer-/Updater-Version",
+  "html.recorded_factory_versions": "Vom Werksprogramm erfasste Versionen; app.afw ist keine direkte MCU-Messung.",
   "html.not_recorded.465e90": "Nicht erfasst",
   "html.installed_software.5c0ce2": "Installierte Software",
   "html.open_about_to_read_installed_versions.291dbb": "Über öffnen, um installierte Versionen zu lesen.",

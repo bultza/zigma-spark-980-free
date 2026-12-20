@@ -875,14 +875,14 @@ setInterval(async()=>{
 $('telegram-select-commands').addEventListener('click',()=>{const field=$('telegram-botfather');field.focus();field.select();});
 
 async function loadSoftware(){
- const status=$('software-status');status.textContent=t("app.checking_installed_software.f5d4de");$('installer-version').textContent=t("app.loading.dbac60");
- try{const data=await api('/api/about');$('installer-version').textContent=data.installer_version||t("app.not_recorded.3925b5");const rows=[];
+ const status=$('software-status');status.textContent=t("app.checking_installed_software.f5d4de");for(const id of ['installer-version','app-server-version','app-afw-version'])$(id).textContent=t("app.loading.dbac60");
+ try{const data=await api('/api/about');$('installer-version').textContent=data.installer_version||t("app.not_recorded.3925b5");$('app-server-version').textContent=data.app_server_version||t("app.not_recorded.3925b5");$('app-afw-version').textContent=data.app_afw_version||t("app.not_recorded.3925b5");const rows=[];
   for(const item of [...(data.items||[])].sort((a,b)=>a.name.localeCompare(b.name,t("app.en.8f379b"),{sensitivity:'base',numeric:true}))){const row=document.createElement('tr'),name=document.createElement('td');
    const label=document.createElement('strong');label.textContent=item.name;const path=document.createElement('code');path.textContent=item.path;name.append(label,path);row.append(name);
    const date=item.compiled_at?new Date(item.compiled_at).toLocaleString(t("app.en_gb.147cd1"),{timeZone:robotTimezone}):item.prepared_at?t("app.packaged.84fdbd")+new Date(item.prepared_at).toLocaleString(t("app.en_gb.991a21"),{timeZone:robotTimezone}):t("app.not_recorded_legacy_build.1ba268");
    for(const [heading,value] of [['Version',item.version||t("app.unknown.dbd273")],[t("app.build_date.89493f"),date],['Status',item.status]]){const cell=document.createElement('td');cell.dataset.label=heading;cell.textContent=value;row.append(cell);}rows.push(row);
   }$('software-list').replaceChildren(...rows);status.textContent=data.available?t("app.installed_files_checked_against_the_rele.46f6b0")+robotTimezone+'.':t("app.no_release_manifest_installed.bd10d1");
- }catch(error){$('installer-version').textContent=t("app.unavailable.b765c9");status.textContent=t("app.software_versions_could_not_be_checked.ef6110");throw error;}
+ }catch(error){$('installer-version').textContent=t("app.unavailable.b765c9");$('app-server-version').textContent=t("app.unavailable.b765c9");$('app-afw-version').textContent=t("app.unavailable.b765c9");status.textContent=t("app.software_versions_could_not_be_checked.ef6110");throw error;}
 }
 
 

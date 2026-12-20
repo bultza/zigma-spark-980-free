@@ -179,6 +179,7 @@
   "Contains private Wi-Fi credentials, keys and maps. Keep the backup private.": "html.contains_private_wi_fi_credentials_keys_.4ce0f7",
   "Read and verify NOR": "html.read_and_verify_nor.87f31b",
   "Installer / updater version": "html.installer_updater_version.39b67c",
+  "Recorded factory versions; app.afw is not a direct MCU reading.": "html.recorded_factory_versions",
   "Not recorded": "html.not_recorded.465e90",
   "Installed software": "html.installed_software.5c0ce2",
   "Open About to read installed versions.": "html.open_about_to_read_installed_versions.291dbb",

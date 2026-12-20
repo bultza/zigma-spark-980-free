@@ -60,6 +60,16 @@ date. Each dossier records the exact value and its evidence source.
 Matching `/version` values reflect a shared base image. They do not establish
 matching writable data, native binaries or physical hardware.
 
+## Factory app and AFW versions
+
+Each dossier also lists `app_server` (the `wifi_app_server_grit` program) and
+`app.afw` from the factory `/root/app_server/version` text when available. The
+`app.afw` entry is a recorded MCU firmware version, not a direct read from the
+MCU. Cases without a complete original version file identify their inference
+or unknown value explicitly. Zigma Free's **About** page reads the file on the
+installed robot and shows both recorded values beneath its own installer/updater
+version.
+
 ## Flash geometry quick comparison
 
 | Family | Partition starts (hex) | Rootfs / separate firmware |

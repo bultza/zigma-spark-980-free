@@ -37,6 +37,14 @@ Linux 4.14.14 **#16**, **direct** flash layout, **zigma** native protocol family
 
 `28f784ecd 2019.11.11 10:05:29`. The `/version` file was read directly from the rootfs partition of the received NOR image. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
 
+### Factory app and AFW versions
+
+| Field | Value |
+| --- | --- |
+| `app_server` (`wifi_app_server_grit`) | `V2.7.12 newforc 22/5/10` |
+| `app.afw` (recorded MCU firmware version) | `4.05.43` |
+
+Read from `/root/app_server/version` in the received firmware. The `app.afw` entry is recorded metadata, not a direct measurement of the currently installed MCU firmware.
 
 | Property | Value |
 | --- | --- |

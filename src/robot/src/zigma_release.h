@@ -4,6 +4,7 @@
 static const char *release_file = "/root/zigma-free/release.json";
 /* Display-only label: no digest, expected value, status or integrity decision. */
 static const char *installer_version_file = "/root/zigma-free/installer-version.txt";
+static const char *factory_version_file = "/root/app_server/version";
 
 static void installer_version_view(cJSON *out) {
     char text[257];
@@ -24,6 +25,50 @@ static void installer_version_view(cJSON *out) {
         cJSON_AddStringToObject(out, "installer_version", text);
     else
         cJSON_AddNullToObject(out, "installer_version");
+}
+
+/* Informational vendor metadata. app.afw is a recorded value, not an MCU probe. */
+static void factory_version_view(cJSON *out) {
+    cJSON_AddNullToObject(out, "app_server_version");
+    cJSON_AddNullToObject(out, "app_afw_version");
+    char text[1024];
+    int fd = open(factory_version_file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0)
+        return;
+    struct stat st;
+    ssize_t n = -1;
+    if (!fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_size < (off_t)sizeof(text))
+        n = read(fd, text, sizeof(text) - 1);
+    close(fd);
+    if (n <= 0)
+        return;
+    text[n] = 0;
+    char *save = NULL;
+    for (char *line = strtok_r(text, "\n", &save); line; line = strtok_r(NULL, "\n", &save)) {
+        const char *key = NULL;
+        char *value = strchr(line, ':');
+        if (!value)
+            continue;
+        *value++ = 0;
+        if (!strcmp(line, "app_server")) key = "app_server_version";
+        else if (!strcmp(line, "app.afw")) key = "app_afw_version";
+        if (!key)
+            continue;
+        while (*value == ' ' || *value == '\t') value++;
+        size_t length = strlen(value);
+        while (length && (value[length - 1] == '\r' || value[length - 1] == ' ' || value[length - 1] == '\t'))
+            value[--length] = 0;
+        if (!length || length > 80)
+            continue;
+        bool printable = true;
+        for (size_t i = 0; i < length; i++)
+            if ((unsigned char)value[i] < 32 || (unsigned char)value[i] > 126)
+                printable = false;
+        if (printable) {
+            cJSON_DeleteItemFromObjectCaseSensitive(out, key);
+            cJSON_AddStringToObject(out, key, value);
+        }
+    }
 }
 
 static bool release_digest(const char *file, char hex[65]) {
@@ -58,6 +103,7 @@ static bool release_digest(const char *file, char hex[65]) {
 static cJSON *release_view(void) {
     cJSON *out = cJSON_CreateObject(), *items = cJSON_AddArrayToObject(out, "items");
     installer_version_view(out);
+    factory_version_view(out);
     char *raw = read_file(release_file, 65536);
     cJSON *manifest = raw ? strict_json(raw) : NULL;
     free(raw);

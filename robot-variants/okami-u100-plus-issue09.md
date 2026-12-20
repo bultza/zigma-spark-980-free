@@ -37,6 +37,14 @@ Linux 4.14.14 **#23**, **overlay** flash layout, **robojet** native protocol fam
 
 `f2e39dec5 2020.11.09 16:19:44`. The `/version` file was read directly from the rootfs partition of the received NOR image. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
 
+### Factory app and AFW versions
+
+| Field | Value |
+| --- | --- |
+| `app_server` (`wifi_app_server_grit`) | `3.0.9` |
+| `app.afw` (recorded MCU firmware version) | `4.00.26` |
+
+Read from `/root/app_server/version` in the received firmware. The `app.afw` entry is recorded metadata, not a direct measurement of the currently installed MCU firmware.
 
 | Property | Value |
 | --- | --- |

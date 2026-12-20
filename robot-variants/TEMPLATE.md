@@ -25,6 +25,17 @@ Model, exact firmware identity, layout and principal limitation: UNKNOWN.
 
 UNKNOWN — record evidence, exact artifact/hash, target and limits; never infer from another case.
 
+### Factory app and AFW versions
+
+| Field | Value |
+| --- | --- |
+| `app_server` (`wifi_app_server_grit`) | UNKNOWN |
+| `app.afw` (recorded MCU firmware version) | UNKNOWN |
+
+Record whether the values came from `/root/app_server/version`, an exact binary
+version marker, or a separately supplied file. The `app.afw` text is not a direct
+MCU measurement.
+
 ## 3. Flash layout and partition hashes
 
 UNKNOWN — record evidence, exact artifact/hash, target and limits; never infer from another case.

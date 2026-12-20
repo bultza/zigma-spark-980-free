@@ -30,6 +30,15 @@ This identifies executable contracts, not the owner's language or hardware revis
 
 `2bec86209 2021.05.14 08:56:00 4.14.201.A.H`. The `/version` file was read directly from the rootfs partition of the received NOR image. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
 
+### Factory app and AFW versions
+
+| Field | Value |
+| --- | --- |
+| `app_server` (`wifi_app_server_grit`) | `V3.0.12 23/7/27` |
+| `app.afw` (recorded MCU firmware version) | `4.05.58` |
+
+Read from `/root/app_server/version` in the received firmware. The `app.afw` entry is recorded metadata, not a direct measurement of the currently installed MCU firmware.
+
 
 The owner supplied a 32 MiB NOR backup and its verification metadata for
 [issue #34](https://github.com/bultza/zigma-spark-980-free/issues/34).

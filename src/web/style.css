@@ -63,6 +63,7 @@
 
 #page-about .settings-card{min-width:0;margin-bottom:20px}
 #page-about .settings-card>a{max-width:100%;overflow-wrap:anywhere}
+.factory-versions{display:grid;gap:6px;width:100%;padding-top:12px;border-top:1px solid #e1e4db}.factory-versions p{display:flex;gap:16px;justify-content:space-between;width:100%;overflow-wrap:anywhere}.factory-versions strong{color:#344b3b;font-weight:600}.factory-versions span{text-align:right}
 .software-scroll{width:100%;min-width:0}
 .software-table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left;font-size:.85rem}
 .software-table th,.software-table td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}

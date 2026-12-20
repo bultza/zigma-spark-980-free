@@ -684,6 +684,7 @@
   "html.contains_private_wi_fi_credentials_keys_.4ce0f7": "Contiene credenciales Wi-Fi, claves y mapas privados. Mantén privada la copia de seguridad.",
   "html.read_and_verify_nor.87f31b": "Leer y verificar la NOR",
   "html.installer_updater_version.39b67c": "Versión del instalador y actualizador",
+  "html.recorded_factory_versions": "Versiones registradas por el software de fábrica; app.afw no es una lectura directa del MCU.",
   "html.not_recorded.465e90": "No registrado",
   "html.installed_software.5c0ce2": "Software instalado",
   "html.open_about_to_read_installed_versions.291dbb": "Abre Acerca de para ver las versiones instaladas.",

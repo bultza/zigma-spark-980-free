@@ -33,6 +33,15 @@ operation remain untested on this hardware.
 
 `f51e90cb5 2021.10.21 09:17:33 4.14.202.A.H`. The `/version` file was read directly from the rootfs partition of the received NOR image. This is base-image build metadata, not an installation date or a measurement of the app, voice pack or MCU firmware.
 
+### Factory app and AFW versions
+
+| Field | Value |
+| --- | --- |
+| `app_server` (`wifi_app_server_grit`) | `V3.0.6 22/11/8` |
+| `app.afw` (recorded MCU firmware version) | `4.05.50` |
+
+Read from `/root/app_server/version` in the received firmware. The `app.afw` entry is recorded metadata, not a direct measurement of the currently installed MCU firmware.
+
 
 The sample was acquired through UART on 2026-12-12. Its original NOR and device
 configuration remain private. Runtime SHA256 checks on 2026-12-13 matched the
