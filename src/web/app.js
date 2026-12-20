@@ -149,6 +149,10 @@ function renderBrand(){
  document.querySelectorAll('.robot-wordmark').forEach(el=>{el.textContent=puron?'PURON':'ZIGMA';});
  document.title=`${name} - ${app.status.robot}`;
 }
+function syncFanPower(s){
+ const level=[1,2,3].includes(s.fan_setting?.level)?s.fan_setting.level:s.fan?.level;
+ if([1,2,3].includes(level)&&level!==app.reportedFan){app.reportedFan=level;$('clean-fan-power').value=String(level);}
+}
 function renderStatus() {
  manualPad.update();
  const s=app.status;if(!s)return;
@@ -196,6 +200,7 @@ function renderStatus() {
  $('accessory-badge').textContent=mopping?t("app.water_tank_mopping.16f610"):s.accessory==='dustbin'?t("app.dustbin_vacuuming.dc5df1"):t("app.accessory_unknown.3a1176");
  $('accessory-badge').title=mopping?tf("app.water_tank_detected.6a1b43", s.water?.name&&s.water.name!=='unknown'?tf("app.water_flow.748ff5", s.water.name):''):s.accessory==='dustbin'?t("app.dustbin_detected.42d0e4"):t("app.the_robot_has_not_reported_which_accesso.3ce1d5");
  $('clean-fan-field').classList.toggle('hidden',mopping);$('clean-water-field').classList.toggle('hidden',!mopping);
+ syncFanPower(s);
  if(mopping&&[1,2,3].includes(s.water?.level)&&s.water.level!==app.reportedWater){app.reportedWater=s.water.level;$('clean-water-level').value=String(s.water.level);}
  $('primary-command-label').textContent=paused?(mopping?t("app.resume_mopping.3213a3"):t("app.resume_cleaning.844796")):mopping?t("app.start_mopping.25a25a"):s.accessory==='dustbin'?t("app.start_vacuuming.976f64"):t("app.start_cleaning.20b1bd");
  $('clean-fan-power').disabled=app.busy||!app.connected||!s.capabilities.basic_control;
@@ -250,6 +255,7 @@ async function sendCommand(action,extra={}) {
  } catch(error) {
   // Dispatch failure (including an uncertain timeout): show the last reported flow.
   // A later telemetry update can still confirm a command that reached the robot.
+  if(action==='setfan'&&!dispatched&&[1,2,3].includes(app.reportedFan))$('clean-fan-power').value=String(app.reportedFan);
   if(action==='setwater'&&!dispatched&&[1,2,3].includes(app.reportedWater))$('clean-water-level').value=String(app.reportedWater);
   $('command-result').textContent=error.message;$('command-result').classList.remove('hidden');showError(error);return false;
  } finally { app.busy=false;renderStatus(); }

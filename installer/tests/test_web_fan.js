@@ -1,7 +1,24 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../../src/web/app.js'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'../../src/web/index.html'),'utf8');
+assert.match(html,/<select id="clean-fan-power"><option value="1">[^<]*<\/option><option value="2" selected>[^<]*<\/option><option value="3">/);
 let handler;const calls=[];
 const select={value:'2',addEventListener:(event,cb)=>{assert.equal(event,'change');handler=cb;}};
+const state={};
+const syncSource=source.match(/^function syncFanPower\(s\)\{[\s\S]*?^\}/m)?.[0];
+assert.ok(syncSource);
+const syncFanPower=vm.runInNewContext(`${syncSource}\nsyncFanPower`,{app:state,$:()=>select});
+syncFanPower({fan:{level:1}});
+assert.equal(select.value,'1');
+select.value='3';
+syncFanPower({fan:{level:1}});
+assert.equal(select.value,'3');
+syncFanPower({fan:{level:2}});
+assert.equal(select.value,'2');
+syncFanPower({fan_setting:{level:null},fan:{level:0}});
+assert.equal(select.value,'2');
+syncFanPower({fan_setting:{level:3},fan:{level:0}});
+assert.equal(select.value,'3');
 vm.runInNewContext(source.split('\n').find(line=>line.startsWith("$('clean-fan-power').addEventListener")),{$:()=>select,sendCommand:(...args)=>calls.push(args)});
 for(const level of [1,2,3]){select.value=String(level);handler();}
 assert.deepEqual(calls.map(x=>[x[0],x[1].fan_power]),[['setfan',1],['setfan',2],['setfan',3]]);
