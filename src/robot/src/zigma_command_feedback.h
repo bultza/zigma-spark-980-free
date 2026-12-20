@@ -145,7 +145,9 @@ static void cf_view(cJSON *status) {
                                   !strcmp(work, "DirCharging"))) ||
                                 ((!strcmp(action, "clean") || !strcmp(action, "resume")) &&
                                  (!strcmp(work, "AutoClean") || !strcmp(work, "SpotClean") ||
-                                  !strcmp(work, "SelectClean") || !strcmp(work, "PlanningRect")));
+                                  !strcmp(work, "SelectClean") || !strcmp(work, "PlanningRect"))) ||
+                                (!strcmp(action, "room_clean") &&
+                                 (!strcmp(work, "SelectClean") || !strcmp(work, "AutoClean")));
                 if (!phase && expected && strcmp(work, str(o, "baseline", "unknown")))
                     phase = "expected_state_reported";
             }
