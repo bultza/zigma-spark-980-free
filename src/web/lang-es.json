@@ -741,5 +741,8 @@
   "app.telegram_ready": "Listo",
   "html.about_y_pattern_mopping": "Acerca del fregado en Y",
   "html.about_do_not_disturb": "Acerca de No molestar",
-  "html.dnd_voice_prompts": "Silencia los avisos de voz al aspirar y fregar."
+  "html.dnd_voice_prompts": "Silencia los avisos de voz al aspirar y fregar.",
+  "html.credits_1.20261220": "Con contribuciones de",
+  "html.credits_2.20261220": "Agradecimiento especial a quienes compartieron volcados o datos del firmware",
+  "html.credits_3.20261220": "Gracias a quienes comunicaron incidencias"
 }

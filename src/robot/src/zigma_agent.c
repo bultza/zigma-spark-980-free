@@ -1857,6 +1857,77 @@ static void error_response(int fd, int code, const char *message) {
     json_response(fd, code, o);
 }
 
+/* A local credits.json takes precedence over the release copy. Its contents are
+ * deliberately outside the release integrity manifest, but must be valid data. */
+static bool credit_names(const cJSON *root, const char *key) {
+    const cJSON *names = cJSON_GetObjectItemCaseSensitive(root, key);
+    if (!cJSON_IsArray(names) || cJSON_GetArraySize(names) > 64)
+        return false;
+    for (const cJSON *item = names->child; item; item = item->next) {
+        if (!cJSON_IsString(item) || !item->valuestring)
+            return false;
+        size_t n = strlen(item->valuestring);
+        if (!n || n > 39 || item->valuestring[0] == '-' || item->valuestring[n - 1] == '-')
+            return false;
+        for (size_t i = 0; i < n; i++)
+            if (!isalnum((unsigned char)item->valuestring[i]) && item->valuestring[i] != '-')
+                return false;
+        for (const cJSON *other = item->next; other; other = other->next)
+            if (cJSON_IsString(other) && !strcasecmp(item->valuestring, other->valuestring))
+                return false;
+    }
+    return true;
+}
+
+static void serve_credits(int fd) {
+    char local[1024], bundled[1024];
+    path(local, sizeof(local), "credits.json");
+    if (snprintf(bundled, sizeof(bundled), "%s/credits.json", web_dir) >= (int)sizeof(bundled)) {
+        error_response(fd, 500, "Credits path too long");
+        return;
+    }
+    struct stat st;
+    const char *source = local;
+    if (lstat(local, &st) && errno == ENOENT)
+        source = bundled;
+    if (lstat(source, &st) || !S_ISREG(st.st_mode) || st.st_size < 0 || st.st_size > 16384) {
+        error_response(fd, 500, "Credits file is unavailable or too large");
+        return;
+    }
+    int input = open(source, O_RDONLY | O_NOFOLLOW);
+    if (input < 0 || fstat(input, &st) || !S_ISREG(st.st_mode) || st.st_size > 16384) {
+        if (input >= 0)
+            close(input);
+        error_response(fd, 500, "Credits file is unavailable");
+        return;
+    }
+    char raw[16385];
+    ssize_t n = read(input, raw, sizeof(raw) - 1);
+    close(input);
+    if (n < 0 || n != st.st_size || memchr(raw, '\0', (size_t)n)) {
+        error_response(fd, 500, "Credits file could not be read");
+        return;
+    }
+    raw[n] = 0;
+    cJSON *credits = strict_json(raw);
+    const cJSON *version = credits ? cJSON_GetObjectItemCaseSensitive(credits, "version") : NULL;
+    bool valid = cJSON_IsObject(credits) && cJSON_IsNumber(version) && version->valuedouble == 1 &&
+                 credit_names(credits, "code") && credit_names(credits, "firmware") &&
+                 credit_names(credits, "issues");
+    if (valid) {
+        for (const cJSON *field = credits->child; field; field = field->next)
+            if (strcmp(field->string, "version") && strcmp(field->string, "code") &&
+                strcmp(field->string, "firmware") && strcmp(field->string, "issues"))
+                valid = false;
+    }
+    if (!valid) {
+        cJSON_Delete(credits);
+        error_response(fd, 500, "Credits JSON is invalid");
+        return;
+    }
+    json_response(fd, 200, credits);
+}
+
 static bool header_value(const char *req, const char *name, char *out, size_t cap) {
     const char *p = strstr(req, "\r\n");
     if (!p)
@@ -3678,6 +3749,10 @@ static void handle(int fd) {
     }
     if (!strcmp(url, "/languages.json")) {
         language_catalog(fd);
+        return;
+    }
+    if (!strcmp(url, "/credits.json")) {
+        serve_credits(fd);
         return;
     }
     const char *file = NULL, *type = NULL;

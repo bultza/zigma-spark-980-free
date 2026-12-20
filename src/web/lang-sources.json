@@ -219,5 +219,8 @@
   "Language": "html.language",
   "About Y-pattern mopping": "html.about_y_pattern_mopping",
   "About Do not disturb": "html.about_do_not_disturb",
-  "Mutes voice prompts during vacuuming and mopping.": "html.dnd_voice_prompts"
+  "Mutes voice prompts during vacuuming and mopping.": "html.dnd_voice_prompts",
+  "With contributions from": "html.credits_1.20261220",
+  "Special thanks to everyone who shared firmware dumps or firmware data": "html.credits_2.20261220",
+  "Thanks to issue reporters": "html.credits_3.20261220"
 }

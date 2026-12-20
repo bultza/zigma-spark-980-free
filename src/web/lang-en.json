@@ -741,5 +741,8 @@
   "app.telegram_ready": "Ready",
   "html.about_y_pattern_mopping": "About Y-pattern mopping",
   "html.about_do_not_disturb": "About Do not disturb",
-  "html.dnd_voice_prompts": "Mutes voice prompts during vacuuming and mopping."
+  "html.dnd_voice_prompts": "Mutes voice prompts during vacuuming and mopping.",
+  "html.credits_1.20261220": "With contributions from",
+  "html.credits_2.20261220": "Special thanks to everyone who shared firmware dumps or firmware data",
+  "html.credits_3.20261220": "Thanks to issue reporters"
 }

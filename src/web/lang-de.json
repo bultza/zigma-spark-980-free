@@ -741,5 +741,8 @@
   "app.telegram_ready": "Bereit",
   "html.about_y_pattern_mopping": "Über das Wischen im Y-Muster",
   "html.about_do_not_disturb": "Über Nicht stören",
-  "html.dnd_voice_prompts": "Schaltet Sprachansagen beim Saugen und Wischen stumm."
+  "html.dnd_voice_prompts": "Schaltet Sprachansagen beim Saugen und Wischen stumm.",
+  "html.credits_1.20261220": "Mit Beiträgen von",
+  "html.credits_2.20261220": "Besonderer Dank an alle, die Firmware-Abbilder oder Firmware-Daten geteilt haben",
+  "html.credits_3.20261220": "Dank an alle, die Probleme gemeldet haben"
 }

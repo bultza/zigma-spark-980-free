@@ -136,7 +136,7 @@ function changePage(page) {
  if(page==='schedules') loadSchedules().catch(showError);
  if(page==='activity') loadEvents().catch(showError);
  if(page==='settings') loadSettings().catch(showError);
- if(page==='about') loadSoftware().catch(showError);
+ if(page==='about'){loadSoftware().catch(showError);loadCredits().catch(showError);}
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function showError(error) { toast(error.name==='AbortError'?t("app.the_connection_is_taking_too_long_no_com.3d5d7b"):error.message); }
@@ -873,6 +873,25 @@ setInterval(async()=>{
 },3000);
 
 $('telegram-select-commands').addEventListener('click',()=>{const field=$('telegram-botfather');field.focus();field.select();});
+
+async function loadCredits(){
+ const status=$('credits-status');status.textContent='';
+ for(const id of ['credits-code','credits-firmware','credits-issues'])$(id).replaceChildren();
+ try{
+  const response=await fetch('/credits.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('Credits JSON could not be loaded');
+  const data=await response.json();
+  if(data.version!==1||!['code','firmware','issues'].every(key=>Array.isArray(data[key])))throw new Error('Credits JSON is invalid');
+  for(const [key,id] of [['code','credits-code'],['firmware','credits-firmware'],['issues','credits-issues']]){
+   const names=data[key],links=[];
+   for(const name of names){
+    if(typeof name!=='string'||!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(name))throw new Error('Credits JSON is invalid');
+    const link=document.createElement('a');link.href=`https://github.com/${name}`;link.target='_blank';link.rel='noopener noreferrer';link.textContent=`@${name}`;links.push(link);
+   }
+   $(id).replaceChildren(...links.flatMap((link,index)=>index?[document.createTextNode(', '),link]:[link]));
+  }
+ }catch(error){status.textContent=error.message;throw error;}
+}
 
 async function loadSoftware(){
  const status=$('software-status');status.textContent=t("app.checking_installed_software.f5d4de");for(const id of ['installer-version','app-server-version','app-afw-version'])$(id).textContent=t("app.loading.dbac60");

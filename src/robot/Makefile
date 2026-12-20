@@ -254,6 +254,12 @@ test-web-area:
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) -DNOR_EMBED tests/test_web_area.c src/zigma_nor_backup.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-web-area
 	build/tests/test-web-area
 
+.PHONY: test-credits
+test-credits:
+	mkdir -p build/tests
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) -DNOR_EMBED tests/test_credits.c src/zigma_nor_backup.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-credits
+	build/tests/test-credits
+
 # Code formatting (style comes from the repository-root .clang-format).
 #   make format        - reformat all project C sources and headers in place
 #   make format-check  - fail if any file is not clang-format clean (for CI)
