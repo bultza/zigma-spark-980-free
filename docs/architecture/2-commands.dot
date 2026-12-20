@@ -8,7 +8,7 @@ digraph commands {
   agent [label="free-zigma-agent-arm\nPOST /api/commands\n1. check token\n2. check state (idle, NoError,\n   fresh status, map context)\n3. run helper", fillcolor="#bfdbfe", color="#2563eb"];
   cron  [label="crond schedule\n/root/bin/zigmactl clean|dock|reboot", fillcolor="#dbeafe", color="#2563eb"];
 
-  ctl   [label="zigmactl\nclean, pause, resume, dock,\nfan, goto, wake, reboot", fillcolor="#dbeafe", color="#2563eb"];
+  ctl   [label="zigmactl\nclean, mop, pause, resume, dock,\nfan, water, goto, cleanzone,\nwake, reboot", fillcolor="#dbeafe", color="#2563eb"];
   area  [label="zigma-area-arm\nclean a rectangle", fillcolor="#dbeafe", color="#2563eb"];
   zones [label="zigma-zones-arm\nno-go zones", fillcolor="#dbeafe", color="#2563eb"];
   maps  [label="zigma-maps-arm\nrestore / delete map", fillcolor="#dbeafe", color="#2563eb"];
@@ -28,11 +28,12 @@ digraph commands {
   agent -> {ctl area zones maps opts sett} [label=""];
   cron -> ctl;
   {area zones maps} -> idchk;
+  ctl -> idchk [label="cleanzone"];
   {ctl opts} -> nochk;
-  idchk -> q1  [label="area, zones, maps"];
+  idchk -> q1  [label="area, cleanzone,\nzones, maps"];
   idchk -> q14 [label="zones/maps\non some builds"];
   nochk -> q1  [label="options, goto"];
-  nochk -> q14 [label="clean, pause, dock, fan"];
+  nochk -> q14 [label="clean, mop, pause,\ndock, fan, water"];
   q1 -> app; q14 -> nav;
   app -> nav [label="factory-internal", style=dashed];
   nav -> mcu [label="SPI"];

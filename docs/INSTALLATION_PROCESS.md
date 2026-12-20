@@ -129,7 +129,7 @@ The kernel + rootfs hash pair plus the layout picks exactly one profile (duplica
 Every listed file must match exactly. Exceptions:
 - **`S51hoslam`**: if the profile has `navigation_calibration_template_sha256`, the numeric values of `HOSLAM_LASER_ANGLE`, `GYRO_KGTG`, `TOF_OFFSET`, `TOF_XTALK`, `GYRO_[XYZ]_OFFSET`, `ACC_[XYZ]_OFFSET` are replaced by `CALIBRATION` with `sed` before hashing. This lets per-robot factory calibration differ (as confirmed for issue #13).
 - **`/root/yg/ygclient`**: an unknown hash only warns when `firmware_strict=0` (it is disabled in local mode anyway).
-- **Component profiles / native pairs** (other bases only): alternative app-server/navigation pairs scoped to one base.
+- **Component profiles / native pairs** (other bases only): alternative app-server/navigation pairs scoped to one base. Components are told apart by the app-server and navigation hashes. When two reviewed builds share that pair and differ only in startup files, the base lists those files in `component_selector_files` and they join the selector. The German Issue20 firmware on the Ciccio kernel20 base is told apart by its `S70yg` this way. Every component file is still checked strictly after selection.
 
 Files checked for `spark980-fw4556-overlay20`: `/dev/mtd1-3`, dropbear, busybox, `S70user`, `inittab`, ygclient, daemon, `wifi_app_server_grit`, `demo_rplidar`, wpa_supplicant, `8723ds.ko`, `libnl.so.1`, hold380, `S35prepare`, `S50app`, `S51hoslam`, `S60wifi`, `S70yg`, `S99daemon`.
 
