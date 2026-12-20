@@ -1,9 +1,10 @@
 #ifndef ZIGMA_ROOMS_COMMAND_H
 #define ZIGMA_ROOMS_COMMAND_H
-/* Room segmentation commands for the Zigma spatial profile pairs.
+/* Room segmentation commands for reviewed native app/navigation pairs.
  * App mtype 11 parses room edits; navigation handles room split and merge.
- * zone_split -> hoslam 0x24, zone_merge -> hoslam 0x25; selected_zone in
- * mtype 1 (parse_work_status) -> hoslam 0x40.
+ * zone_split -> hoslam 0x24, zone_merge -> hoslam 0x25; query and save codes
+ * vary by family and are chosen by the native app. selected_zone in mtype 1
+ * (parse_work_status) -> hoslam 0x40.
  * Room units are grid cells x10 from MapOrigin: the app server multiplies by
  * 0.05/10 into metres and negates y, the inverse of room_point_x/y output. */
 #include <errno.h>

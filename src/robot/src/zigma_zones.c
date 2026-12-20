@@ -410,11 +410,11 @@ static bool rooms_request(int aq, const char *text, const char *expected, unsign
     return false;
 }
 
-/* A docked hoslam edits rooms in a stashed list that only 0x2d (req_zone_info)
- * fills from the saved map, and keeps the edit only after 0x2e (save_zone_info)
- * writes it back with Relocation_SetRoomInfoToBackups. Same order as the vendor
- * app. save_zone_info with empty data sends the cached list unchanged and skips
- * the per-room parser (which dereferences a missing cliff_enable).
+/* Ask the native app for its current editing rooms before changing them, then
+ * ask it to save its cached edited list. Each family translates these JSON
+ * commands to its own navigation opcodes and binary room layout (RoboJet uses
+ * 0x2a/0x22 rather than Zigma's 0x2d/0x2e for query/save). Empty save data
+ * leaves per-room policies untouched. Never report success from msgsnd alone.
  * Exit: 0 edit and save acknowledged, 3 edit rejected, 4 save unconfirmed. */
 static int rooms_edit(int aq, const char *text) {
     int result = 0;
@@ -439,7 +439,7 @@ static int rooms_edit(int aq, const char *text) {
     return 0;
 }
 
-/* Room commands use only a reviewed Zigma app/navigation pair. */
+/* Room commands use only a reviewed native app/navigation pair. */
 static int rooms_main(int argc, char **argv) {
     bool dry = argc > 0 && !strcmp(argv[0], "--dry-run");
 
@@ -458,12 +458,12 @@ static int rooms_main(int argc, char **argv) {
     int aq = ak == (key_t)-1 ? -1 : msgget(ak, 0), nq = nk == (key_t)-1 ? -1 : msgget(nk, 0);
     char app[65], nav[65];
     if (aq < 0 || !zones_receiver_hash(aq, "/root/app_server/wifi_app_server_grit", app) ||
-        !zigma_spatial_app_hash(app)) {
+        !zigma_room_app_hash(app)) {
         fprintf(stderr, "Unsupported app-server identity; rooms command not dispatched\n");
         return 1;
     }
     if (nq < 0 || !zones_receiver_hash(nq, "/root/hoslam/demo_rplidar", nav) ||
-        !zigma_spatial_pair_hashes(app, nav)) {
+        !zigma_room_pair_hashes(app, nav)) {
         fprintf(stderr, "Unsupported app/navigation pair; rooms command not dispatched\n");
         return 1;
     }

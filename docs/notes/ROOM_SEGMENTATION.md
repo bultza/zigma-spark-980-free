@@ -23,16 +23,18 @@ grid_cell = native / 10 + MapOrigin        native = (grid_cell − MapOrigin) ×
 ```
 
 The Issue04 outlines were overlaid on its raster. Original and UART use the
-same app command parser and coordinate conversion; their room outlines still
-need a map with rooms in QEMU or on the target hardware.
+same app command parser and coordinate conversion. Puron, RoboJet and X-Style
+also convert split coordinates to 0.05 m per ten native units in the reviewed
+app binaries. Their room outlines still need a populated map and live readback
+to confirm placement.
 
 ## Pieces
 
 | Layer | Change |
 |---|---|
 | `zigma_rooms_command.h` | strict encoder: `split ID X1 Y1 X2 Y2`, `merge A B`, `clean ID:TIMES…` (≤16 rooms, times 1–3) |
-| `zigma-zones-arm --rooms [--dry-run] …` (V1.20) | checks both receivers' SHA-256 against the three reviewed Zigma pairs before `msgsnd`; dry run prints `mtype json`; split/merge use a request ID, wait for the corresponding vendor replies and serialize edits with a local lock |
-| `zigma_rooms_api.h`, agent V1.67 | `GET /api/rooms`; `POST /api/commands` actions `room_split`, `room_merge`, `room_clean`; capability `rooms`; optional `--core-dir` (default `/tmp/zigma-core`) |
+| `zigma-zones-arm --rooms [--dry-run] …` (V1.21) | checks both receivers' SHA-256 against three Zigma pairs and exact Puron, RoboJet and X-Style pairs before `msgsnd`; dry run prints `mtype json`; split/merge use a request ID, wait for corresponding vendor replies and serialize edits with a local lock |
+| `zigma_rooms_api.h`, agent V1.68 | `GET /api/rooms`; `POST /api/commands` actions `room_split`, `room_merge`, `room_clean`; capability `rooms`; optional `--core-dir` (default `/tmp/zigma-core`) |
 | `zigma_command_feedback.h` | `room_clean` confirmed by `SelectClean`/`AutoClean` |
 | `src/web` | Rooms tool, panel, en/de/es strings |
 
@@ -60,9 +62,10 @@ test-spatial-feedback`, `node installer/tests/test_rooms_web.js`.
 
 ## Open
 
-- Puron, RoboJet and X-Style app parsers accept room JSON, but QEMU has not
-  confirmed an edit, save and fresh room snapshot through navigation. Their
-  room editor remains disabled; see `ROOM_WALL_VARIANT_REVIEW.md`.
+- Puron, RoboJet and X-Style use the reviewed room IPC path in this isolated
+  branch. QEMU has not confirmed an edit, save and fresh room snapshot through
+  navigation. The helper stops without claiming a change when replies or a
+  usable room list are missing; see `ROOM_WALL_VARIANT_REVIEW.md`.
 - Room cleaning without "room mode" (hoslam 0x41/0x42) has not been observed.
   If the robot ignores `selected_zone`, room mode may have to be switched on first.
 - Per-room policies (`save_zone_info`) and order (`set_clean_policy`) are not exposed yet.

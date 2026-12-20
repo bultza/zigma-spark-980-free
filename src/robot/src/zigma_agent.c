@@ -672,6 +672,11 @@ static bool zigma_spatial_pair(cJSON *st) {
                                        str(get(st, "navigation_support"), "profile", ""));
 }
 
+static bool room_pair(cJSON *st) {
+    return zigma_room_pair_profiles(str(st, "app_server_profile", ""),
+                                    str(get(st, "navigation_support"), "profile", ""));
+}
+
 static void normalize_mop_options(cJSON *o) {
     double options_age = difftime(time(NULL), (time_t)num(o, "options_read_at", 0));
     for (const char **key = (const char *[]){"y_mop", "dnd", NULL}; *key; key++) {
@@ -814,7 +819,7 @@ static cJSON *status_json(void) {
     /* Only reviewed app/navigation pairs have this IPC contract. */
     cJSON_AddBoolToObject(caps, "rooms",
                           !reset_waiting() && zones_bin && strcmp(mode, "demo") &&
-                              zigma_spatial_pair(o));
+                              room_pair(o));
     cJSON_AddBoolToObject(caps, "zone_restriction_classes",
                           strcmp(str(o, "app_server_profile", ""), "robojet-issue08") != 0 &&
                               strcmp(str(o, "app_server_profile", ""), "okami-issue15") != 0 &&
