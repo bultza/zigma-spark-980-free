@@ -109,8 +109,12 @@ static cJSON *external_cron_entries(const char *raw, bool *valid, bool *truncate
                     isspace((unsigned char)command[strlen(SCHEDULE_RANDOM)]))) {
             kind = "random_song";
             label = "Random song";
-        } else if (parsed && !strncmp(command, SCHEDULE_PLAYER " " SCHEDULE_SONGS "/",
-                                      strlen(SCHEDULE_PLAYER " " SCHEDULE_SONGS "/"))) {
+        } else if (parsed && (!strncmp(command, SCHEDULE_PLAYER " " SCHEDULE_SONGS "/",
+                                       strlen(SCHEDULE_PLAYER " " SCHEDULE_SONGS "/")) ||
+                              !strncmp(command, SCHEDULE_PLAYER " /",
+                                       strlen(SCHEDULE_PLAYER " /")) ||
+                              !strncmp(command, SCHEDULE_PLAYER " '/",
+                                       strlen(SCHEDULE_PLAYER " '/")))) {
             kind = "play_song";
             label = "Play song";
         } else if (parsed && (!strncmp(command, "/root/bin/zigmactl clean ",

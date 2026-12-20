@@ -19,6 +19,20 @@ static bool schedule_song_name(const char *s) {
     return !strcasecmp(s + n - 4, ".mp3") || !strcasecmp(s + n - 4, ".wav");
 }
 
+/* A bare name keeps the old songs-folder behavior; an absolute path may live anywhere. */
+static bool schedule_audio_file(const char *s) {
+    size_t n = strlen(s);
+    if (!n || n > 256)
+        return false;
+    if (s[0] != '/')
+        return schedule_song_name(s);
+    for (const unsigned char *p = (const unsigned char *)s; *p; p++)
+        if (*p < 32 || *p == 127)
+            return false;
+    return n >= 5 && (!strcasecmp(s + n - 4, ".mp3") ||
+                      !strcasecmp(s + n - 4, ".wav"));
+}
+
 static bool schedule_command_valid(const char *s) {
     if (!*s || strlen(s) > 256)
         return false;
@@ -44,6 +58,35 @@ static void schedule_quote(char *out, const char *s) {
     }
     *out++ = '\'';
     *out = 0;
+}
+
+/* No literal percent reaches cron; it may treat one as a line break. */
+static void schedule_quote_audio(char *out, const char *s) {
+    *out++ = '"';
+    for (; *s; s++) {
+        if (*s == '%') {
+            memcpy(out, "$p", 2);
+            out += 2;
+        } else {
+            if (*s == '"' || *s == '\\' || *s == '$' || *s == '`')
+                *out++ = '\\';
+            *out++ = *s;
+        }
+    }
+    *out++ = '"';
+    *out = 0;
+}
+
+static void schedule_audio_command(char *out, size_t cap, const char *song) {
+    if (*song == '/') {
+        char quoted[520];
+        schedule_quote_audio(quoted, song);
+        if (strchr(song, '%'))
+            snprintf(out, cap, "p=$(printf '\\045'); %s %s", SCHEDULE_PLAYER, quoted);
+        else
+            snprintf(out, cap, "%s %s", SCHEDULE_PLAYER, quoted);
+    } else
+        snprintf(out, cap, "%s %s/%s", SCHEDULE_PLAYER, SCHEDULE_SONGS, song);
 }
 
 static cJSON *schedule_song_list(void) {

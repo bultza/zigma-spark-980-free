@@ -55,6 +55,12 @@ test-puron-settings:
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) tests/test_puron_settings.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-puron-settings
 	build/tests/test-puron-settings
 
+.PHONY: test-schedule-audio
+test-schedule-audio:
+	mkdir -p build/tests
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) tests/test_schedule_audio.c $(CJSON) -o build/tests/test-schedule-audio
+	build/tests/test-schedule-audio
+
 .PHONY: test-navigation
 test-navigation:
 	mkdir -p build/tests

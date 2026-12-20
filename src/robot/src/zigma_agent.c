@@ -463,11 +463,11 @@ static cJSON *validate_jobs(cJSON *input, char *error, size_t cap) {
         }
         if (!strcmp(action, "play_song")) {
             const char *song = str(j, "song", "");
-            if (!schedule_song_name(song)) {
+            if (!schedule_audio_file(song)) {
                 cJSON_Delete(o);
                 snprintf(
                     error, cap,
-                    "Choose an MP3 or WAV filename (letters, digits, dot, dash or underscore)");
+                    "Choose an MP3 or WAV filename from songs, or an absolute path on the robot");
                 goto fail;
             }
             setstr(o, "song", song);
@@ -513,13 +513,13 @@ static char *cron_block(void) {
             if (has_day(j, d))
                 n += (size_t)snprintf(days + n, sizeof(days) - n, "%s%d", n ? "," : "", d);
         if (strcmp(mode, "demo") && schedule_extra(j)) {
-            char command[1200], quoted[1030];
+            char command[1300], quoted[1200];
             const char *action = str(j, "action", "");
             if (!strcmp(action, "random_song"))
                 snprintf(command, sizeof command, "%s", SCHEDULE_RANDOM);
-            else if (!strcmp(action, "play_song"))
-                snprintf(command, sizeof command, "%s %s/%s", SCHEDULE_PLAYER, SCHEDULE_SONGS,
-                         str(j, "song", ""));
+            else if (!strcmp(action, "play_song")) {
+                schedule_audio_command(command, sizeof command, str(j, "song", ""));
+            }
             else {
                 schedule_quote(quoted, str(j, "command", ""));
                 snprintf(command, sizeof command, "/bin/sh -c %s", quoted);

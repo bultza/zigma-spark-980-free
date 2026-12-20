@@ -101,7 +101,7 @@ Here are two things Ciccio does at home. Both run from the robot's own schedule.
 > [!WARNING]
 > ⚠️ The robot has very little free storage. Several full-length MP3s can fill it. Check the available space before copying music and keep only the tracks you need.
 
-Set up a **Full clean** schedule and a separate **Play song** schedule a few minutes later. On Ciccio, cleaning starts at 10:25 every day and the song starts at 10:30. Pick an upbeat MP3 and put it in `/root/zigma-free/songs/` so you can select it when creating the schedule. The track in the screenshot is `59.mp3`. Playback runs at the scheduled time, even if the cleaning job has already stopped. In this case I have a single 3MB song on the robots, however I will change it so our server (franky) every mornign will upload a random song from a local pool and upload it to a fix path on the robots RAM memory.
+Set up a **Full clean** schedule and a separate **Play song** schedule a few minutes later. On Ciccio, cleaning starts at 10:25 every day and the song starts at 10:30. Enter an MP3 or WAV filename from `/root/zigma-free/songs/` (such as `59.mp3`, shown in the screenshot), or enter an absolute path elsewhere on the robot (such as `/tmp/today.mp3`). The file can be copied to that path after saving the schedule, but it must be readable when the job runs. Playback runs at the scheduled time, even if the cleaning job has already stopped.
 
 ### Send Rocky to breakfast
 
