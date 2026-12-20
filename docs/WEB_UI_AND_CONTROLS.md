@@ -38,14 +38,14 @@ Yes, the web server sends commands to factory programs. `free-zigma-agent-arm` n
 
 | Action | Helper | Channel | Payload |
 |---|---|---|---|
-| Clean, pause, resume, dock, suction | `zigmactl` (`/root/bin/zigmactl`) | queue 14 | 6-byte frame `aa …`: `02 22 02` clean, `02 22 03` dock, `02 26 00` pause, `02 24 xx` fan level |
-| Clean an area | `zigma-area-arm` | queue 1 | `{"WorkStatus":"PlanningRect","planning_rect_x":[…],"planning_rect_y":[…],"cmd_origin":"app"}`, the same JSON the phone app sent via the cloud |
+| Clean, mop, pause, resume, dock, suction, water flow | `zigmactl` (`/root/bin/zigmactl`) | queue 14 | 6-byte frame `aa …`: `02 22 02` clean, `02 22 03` dock, `02 26 00` pause, `02 24 xx` fan level, `02 25 xx` water flow. `mop` is `02 25 xx` followed by `02 22 02` |
+| Clean an area | `zigma-area-arm` (web UI), `zigmactl cleanzone x,y,w,h` (SSH) | queue 1 | `{"WorkStatus":"PlanningRect","planning_rect_x":[…],"planning_rect_y":[…],"cmd_origin":"app"}`, the same JSON the phone app sent via the cloud |
 | No-go zones | `zigma-zones-arm` | queue 1 (queue 14 for Puron navigation) | Classified zone JSON, read back by a type 16/17 query |
 | Volume, crossing obstacles, continue cleaning | `zigma-options-arm` | queue 1 | Native settings messages (`Volume`, `over_ridge`, `ContinueCleaning`) |
 | Restore or delete a saved map | `zigma-maps-arm` | queue 1, or queue 14 on some robots | Profile-specific native map messages |
 | Go to a point, park at the dock, set heading | `zigmactl goto`, `gotoblock`, `dockblock`, `setheadingblock` | queue 1 | Navigation JSON |
 
-Before sending, `zigma-area-arm`, `zigma-zones-arm`, `zigma-maps-arm` and manual driving check who is reading the target queue. They get the reader's PID from `msgctl(IPC_STAT)` (`msg_lrpid`) and hash `/proc/<pid>/exe`, and refuse unless that is a reviewed `wifi_app_server_grit` or `demo_rplidar` build. `zigmactl` (clean, pause, resume, dock, fan, goto) and `zigma-options-arm` send without this check; they rely on the installer, which installs the full stack only on recognised firmware. This is why the exact binary hashes in the firmware profile matter.
+Before sending, `zigma-area-arm`, `zigma-zones-arm`, `zigma-maps-arm`, `zigmactl cleanzone` and manual driving check who is reading the target queue. They get the reader's PID from `msgctl(IPC_STAT)` (`msg_lrpid`) and hash `/proc/<pid>/exe`, and refuse unless that is a reviewed `wifi_app_server_grit` or `demo_rplidar` build. The other `zigmactl` commands (clean, mop, pause, resume, dock, fan, water flow, goto) and `zigma-options-arm` send without this check; they rely on the installer, which installs the full stack only on recognised firmware. This is why the exact binary hashes in the firmware profile matter.
 
 ### 2. Replies, read from the factory queues
 
@@ -61,7 +61,8 @@ Before sending, `zigma-area-arm`, `zigma-zones-arm`, `zigma-maps-arm` and manual
 - `zigma_navigation_profile.h` for navigation
 
 Spark 980 firmware 4.5.56 uses the `zigma-issue04` profile for both.
-- **What it reads:** working state, battery, vendor error code, cleaning statistics, the map grid, robot pose, path, zones and the live LiDAR scan.
+- **What it reads:** working state, battery, vendor error code, cleaning statistics, which accessory is fitted (dustbin or water tank, on firmware with the 100-byte status cache), the map grid, robot pose, path, zones and the live LiDAR scan.
+- **How it names states:** each firmware's native state codes are mapped to one vocabulary (for example native 4 and 70 become `Hibernating` and `CleanDone`). See [STATE_READERS.md](../src/robot/STATE_READERS.md).
 - **Where it writes them:** `/tmp/zigma-free/observation/status.json`, `map.json` and, while the LiDAR view is open, `laser.json`. The web API and `zigmactl status` read these files.
 - **Inputs it combines:** `/tmp/app_server.log` and the `zigma-core-arm` cache.
 
@@ -87,18 +88,18 @@ Motors and sensors are driven by the AM380 chassis microcontroller, which appear
 - `/api/backup/nor`
 
 It checks the Bearer token (`/root/zigma-free/data/access.token`) and then runs the matching helper for each command:
-- `clean`, `pause`, `resume`, `dock`, `setfan`
+- `clean`, `pause`, `resume`, `dock`, `setfan`, `setwater` (`clean` and `resume` take `clean_mode: "mop"` to mop instead)
 - `area_clean`, `set_forbidden`, `restore_master`
 - `volume`, `over_ridge`, `continue_clean`
 - `reboot`, `name`, `timezone`, `ntp_server`, `ntp_sync`
 - `play_song`, `random_song`, `custom_command`, `area_unit`
 
 It also checks each command before sending it:
-- **Area cleaning** requires no error (`error == "NoError"`) and an idle state: `Standby`, `PileCharging`, `DirCharging`, `Pause`, `charging`, `idle` or `paused`.
-- **No-go zone editing** requires no error, an idle state (`Standby`, `PileCharging`, `DirCharging`, `charging`, `idle`), and a fresh status or an active local link.
-- **`Hibernating`** is accepted only for the `robojet-issue08` app server.
+- **Area cleaning** requires no error (`error == "NoError"`), a fresh status or an active local link, and an idle state: `Standby`, `PileCharging`, `DirCharging`, `charging`, `idle`, `CleanDone`, `Hibernating`, `Pause` or `paused`.
+- **No-go zone editing** requires the same, except that `Pause` and `paused` are not accepted.
+- **`CleanDone` and `Hibernating`** (finished and parked, or asleep) are accepted on every firmware profile. Both checks share `geometry_idle()` in `zigma_agent.c`. Earlier versions accepted `Hibernating` only on `robojet-issue08`, which kept these buttons disabled after a clean ([PR #22](https://github.com/bultza/zigma-spark-980-free/pull/22)). Accepting the command means it was sent, not that a sleeping robot carried it out.
 
-The web page (`src/web/app.js`) applies the same rules (`zoneEditingReady()`, `geometryIdle()`). For example, a robot in `Hibernating` with `VendorError20` greys out both "Clean an area" and "No-go zone". `VendorError20` is the trap error: voice prompt `52_UI_VOICE_ERROR_20_TRAP.mp3`.
+The web page (`src/web/app.js`) applies the same rules (`zoneEditingReady()`, `geometryIdle()`). For example, a robot in `Hibernating` with `VendorError20` greys out both "Clean an area" and "No-go zone" because of the error, not the state. `VendorError20` is the trap error: voice prompt `52_UI_VOICE_ERROR_20_TRAP.mp3`.
 
 Beyond that, it handles everything that needs no factory program:
 - schedules (`/root/etc/crontabs/root` via `zigma-cron`)
