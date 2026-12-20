@@ -66,13 +66,20 @@ static cJSON *nav_status(void) {
     return nav_read(nav_path("ZIGMA_STATUS_FILE", "/tmp/zigma-free/observation/status.json"));
 }
 
-static bool nav_recent(double stamp) {
+static bool nav_recent_within(double stamp, double limit) {
     double age = (double)time(NULL) - stamp;
-    return isfinite(stamp) && age >= 0 && age <= 15;
+    return isfinite(stamp) && age >= 0 && age <= limit;
+}
+
+static bool nav_recent(double stamp) {
+    return nav_recent_within(stamp, 15);
 }
 
 static bool nav_link(cJSON *s) {
-    return nav_recent(nn(s, "cache_read_at")) && nav_recent(nn(s, "local_link_received_at"));
+    /* Native status messages can be 21 seconds apart during a healthy goto.
+     * Keep the observer read fresh; allow two native reporting intervals. */
+    return nav_recent(nn(s, "cache_read_at")) &&
+           nav_recent_within(nn(s, "local_link_received_at"), 45);
 }
 
 static bool nav_idle(cJSON *s) {
