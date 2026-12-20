@@ -8,6 +8,8 @@
 #include <stdint.h>
 #include <unistd.h>
 #include <time.h>
+#include <fcntl.h>
+#include <sys/file.h>
 #include "zigma_native_identity.h"
 #include "mbedtls/sha256.h"
 #include <sys/ipc.h>
@@ -336,48 +338,71 @@ static int zones_refresh_cache(void) {
     return 0;
 }
 
-/* parse_zone_cmd keeps one request in g_zone_operation_cmd (0x4a27c) until its
- * reply is published, and ignores any other room command meanwhile. The cached
- * editing list count is robot_config+60 (0x4ab9c). */
-static bool rooms_app_word(int aq, long address, uint32_t *value) {
-    struct msqid_ds info;
-    char path[64];
-    if (msgctl(aq, IPC_STAT, &info))
+/* zigma-core is the sole consumer of the vendor's map SHM. It publishes only
+ * correlated room responses in an atomic file. A successful msgsnd by itself
+ * says nothing about whether the app server accepted or completed an edit. */
+static bool rooms_response(const char *file, const char *id, const char *expected, int *result) {
+    FILE *f = fopen(file, "rb");
+    if (!f)
         return false;
-    snprintf(path, sizeof path, "/proc/%d/mem", (int)info.msg_lrpid);
-    FILE *f = fopen(path, "rb");
-    bool ok = f && !fseek(f, address, SEEK_SET) && fread(value, 4, 1, f) == 1;
-    if (f)
-        fclose(f);
-    return ok;
+    char raw[4096];
+    size_t n = fread(raw, 1, sizeof raw - 1, f);
+    bool complete = !ferror(f) && feof(f);
+    fclose(f);
+    if (!complete)
+        return false;
+    raw[n] = 0;
+    cJSON *o = cJSON_Parse(raw);
+    cJSON *got_id = cJSON_GetObjectItemCaseSensitive(o, "zigma_request_id"),
+          *cmd = cJSON_GetObjectItemCaseSensitive(o, "cmd"),
+          *code = cJSON_GetObjectItemCaseSensitive(o, "result_code");
+    bool matched = cJSON_IsString(got_id) && !strcmp(got_id->valuestring, id) &&
+                   cJSON_IsString(cmd) && !strcmp(cmd->valuestring, expected) &&
+                   cJSON_IsNumber(code) && isfinite(code->valuedouble) &&
+                   floor(code->valuedouble) == code->valuedouble &&
+                   fabs(code->valuedouble) <= 100000;
+    if (matched)
+        *result = code->valueint;
+    cJSON_Delete(o);
+    return matched;
 }
 
-/* Sends one mtype-11 request and waits until the app server consumed it and
- * published its reply (slot set, then clear). A reply faster than one poll is
- * accepted once the queue is empty and the slot clear for 300 ms. */
-static bool rooms_request(int aq, const char *text, int timeout_ms) {
+static bool rooms_request(int aq, const char *text, const char *expected, unsigned sequence,
+                          int timeout_ms, int *result) {
     struct {
         long type;
         char text[4096];
     } request = {11, {0}};
-
-    uint32_t slot = 0;
-    if (!rooms_app_word(aq, ROOMS_OPERATION_SLOT, &slot) || slot)
+    struct timespec start, now;
+    if (clock_gettime(CLOCK_MONOTONIC, &start))
         return false;
-    snprintf(request.text, sizeof request.text, "%s", text);
+    char id[80];
+    snprintf(id, sizeof id, "%ld-%ld-%d-%u", (long)start.tv_sec, start.tv_nsec,
+             (int)getpid(), sequence);
+    cJSON *body = cJSON_Parse(text), *extend = cJSON_GetObjectItemCaseSensitive(body, "extend");
+    if (!cJSON_IsObject(body) || !cJSON_IsObject(extend) ||
+        !cJSON_AddStringToObject(extend, "zigma_request_id", id)) {
+        cJSON_Delete(body);
+        return false;
+    }
+    char *wire = cJSON_PrintUnformatted(body);
+    cJSON_Delete(body);
+    if (!wire || strlen(wire) >= sizeof request.text) {
+        free(wire);
+        return false;
+    }
+    memcpy(request.text, wire, strlen(wire));
+    free(wire);
     if (msgsnd(aq, &request, sizeof request.text, IPC_NOWAIT))
         return false;
-    bool seen = false;
-    for (int waited = 0; waited < timeout_ms; waited += 20) {
-        struct msqid_ds info;
-        nanosleep(&(struct timespec){0, 20000000}, NULL);
-        if (!rooms_app_word(aq, ROOMS_OPERATION_SLOT, &slot) || msgctl(aq, IPC_STAT, &info))
-            return false;
-        if (slot)
-            seen = true;
-        else if (!info.msg_qnum && (seen || waited >= 300))
+    do {
+        if (rooms_response("/tmp/zigma-core/room-response.json", id, expected, result))
             return true;
-    }
+        nanosleep(&(struct timespec){0, 20000000}, NULL);
+        if (clock_gettime(CLOCK_MONOTONIC, &now))
+            return false;
+    } while ((now.tv_sec - start.tv_sec) * 1000 +
+                 (now.tv_nsec - start.tv_nsec) / 1000000 < timeout_ms);
     return false;
 }
 
@@ -386,29 +411,27 @@ static bool rooms_request(int aq, const char *text, int timeout_ms) {
  * writes it back with Relocation_SetRoomInfoToBackups. Same order as the vendor
  * app. save_zone_info with empty data sends the cached list unchanged and skips
  * the per-room parser (which dereferences a missing cliff_enable).
- * Exit: 0 changed and saved, 3 robot kept the rooms, 4 changed but not saved. */
+ * Exit: 0 edit and save acknowledged, 3 edit rejected, 4 save unconfirmed. */
 static int rooms_edit(int aq, const char *text) {
-    uint32_t before = 0, after = 0;
-    if (!rooms_request(aq, ROOMS_EDIT_REQUEST, 3000) ||
-        !rooms_app_word(aq, ROOMS_EDIT_COUNT, &before)) {
-        fprintf(stderr, "Robot did not answer the room list request; nothing changed\n");
+    int result = 0;
+    if (!rooms_request(aq, ROOMS_EDIT_REQUEST, "zone_info_rsp", 1, 3000, &result) || result) {
+        fprintf(stderr, "Robot did not accept the room list request\n");
         return 1;
     }
-    if (!rooms_request(aq, text, 12000)) {
-        fprintf(stderr, "Robot did not answer the room change in time\n");
+    const char *reply = strstr(text, "\"zone_split\"") ? "zone_split_rsp" : "zone_merge_rsp";
+    if (!rooms_request(aq, text, reply, 2, 12000, &result)) {
+        fprintf(stderr, "Robot did not answer the room change\n");
         return 1;
     }
-    if (!rooms_app_word(aq, ROOMS_EDIT_COUNT, &after))
-        return 1;
-    if (after == before) {
-        fprintf(stderr, "Robot kept the rooms unchanged\n");
+    if (result) {
+        fprintf(stderr, "Robot refused the room change: %d\n", result);
         return 3;
     }
-    if (!rooms_request(aq, ROOMS_SAVE_REQUEST, 5000)) {
-        fprintf(stderr, "Rooms changed but saving them was not confirmed\n");
+    if (!rooms_request(aq, ROOMS_SAVE_REQUEST, "zone_save_rsp", 3, 5000, &result) || result) {
+        fprintf(stderr, "Rooms changed but saving them was not confirmed: %d\n", result);
         return 4;
     }
-    printf("rooms %u -> %u\n", before, after);
+    puts("Room edit and save accepted; waiting for updated room geometry");
     return 0;
 }
 
@@ -441,8 +464,18 @@ static int rooms_main(int argc, char **argv) {
         fprintf(stderr, "Unsupported navigation identity; rooms command not dispatched\n");
         return 1;
     }
-    if (message.type == 11)
-        return rooms_edit(aq, message.text);
+    if (message.type == 11) {
+        int lock = open("/tmp/zigma-core/room-command.lock", O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+        if (lock < 0 || flock(lock, LOCK_EX | LOCK_NB)) {
+            if (lock >= 0)
+                close(lock);
+            fprintf(stderr, "Another room edit is in progress or local core is unavailable\n");
+            return 1;
+        }
+        int rc = rooms_edit(aq, message.text);
+        close(lock);
+        return rc;
+    }
     if (msgsnd(aq, &message, sizeof message.text, IPC_NOWAIT)) {
         perror("Rooms command not dispatched");
         return 1;

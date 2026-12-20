@@ -30,6 +30,17 @@ static float real(unsigned char *p) {
 }
 
 int main(void) {
+    char receipt[] = "/tmp/room-response-test-XXXXXX";
+    int receipt_fd = mkstemp(receipt);
+    assert(receipt_fd >= 0);
+    const char *reply = "{\"cmd\":\"zone_split_rsp\",\"zigma_request_id\":\"request-123\",\"result_code\":7}";
+    assert(write(receipt_fd, reply, strlen(reply)) == (ssize_t)strlen(reply));
+    close(receipt_fd);
+    int result = -1;
+    assert(rooms_response(receipt, "request-123", "zone_split_rsp", &result) && result == 7);
+    assert(!rooms_response(receipt, "request-456", "zone_split_rsp", &result));
+    assert(!rooms_response(receipt, "request-123", "zone_merge_rsp", &result));
+    assert(!unlink(receipt));
     assert(zones_profile_hash("8e323cfe110e4aa78d680b34c6c26a4276ada7869d58f49de64c0440fa551f6c") ==
            3);
     assert(

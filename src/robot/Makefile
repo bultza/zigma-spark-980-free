@@ -298,6 +298,12 @@ test-observer-startup:
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) src/zigma_core.c src/zigma_local_ipc.c $(CJSON) $(CRYPTO) -lm -o build/tests/core-host
 	python3 tests/test_observer_startup.py
 
+.PHONY: test-issue04-walls
+test-issue04-walls:
+	mkdir -p build/tests
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) tests/test_issue04_walls.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-issue04-walls
+	build/tests/test-issue04-walls
+
 .PHONY: test-mop-options
 test-mop-options:
 	mkdir -p build/tests

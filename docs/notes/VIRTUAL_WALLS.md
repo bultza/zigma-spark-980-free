@@ -1,8 +1,8 @@
 # Virtual walls on Zigma Issue04
 
-Status (2026-12-17): implemented and deployed as `v1.1-rc41-walls1` (agent V1.62,
-zigma-observe-arm V1.41, zigma-zones-arm V1.16). Not yet field-tested: no wall has been sent
-to the robot.
+Status (2026-12-20): integrated on the isolated PR #49 branch (agent V1.64,
+zigma-core-arm V1.4, zigma-observe-arm V1.42, zigma-zones-arm V1.18).
+The new wall readback uses the local map IPC channel. Physical behavior remains untested.
 
 Source of the protocol: `zigma-spark-980-rev-eng/demo_rplidar/analysis/virtual_wall/README.md`
 and `wifi_app_server_grit/src/decompiled/wifi_app_recv.c` (`parse_work_status`,
@@ -15,8 +15,9 @@ and `wifi_app_server_grit/src/decompiled/wifi_app_recv.c` (`parse_work_status`,
 | Web UI | The existing **Wall** tool (already used for Okami/X-Style) is shown when `capabilities.virtual_walls` is true. That is now also the case for profile `zigma-issue04` outside demo mode. |
 | Agent | `set_forbidden` with `kind:"virtual_wall"`. On Issue04, a wall edit puts every wall in `virtual_wall_info`. A zone edit sends no walls, so its wire format is the same as before. Polygon restriction classes (`can_clean`, `can_mop`) stay supported on Issue04; this build is not treated as "legacy". |
 | zigma-zones-arm | Only for the exact app-server SHA `8084000b…516c` and hoslam `1b2751ef…e664`. Walls become `{ProtocolVersion, cmd_origin, laser_wall_line_x, laser_wall_line_y}` and are sent as mtype 1. `forbidden_zone_info` is omitted, so the app server sends only hoslam type 5 (walls) and then 0x10 (readback); the zones stay as they are. |
-| App server | Negates Y, stores 20-byte entries `{u32 type=3, f32 x0,y0,x1,y1}`, and sends type 5. On the type 0x11 reply it rewrites its cache at `robot_config+0x20` (0x4ab80). |
-| zigma-observe-arm | Reads 0x4ab80 (`{u32 n, n × 20 B}`, double-read for consistency). A null pointer means no walls. Walls are listed first in `map.zones` as `kind:"virtual_wall"` with 2 points, in the same grid convention as the polygons (`x+ox`, `-y+oy`). |
+| App server | Negates Y, sends type 5 and then publishes `laser_wall_line_x/y` on map SHM after the configuration readback. An empty pair of arrays represents no walls. |
+| zigma-core-arm | Retains the validated wall arrays in `wall-config.json` with receiver identity and current map ID. A new map ID invalidates the previous wall report. |
+| zigma-observe-arm | Reads that report only from the active core generation and matching map. Walls are listed first in `map.zones` as `kind:"virtual_wall"` with two points, using the vendor's already-negated Y (`x+ox`, `y+oy`). |
 
 The agent confirms an update the same way as a zone update: it waits until the observed
 `zones` equal the target, for up to 30 s, with walls ordered first.
@@ -31,6 +32,9 @@ The agent confirms an update the same way as a zone update: it waits until the o
 - hoslam rejects walls unless `StateControl_is_stopped()`. The agent already requires an
   idle robot with no error.
 - Up to 12 walls and 12 polygons.
+- If a valid configuration readback is missing, Issue04 zone publication waits for it instead
+  of treating an unknown wall list as empty. This can temporarily hide the zone list after a
+  core restart or map switch.
 
 ## Field test
 

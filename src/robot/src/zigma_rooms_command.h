@@ -15,10 +15,8 @@
 
 #define ROOMS_APP_SHA256 "8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c"
 #define ROOMS_NAV_SHA256 "1b2751efd2a4d5afc208fce099401d90c581f0cec41cfe440e9a39d519ece664"
-#define ROOMS_OPERATION_SLOT 0x4a27cL
 #define ROOMS_EDIT_REQUEST                                                                         \
     "{\"ProtocolVersion\":\"1.0\",\"cmd\":\"req_zone_info\",\"data\":[],\"extend\":{}}"
-#define ROOMS_EDIT_COUNT 0x4ab9cL
 #define ROOMS_SAVE_REQUEST                                                                         \
     "{\"ProtocolVersion\":\"1.0\",\"cmd\":\"save_zone_info\",\"data\":[],\"extend\":{}}"
 #define ROOMS_MAX_ID 255

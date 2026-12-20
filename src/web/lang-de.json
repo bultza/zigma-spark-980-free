@@ -772,5 +772,5 @@
   "app.rooms_clean_n": "{0} Räume reinigen",
   "app.rooms_split_apply": "Entlang der Linie teilen",
   "app.rooms_instruction": "Räume anklicken zum Auswählen · Ziehen zum Erkunden",
-  "app.rooms_sent": "Der Roboter hat die Räume geändert und gespeichert."
+  "app.rooms_sent": "Der Roboter hat die Raumänderung und das Speichern bestätigt. Die aktualisierte Karte steht noch aus."
 }

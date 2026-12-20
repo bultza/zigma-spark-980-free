@@ -50,12 +50,13 @@ static cJSON *rooms_snapshot(void) {
     return best;
 }
 
-static cJSON *rooms_context(cJSON *map) {
+static cJSON *rooms_context(cJSON *map, const char *signature) {
     cJSON *c = cJSON_CreateObject();
     cJSON_AddStringToObject(c, "map_id", str(map, "map_id", ""));
     cJSON_AddItemToObject(c, "width", cJSON_Duplicate(get(map, "width"), 1));
     cJSON_AddItemToObject(c, "height", cJSON_Duplicate(get(map, "height"), 1));
     cJSON_AddItemToObject(c, "map_origin", cJSON_Duplicate(get(map, "map_origin"), 1));
+    cJSON_AddStringToObject(c, "room_signature", signature);
     return c;
 }
 
@@ -126,7 +127,7 @@ static void rooms_resolve(cJSON *doc) {
         rooms_number(doc, "received_at", 0) >= sent &&
         strcmp(str(doc, "signature", ""), str(op, "base_signature", "")))
         phase = "applied";
-    else if (now - sent >= ROOMS_CONFIRM_S || now < sent)
+    else if (now - rooms_number(op, "waiting_since", sent) >= ROOMS_CONFIRM_S || now < sent)
         phase = "unchanged";
     if (!phase)
         return;
@@ -134,7 +135,7 @@ static void rooms_resolve(cJSON *doc) {
     setnum(op, "resolved_at", now);
     event("map", !strcmp(phase, "applied")
                      ? "Robot returned a changed room list"
-                     : "Room list unchanged after the request; the robot did not apply it");
+                     : "Updated room geometry was not observed after the request");
     save_state();
 }
 
@@ -176,7 +177,7 @@ static cJSON *rooms_document(void) {
     rooms_signature(get(snap, "room_zone_info"), signature);
     setbool(o, "available", true);
     setstr(o, "map_id", str(map, "map_id", ""));
-    cJSON_AddItemToObject(o, "map_context", rooms_context(map));
+    cJSON_AddItemToObject(o, "map_context", rooms_context(map, signature));
     cJSON_AddNumberToObject(o, "received_at", rooms_number(snap, "received_at", 0));
     cJSON_AddStringToObject(o, "signature", signature);
     cJSON_AddItemToObject(o, "rooms", rooms);
@@ -305,6 +306,7 @@ static bool issue_rooms(const char *action, cJSON *body, char *err, size_t cap) 
     }
     args[argc] = NULL;
     cJSON *baseline = clean ? status_json() : NULL;
+    double dispatched_at = (double)time(NULL);
     /* Split/merge run prepare, edit and save in the helper (see rooms_edit). */
     int rc = clean ? run_process(args, NULL, 0) : run_process_timed(args, NULL, 0, 25);
     if (!clean && (rc == 3 || rc == 4)) {
@@ -341,14 +343,14 @@ static bool issue_rooms(const char *action, cJSON *body, char *err, size_t cap) 
     } else {
         cJSON *op = cJSON_CreateObject();
         setstr(op, "action", action);
-        setstr(op, "phase", "applied");
+        setstr(op, "phase", "waiting");
         setstr(op, "map_id", str(doc, "map_id", ""));
-        setnum(op, "dispatched_at", (double)time(NULL));
-        setnum(op, "resolved_at", (double)time(NULL));
+        setstr(op, "base_signature", str(doc, "signature", ""));
+        setnum(op, "dispatched_at", dispatched_at);
+        setnum(op, "waiting_since", (double)time(NULL));
         cJSON_DeleteItemFromObjectCaseSensitive(state, "room_operation");
         cJSON_AddItemToObject(state, "room_operation", op);
-        event("map", !strcmp(action, "room_split") ? "Robot split the room and saved the rooms"
-                                                   : "Robot merged the rooms and saved them");
+        event("map", "Room edit and save accepted; waiting for updated room geometry");
         save_state();
     }
     ok = true;

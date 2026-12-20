@@ -27,6 +27,7 @@ static volatile sig_atomic_t running = 1;
 static int cache_pid = 0, nav_pid = 0;
 static cJSON *map_geometry = NULL;
 static bool map_requests = false;
+static const char *wall_core_dir, *wall_core_exe;
 static char *last_path_signature = NULL;
 static time_t path_changed_at = 0;
 
@@ -714,42 +715,42 @@ static bool cached_zones_at(cJSON *map, int fd, uint32_t slot) {
     return true;
 }
 
-/* Issue04 robot_config+0x20 (0x4ab80): {u32 n, n x {u32 type, f32 x0,y0,x1,y1}},
- * written by parse_virtual_wall_set 0x1fb84 and the type-17 reply. A null
- * pointer means no wall was ever configured. Walls go first, as the agent orders. */
-static bool cached_issue04_walls(cJSON *map, int fd, uint32_t slot) {
-    uint32_t pointer = 0, count = 0, again = 0;
-    if (!memory_read(fd, slot, &pointer, 4))
-        return false;
-    if (!pointer)
-        return true;
-    if (!memory_read(fd, pointer, &count, 4) || count > 64)
-        return false;
-    size_t size = 4 + (size_t)count * 20;
-    unsigned char a[1284], b[1284];
-    if (!memory_read(fd, pointer, a, size) || !memory_read(fd, pointer, b, size) ||
-        memcmp(a, b, size) || memcmp(a, &count, 4) || !memory_read(fd, slot, &again, 4) ||
-        again != pointer)
-        return false;
+/* The vendor publishes its wall configuration on the map SHM channel after
+ * the type-16 readback request. The core retains this independently of map
+ * frames, which can overwrite the latest spatial message. */
+static bool issue04_walls_from_report(cJSON *map, const cJSON *report) {
+    cJSON *xs = cJSON_GetObjectItemCaseSensitive(report, "laser_wall_line_x");
+    cJSON *ys = cJSON_GetObjectItemCaseSensitive(report, "laser_wall_line_y");
     cJSON *origin = get(map, "map_origin"), *zones = get(map, "zones");
+    if (!cJSON_IsArray(xs) || !cJSON_IsArray(ys) ||
+        cJSON_GetArraySize(xs) != cJSON_GetArraySize(ys) ||
+        cJSON_GetArraySize(xs) > 128 || cJSON_GetArraySize(xs) % 2 ||
+        cJSON_GetArraySize(origin) != 2 || !cJSON_IsArray(zones))
+        return false;
+    cJSON *map_id = get(map, "map_id");
+    cJSON *report_id = cJSON_GetObjectItemCaseSensitive(report, "map_id");
+    if (cJSON_IsString(map_id) && (!cJSON_IsString(report_id) ||
+                                   strcmp(map_id->valuestring, report_id->valuestring)))
+        return false;
     double ox = cJSON_GetArrayItem(origin, 0)->valuedouble,
            oy = cJSON_GetArrayItem(origin, 1)->valuedouble;
     cJSON *walls = cJSON_CreateArray();
-    for (uint32_t i = 0; i < count; i++) {
+    for (int i = 0; i < cJSON_GetArraySize(xs) / 2; i++) {
         cJSON *wall = cJSON_CreateObject(), *points = cJSON_CreateArray();
         cJSON_AddItemToArray(walls, wall);
         for (int j = 0; j < 2; j++) {
-            float x, y;
-            memcpy(&x, a + 8 + i * 20 + j * 8, 4);
-            memcpy(&y, a + 12 + i * 20 + j * 8, 4);
-            if (!isfinite(x) || !isfinite(y) || fabs(x) > 20000 || fabs(y) > 20000) {
+            cJSON *x = cJSON_GetArrayItem(xs, i * 2 + j);
+            cJSON *y = cJSON_GetArrayItem(ys, i * 2 + j);
+            if (!cJSON_IsNumber(x) || !cJSON_IsNumber(y) || !isfinite(x->valuedouble) ||
+                !isfinite(y->valuedouble) || fabs(x->valuedouble) > 20000 ||
+                fabs(y->valuedouble) > 20000) {
                 cJSON_Delete(points);
                 cJSON_Delete(walls);
                 return false;
             }
             cJSON *point = cJSON_CreateObject();
-            cJSON_AddNumberToObject(point, "x", x + ox);
-            cJSON_AddNumberToObject(point, "y", -y + oy);
+            cJSON_AddNumberToObject(point, "x", x->valuedouble + ox);
+            cJSON_AddNumberToObject(point, "y", y->valuedouble + oy);
             cJSON_AddItemToArray(points, point);
         }
         cJSON_AddStringToObject(wall, "kind", "virtual_wall");
@@ -757,13 +758,25 @@ static bool cached_issue04_walls(cJSON *map, int fd, uint32_t slot) {
         cJSON_AddNullToObject(wall, "can_clean");
         cJSON_AddNullToObject(wall, "can_mop");
         cJSON_AddNumberToObject(wall, "id", i + 1);
-        cJSON_AddStringToObject(wall, "source", "vendor_cache");
+        cJSON_AddStringToObject(wall, "source", "local_core_ipc");
     }
     cJSON *z;
     while ((z = cJSON_DetachItemFromArray(zones, 0)))
         cJSON_AddItemToArray(walls, z);
     replace_value(map, "zones", walls);
     return true;
+}
+
+static bool issue04_walls_from_core(cJSON *map) {
+    if (!wall_core_dir || !wall_core_exe)
+        return false;
+    cJSON *health = core_load(wall_core_dir, "health.json", 16384);
+    bool active = core_identity(health, wall_core_exe, core_clock_ms());
+    cJSON *report = active ? core_load(wall_core_dir, "wall-config.json", 16384) : NULL;
+    bool ok = report && core_generation(report, health) && issue04_walls_from_report(map, report);
+    cJSON_Delete(report);
+    cJSON_Delete(health);
+    return ok;
 }
 
 #include "zigma_robojet_zones.h"
@@ -785,11 +798,10 @@ static bool enrich_zones(cJSON *map) {
     bool ok = !strcmp(profile->name, "robojet-issue08")           ? cached_robojet_zones(map, fd)
               : !strcmp(profile->name, "okami-issue15")           ? cached_issue15_zones(map, fd)
               : !strcmp(profile->name, "robojet-x-style-issue16") ? cached_xstyle_zones(map, fd)
-              : !strcmp(profile->name, "zigma-issue04")
-                  ? cached_zones_at(map, fd, profile->zones) &&
-                        cached_issue04_walls(map, fd, profile->zones - 8)
-                  : cached_zones_at(map, fd, profile->zones);
+              : cached_zones_at(map, fd, profile->zones);
     close(fd);
+    if (ok && !strcmp(profile->name, "zigma-issue04"))
+        ok = issue04_walls_from_core(map);
     return ok;
 }
 
@@ -1219,6 +1231,8 @@ int main(int argc, char **argv) {
     if ((core_dir && !core_exe) || (!core_dir && core_exe) ||
         (core_dir && (core_dir[0] != '/' || core_exe[0] != '/')))
         return 2;
+    wall_core_dir = core_dir;
+    wall_core_exe = core_exe;
     zigma_zone_apply("UTC");
     umask(077);
     signal(SIGTERM, stop);
