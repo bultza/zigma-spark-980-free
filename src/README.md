@@ -81,6 +81,16 @@ For an individual component, run `make -C src/robot TARGET` using a target from 
 
 The version header is generated from `src/robot/versions.json`. The browser assets are copied directly into the deployment archive.
 
+## HTTP API reference
+
+`src/web/openapi.json` is the source for the HTTP API reference served at `/api`.
+Run `python3 src/web/generate-api-docs.py` after editing it. The generator writes
+`src/web/api.html`; `python3 src/web/generate-api-docs.py --check` detects an
+outdated page. The release packager also runs this check and refuses to package
+stale documentation. `python3 -m unittest installer.tests.test_api_docs` compares
+the documented paths and action names with the C handlers and validates the
+request examples. A new endpoint or action must be added to the OpenAPI file.
+
 For the experimental wake command, its recovery behavior and exit codes, see
 [Wake implementation and limits](robot/WAKE.md).
 

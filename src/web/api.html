@@ -1,62 +1,1056 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Local API · Zigma Free</title>
-  <link rel="stylesheet" href="/api.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zigma Free local HTTP API</title>
+<link rel="stylesheet" href="/api.css">
 </head>
 <body>
-  <main>
-    <nav><a href="/">← Robot web interface</a> <a href="/api/openapi.json">OpenAPI JSON</a></nav>
-    <h1>Local HTTP API</h1>
-    <p>Use this API from the same local network as your robot. These are the map and cleaning operations currently available. All data and command endpoints require the robot access password as a Bearer token.</p>
-
-    <h2>Authentication and requests</h2>
-    <p>The web interface keeps the password in <code>sessionStorage</code> and attaches it to its own requests. Opening an API endpoint in the browser address bar does not attach that header, even when the web interface is unlocked. This documentation is public; robot data and commands remain protected.</p>
-    <pre><code>Authorization: Bearer &lt;robot access password&gt;</code></pre>
-    <p>For <code>POST</code> and other write requests, also send <code>Content-Type: application/json</code> and <code>X-Zigma-Request: 1</code>. Use the exact host and port shown in the web interface. Do not put the password in a URL. An <code>Origin</code> header, if present, must match that host.</p>
-
-    <h2>Read the map and status</h2>
-    <table><thead><tr><th>Request</th><th>Purpose</th></tr></thead><tbody>
-      <tr><td><code>GET /api/status</code></td><td>Current robot state, command feedback, and capabilities. Check <code>capabilities.area_clean_max</code> before sending rectangles.</td></tr>
-      <tr><td><code>GET /api/maps</code></td><td>Saved map catalog.</td></tr>
-      <tr><td><code>GET /api/map</code></td><td>Current map and its <code>map_id</code>, dimensions, and <code>map_origin</code>.</td></tr>
-      <tr><td><code>GET /api/rooms</code></td><td>Native rooms for the current map. Check <code>available</code>; each room has a native <code>room_id</code> and outline points.</td></tr>
-    </tbody></table>
-
-    <h2>Clean rooms</h2>
-    <p>Only robots and maps that report <code>/api/rooms.available: true</code> can use native rooms. Copy <code>map_context</code> exactly from that response and select current <code>room_id</code> values. Native room IDs can change after editing the room layout; they are not permanent names.</p>
-    <pre><code>POST /api/commands
-{
-  "action": "room_clean",
-  "map_context": { "map_id": "...", "width": 200, "height": 200,
-                   "map_origin": [0, 0], "room_signature": "..." },
-  "rooms": [{ "room_id": 1, "times": 1 }, { "room_id": 2, "times": 1 }]
+<main><header><nav><a href="/">← Robot web interface</a> <a href="/api/openapi.json">OpenAPI JSON</a></nav><h1>Zigma Free local HTTP API</h1><p>Complete reference for the routes implemented by the local robot agent. The API is unversioned; this is the documentation version. Availability depends on exact firmware, installed adapters and live capabilities. No named persistent rectangular areas are implemented.</p><p>All robot data and commands require <code>Authorization: Bearer &lt;robot access password&gt;</code>. Write requests also require <code>Content-Type: application/json</code> and <code>X-Zigma-Request: 1</code>. Browser navigation does not attach the web interface password. The documentation itself is public.</p><p>An accepted command means dispatched, not physically completed. Check <code>GET /api/status</code> and robot feedback. Available operations depend on the exact firmware and reported capabilities.</p><p>Named persistent rectangular areas are not implemented. Room IDs belong to the current native map layout and may change after editing.</p></header><nav class="index" aria-label="API sections"><a href="#tag-documentation">Documentation</a><a href="#tag-status-and-reports">Status and reports</a><a href="#tag-maps-and-rooms">Maps and rooms</a><a href="#tag-cleaning-and-navigation">Cleaning and navigation</a><a href="#tag-schedules">Schedules</a><a href="#tag-settings-and-access">Settings and access</a><a href="#tag-voices">Voices</a><a href="#tag-telegram">Telegram</a><a href="#tag-experimental-manual-control">Experimental manual control</a></nav>
+<h2 id="tag-documentation">Documentation</h2>
+<section class="operation" id="get-api"><h3><span class="method get">GET</span> <code>/api</code></h3>
+<p class="summary">Browse the local API reference</p>
+<p>Generated from this OpenAPI document. No password is needed.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> HTML documentation page.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+</section>
+<section class="operation" id="get-api-openapi-json"><h3><span class="method get">GET</span> <code>/api/openapi.json</code></h3>
+<p class="summary">Download the OpenAPI definition</p>
+<p>Machine-readable source for this page. No password is needed.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Download the OpenAPI definition.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<h2 id="tag-status-and-reports">Status and reports</h2>
+<section class="operation" id="get-api-status"><h3><span class="method get">GET</span> <code>/api/status</code></h3>
+<p class="summary">Read current robot status</p>
+<p>Inspect freshness, command feedback, working_status and capabilities before sending commands.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read current robot status.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>working_status</code></td><td>string</td><td>No</td><td>Robot work state.</td></tr><tr><td><code>error</code></td><td>string</td><td>No</td><td>Reported robot error.</td></tr><tr><td><code>fresh</code></td><td>boolean</td><td>No</td><td>Status comes from recent native reports.</td></tr><tr><td><code>command_feedback</code></td><td>object</td><td>No</td><td>Dispatch and outcome feedback; inspect before retrying.</td></tr><tr><td><code>capabilities</code></td><td>object</td><td>No</td><td>Actual capability gates for this robot/firmware.</td></tr><tr><td><code>capabilities.area_clean_max</code></td><td>integer</td><td>No</td><td>Maximum rectangles in one area_clean request; 1 to 5.</td></tr><tr><td><code>capabilities.area_clean</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>capabilities.rooms</code></td><td>boolean</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="get-api-about"><h3><span class="method get">GET</span> <code>/api/about</code></h3>
+<p class="summary">Read installed components and factory versions</p>
+<p>Returns release/component inventory and informational factory version fields.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read installed components and factory versions.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="get-api-laser"><h3><span class="method get">GET</span> <code>/api/laser</code></h3>
+<p class="summary">Read current lidar scan</p>
+<p>Returns latest laser frame and freshness metadata where available.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read current lidar scan.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="get-api-events"><h3><span class="method get">GET</span> <code>/api/events</code></h3>
+<p class="summary">Read recent local events</p>
+<p>Returns the most recent local activity events.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read recent local events.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>items</code></td><td>array of object</td><td>Yes</td><td></td></tr><tr><td><code>items[].id</code></td><td>integer</td><td>No</td><td></td></tr><tr><td><code>items[].timestamp</code></td><td>integer</td><td>No</td><td></td></tr><tr><td><code>items[].kind</code></td><td>string</td><td>No</td><td></td></tr><tr><td><code>items[].message</code></td><td>string</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="get-api-sessions"><h3><span class="method get">GET</span> <code>/api/sessions</code></h3>
+<p class="summary">List cleaning reports</p>
+<p>Lists cleaning sessions retained on the robot; maps may be unavailable.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> List cleaning reports.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>items</code></td><td>array of object</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="get-api-sessions--id"><h3><span class="method get">GET</span> <code>/api/sessions/{id}</code></h3>
+<p class="summary">Read a cleaning report</p>
+<p>The report ID is a 64-digit hexadecimal identifier.</p>
+<h4>Parameters</h4>
+<p><code>id</code> (path): 64 hexadecimal characters.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read a cleaning report.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>404</code> Report not found.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="get-api-sessions--id--map"><h3><span class="method get">GET</span> <code>/api/sessions/{id}/map</code></h3>
+<p class="summary">Read a report map</p>
+<p>Historical map for the specified cleaning report when unambiguously decodable.</p>
+<h4>Parameters</h4>
+<p><code>id</code> (path): 64 hexadecimal characters.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read a report map.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>404</code> Report not found.</li>
+<li><code>409</code> No unambiguous decodable map.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>available</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>map_id</code></td><td>string</td><td>No</td><td></td></tr><tr><td><code>width</code></td><td>integer</td><td>No</td><td></td></tr><tr><td><code>height</code></td><td>integer</td><td>No</td><td></td></tr><tr><td><code>map_origin</code></td><td>MapOrigin</td><td>No</td><td>The current two-coordinate map origin.</td></tr><tr><td><code>zones</code></td><td>array of object</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="get-api-backup-nor"><h3><span class="method get">GET</span> <code>/api/backup/nor</code></h3>
+<p class="summary">Download a NOR backup</p>
+<p>Streams the entire robot NOR image. This is a sensitive full-firmware backup; handle privately and do not retry an in-progress stream.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Raw NOR binary stream.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> A backup is already running.</li>
+</ul>
+</section>
+<h2 id="tag-maps-and-rooms">Maps and rooms</h2>
+<section class="operation" id="get-api-maps"><h3><span class="method get">GET</span> <code>/api/maps</code></h3>
+<p class="summary">List saved maps</p>
+<p>Catalog includes active/reference IDs, map names, revisions and availability flags as supplied by the robot.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> List saved maps.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>items</code></td><td>array of object</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="get-api-maps--id--preview"><h3><span class="method get">GET</span> <code>/api/maps/{id}/preview</code></h3>
+<p class="summary">Preview a saved map</p>
+<p>The ID is the numeric saved-map ID from GET /api/maps.</p>
+<h4>Parameters</h4>
+<p><code>id</code> (path): Numeric saved-map ID.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Preview a saved map.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>404</code> Saved map not found.</li>
+<li><code>503</code> Saved map unavailable or changed.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>available</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>map_id</code></td><td>string</td><td>No</td><td></td></tr><tr><td><code>width</code></td><td>integer</td><td>No</td><td></td></tr><tr><td><code>height</code></td><td>integer</td><td>No</td><td></td></tr><tr><td><code>map_origin</code></td><td>MapOrigin</td><td>No</td><td>The current two-coordinate map origin.</td></tr><tr><td><code>zones</code></td><td>array of object</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="get-api-map"><h3><span class="method get">GET</span> <code>/api/map</code></h3>
+<p class="summary">Read current map</p>
+<p>Current map frame, map ID, dimensions, origin and zones. Supports If-None-Match / ETag.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read current map.</li>
+<li><code>304</code> Map unchanged for If-None-Match.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>available</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>map_id</code></td><td>string</td><td>No</td><td></td></tr><tr><td><code>width</code></td><td>integer</td><td>No</td><td></td></tr><tr><td><code>height</code></td><td>integer</td><td>No</td><td></td></tr><tr><td><code>map_origin</code></td><td>MapOrigin</td><td>No</td><td>The current two-coordinate map origin.</td></tr><tr><td><code>zones</code></td><td>array of object</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="get-api-rooms"><h3><span class="method get">GET</span> <code>/api/rooms</code></h3>
+<p class="summary">Read native rooms</p>
+<p>Only available for reviewed app/navigation pairs with a matching current room snapshot.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read native rooms.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>available</code></td><td>boolean</td><td>Yes</td><td>Check before using room commands.</td></tr><tr><td><code>editable</code></td><td>boolean</td><td>Yes</td><td>Requires idle/docked robot, link and no error.</td></tr><tr><td><code>reason</code></td><td>string</td><td>No</td><td>Why rooms are unavailable.</td></tr><tr><td><code>map_id</code></td><td>string</td><td>No</td><td></td></tr><tr><td><code>map_context</code></td><td>RoomContext</td><td>No</td><td>Copy the entire map_context from GET /api/rooms. Room edits change its signature.</td></tr><tr><td><code>map_context.map_id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>map_context.width</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>map_context.height</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>map_context.map_origin</code></td><td>MapOrigin</td><td>Yes</td><td>The current two-coordinate map origin.</td></tr><tr><td><code>map_context.room_signature</code></td><td>string</td><td>Yes</td><td>Current room-layout signature.</td></tr><tr><td><code>rooms</code></td><td>array of Room</td><td>No</td><td></td></tr><tr><td><code>rooms[].room_id</code></td><td>integer</td><td>Yes</td><td>Native ID for the current layout; not stable after edits.</td></tr><tr><td><code>rooms[].points</code></td><td>array of Point</td><td>Yes</td><td>Room outline.</td></tr><tr><td><code>rooms[].points[].x</code></td><td>number</td><td>Yes</td><td></td></tr><tr><td><code>rooms[].points[].y</code></td><td>number</td><td>Yes</td><td></td></tr><tr><td><code>operation</code></td><td>object</td><td>No</td><td>Pending or resolved room edit.</td></tr></tbody></table></div>
+</section>
+<section class="operation" id="get-api-map-library"><h3><span class="method get">GET</span> <code>/api/map-library</code></h3>
+<p class="summary">List master map copies</p>
+<p>Master copies are stored separately from native robot maps.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> List master map copies.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>items</code></td><td>array of object</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="get-api-map-library--uid--preview"><h3><span class="method get">GET</span> <code>/api/map-library/{uid}/preview</code></h3>
+<p class="summary">Preview a master map copy</p>
+<p>The UID is a 32-character lowercase hexadecimal master-copy ID.</p>
+<h4>Parameters</h4>
+<p><code>uid</code> (path): 32 lowercase hexadecimal characters.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Preview a master map copy.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>404</code> Master copy not found.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>available</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>map_id</code></td><td>string</td><td>No</td><td></td></tr><tr><td><code>width</code></td><td>integer</td><td>No</td><td></td></tr><tr><td><code>height</code></td><td>integer</td><td>No</td><td></td></tr><tr><td><code>map_origin</code></td><td>MapOrigin</td><td>No</td><td>The current two-coordinate map origin.</td></tr><tr><td><code>zones</code></td><td>array of object</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="put-api-maps-name"><h3><span class="method put">PUT</span> <code>/api/maps/name</code></h3>
+<p class="summary">Rename a saved map</p>
+<p>Requires the current revision and previous name to prevent stale writes.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>revision</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>previous_name</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>name</code></td><td>string</td><td>Yes</td><td>1–96 UTF-8 bytes.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;id&quot;: &quot;1&quot;,
+  &quot;revision&quot;: &quot;current-revision&quot;,
+  &quot;previous_name&quot;: &quot;Old name&quot;,
+  &quot;name&quot;: &quot;Kitchen&quot;
 }</code></pre>
-    <p>The context above is illustrative; use the complete object returned by your robot. A successful response means the command was dispatched, not that cleaning has finished. Poll <code>/api/status</code> for state and feedback.</p>
-
-    <h2>Clean rectangular areas</h2>
-    <p>Read <code>/api/map</code> first. Build <code>map_context</code> with its current <code>map_id</code>, <code>width</code>, <code>height</code>, and <code>map_origin</code>. Coordinates and sizes are whole map grid cells. Each rectangle must fit inside the map and be at least 2 × 2 cells. Send from one to <code>capabilities.area_clean_max</code> rectangles, as reported by <code>/api/status</code> (up to five on recognized builds; one on unknown builds).</p>
-    <pre><code>POST /api/commands
-{
-  "action": "area_clean",
-  "map_context": { "map_id": "...", "width": 200, "height": 200,
-                   "map_origin": [0, 0] },
-  "rects": [{ "x": 20, "y": 30, "width": 25, "height": 20 },
-            { "x": 90, "y": 40, "width": 20, "height": 20 }]
+<h4>Responses</h4><ul>
+<li><code>200</code> Rename a saved map.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> Map or name changed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-maps-clear"><h3><span class="method post">POST</span> <code>/api/maps/clear</code></h3>
+<p class="summary">Clear the current native map</p>
+<p>Requires explicit confirmation. Optionally save a master backup before clearing; a new map must arrive before geometry commands resume.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>revision</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>active_id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>uid</code></td><td>string</td><td>Yes</td><td>Unique operation/backup ID.</td></tr><tr><td><code>name</code></td><td>string</td><td>No</td><td></td></tr><tr><td><code>confirm</code></td><td>boolean</td><td>Yes</td><td></td></tr><tr><td><code>backup</code></td><td>boolean</td><td>Yes</td><td></td></tr><tr><td><code>confirmation_text</code></td><td>string</td><td>No</td><td>CLEAR for clear operations.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;id&quot;: &quot;1&quot;,
+  &quot;revision&quot;: &quot;current&quot;,
+  &quot;active_id&quot;: &quot;1&quot;,
+  &quot;uid&quot;: &quot;0123456789abcdef0123456789abcdef&quot;,
+  &quot;name&quot;: &quot;Before clear&quot;,
+  &quot;confirm&quot;: true,
+  &quot;backup&quot;: true,
+  &quot;confirmation_text&quot;: &quot;CLEAR&quot;
 }</code></pre>
-    <p>These rectangles are submitted for one cleaning session. The robot API does not save named rectangles, assign them stable IDs, or offer endpoints to list, rename, edit, or delete saved areas.</p>
-
-    <h2>Example with curl</h2>
-    <p>Replace the address with your robot's web address. Enter the access password when prompted; it is not shown in the command line.</p>
-    <pre><code>ROBOT=http://192.0.2.10:8765
-read -rsp 'Robot access password: ' ZIGMA_KEY; echo
-curl -H "Authorization: Bearer $ZIGMA_KEY" "$ROBOT/api/status"
-curl -H "Authorization: Bearer $ZIGMA_KEY" "$ROBOT/api/map"
-curl -H "Authorization: Bearer $ZIGMA_KEY" "$ROBOT/api/rooms"</code></pre>
-    <p>For write requests, add the two required headers and send the JSON body with <code>--data-binary @request.json</code>. Keep the access password private.</p>
-    <p><a href="/api/openapi.json">Machine-readable OpenAPI reference</a> · <a href="/">Back to the robot</a></p>
-  </main>
+<h4>Responses</h4><ul>
+<li><code>200</code> Clear the current native map.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> Map changed or cannot be cleared.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-maps-delete"><h3><span class="method post">POST</span> <code>/api/maps/delete</code></h3>
+<p class="summary">Delete a saved native map</p>
+<p>Requires exact current map revision, active ID and confirmation; backup can be requested.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>revision</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>active_id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>uid</code></td><td>string</td><td>Yes</td><td>Unique operation/backup ID.</td></tr><tr><td><code>name</code></td><td>string</td><td>No</td><td></td></tr><tr><td><code>confirm</code></td><td>boolean</td><td>Yes</td><td></td></tr><tr><td><code>backup</code></td><td>boolean</td><td>Yes</td><td></td></tr><tr><td><code>confirmation_text</code></td><td>string</td><td>No</td><td>CLEAR for clear operations.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;id&quot;: &quot;2&quot;,
+  &quot;revision&quot;: &quot;current&quot;,
+  &quot;active_id&quot;: &quot;1&quot;,
+  &quot;uid&quot;: &quot;0123456789abcdef0123456789abcdef&quot;,
+  &quot;confirm&quot;: true,
+  &quot;backup&quot;: true
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Delete a saved native map.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> Map changed or deletion unavailable.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-maps-clear-all"><h3><span class="method post">POST</span> <code>/api/maps/clear-all</code></h3>
+<p class="summary">Clear all native maps on supported firmware</p>
+<p>Issue15 capability path. Requires current reference ID, unique operation UID and CLEAR ALL confirmation.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>active_id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>operation_uid</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>confirm</code></td><td>boolean</td><td>Yes</td><td></td></tr><tr><td><code>confirmation_text</code></td><td>CLEAR ALL</td><td>Yes</td><td></td></tr><tr><td><code>backup</code></td><td>boolean</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;active_id&quot;: &quot;1&quot;,
+  &quot;operation_uid&quot;: &quot;0123456789abcdef0123456789abcdef&quot;,
+  &quot;confirm&quot;: true,
+  &quot;confirmation_text&quot;: &quot;CLEAR ALL&quot;,
+  &quot;backup&quot;: true
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Clear all native maps on supported firmware.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> Map state changed or variant unsupported.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-map-library-save"><h3><span class="method post">POST</span> <code>/api/map-library/save</code></h3>
+<p class="summary">Save a master copy</p>
+<p>Save the selected native map as a separate master copy.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>revision</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>uid</code></td><td>string</td><td>Yes</td><td>Unique new master-copy UID.</td></tr><tr><td><code>name</code></td><td>string</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;id&quot;: &quot;1&quot;,
+  &quot;revision&quot;: &quot;current&quot;,
+  &quot;uid&quot;: &quot;0123456789abcdef0123456789abcdef&quot;,
+  &quot;name&quot;: &quot;Home&quot;
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Save a master copy.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-map-library-rename"><h3><span class="method post">POST</span> <code>/api/map-library/rename</code></h3>
+<p class="summary">Rename a master copy</p>
+<p>Uses the current master-copy version.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>uid</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>version</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>name</code></td><td>string</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;uid&quot;: &quot;0123456789abcdef0123456789abcdef&quot;,
+  &quot;version&quot;: 1,
+  &quot;name&quot;: &quot;Home&quot;
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Rename a master copy.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-map-library-trash"><h3><span class="method post">POST</span> <code>/api/map-library/trash</code></h3>
+<p class="summary">Move a master copy to trash</p>
+<p>Requires confirmation.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>uid</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>version</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>confirm</code></td><td>boolean</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;uid&quot;: &quot;0123456789abcdef0123456789abcdef&quot;,
+  &quot;version&quot;: 1,
+  &quot;confirm&quot;: true
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Move a master copy to trash.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-map-library-restore"><h3><span class="method post">POST</span> <code>/api/map-library/restore</code></h3>
+<p class="summary">Restore a trashed master copy</p>
+<p>Moves a trashed copy back into the library.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>uid</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>version</code></td><td>integer</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;uid&quot;: &quot;0123456789abcdef0123456789abcdef&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Restore a trashed master copy.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-map-library-purge"><h3><span class="method post">POST</span> <code>/api/map-library/purge</code></h3>
+<p class="summary">Permanently remove a trashed copy</p>
+<p>Requires confirmation. This cannot be undone.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>uid</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>version</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>confirm</code></td><td>boolean</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;uid&quot;: &quot;0123456789abcdef0123456789abcdef&quot;,
+  &quot;version&quot;: 1,
+  &quot;confirm&quot;: true
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Permanently remove a trashed copy.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-map-library-activate"><h3><span class="method post">POST</span> <code>/api/map-library/activate</code></h3>
+<p class="summary">Activate a master copy</p>
+<p>Restores a master map onto the robot. Requires current native context, operation/backup UIDs and explicit RESTORE confirmation.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>uid</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>version</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>active_id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>operation_uid</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>active_backup_uid</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>target_backup_uid</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>confirm</code></td><td>boolean</td><td>Yes</td><td></td></tr><tr><td><code>confirmation_text</code></td><td>RESTORE</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;uid&quot;: &quot;0123456789abcdef0123456789abcdef&quot;,
+  &quot;version&quot;: 1,
+  &quot;active_id&quot;: &quot;1&quot;,
+  &quot;operation_uid&quot;: &quot;11111111111111111111111111111111&quot;,
+  &quot;active_backup_uid&quot;: &quot;22222222222222222222222222222222&quot;,
+  &quot;target_backup_uid&quot;: &quot;33333333333333333333333333333333&quot;,
+  &quot;confirm&quot;: true,
+  &quot;confirmation_text&quot;: &quot;RESTORE&quot;
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Activate a master copy.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<h2 id="tag-cleaning-and-navigation">Cleaning and navigation</h2>
+<section class="operation" id="post-api-commands"><h3><span class="method post">POST</span> <code>/api/commands</code></h3>
+<p class="summary">Dispatch a cleaning, navigation, room or zone command</p>
+<p>Every action below has its own fields. Check live capabilities and current map/room context. HTTP 200 confirms dispatch only, not physical completion.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<h5><code>clean</code></h5>
+<p>Start full cleaning; choose fan_power for vacuuming or water_level for mopping.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>clean</td><td>Yes</td><td>Command selector.</td></tr><tr><td><code>clean_mode</code></td><td>vacuum / mop</td><td>No</td><td>vacuum (default) or mop.</td></tr><tr><td><code>fan_power</code></td><td>integer</td><td>No</td><td>Vacuum suction 1–3; default from agent.</td></tr><tr><td><code>water_level</code></td><td>integer</td><td>No</td><td>Mop water flow 1–3; default from agent.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;clean&quot;,
+  &quot;clean_mode&quot;: &quot;vacuum&quot;,
+  &quot;fan_power&quot;: 2
+}</code></pre>
+<h5><code>pause</code></h5>
+<p>Pause the current activity.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>pause</td><td>Yes</td><td>Command selector.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;pause&quot;
+}</code></pre>
+<h5><code>resume</code></h5>
+<p>Resume cleaning; optional mode and power/water settings follow the same rules as clean.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>resume</td><td>Yes</td><td>Command selector.</td></tr><tr><td><code>clean_mode</code></td><td>vacuum / mop</td><td>No</td><td>vacuum or mop.</td></tr><tr><td><code>fan_power</code></td><td>integer</td><td>No</td><td>Vacuum suction 1–3.</td></tr><tr><td><code>water_level</code></td><td>integer</td><td>No</td><td>Mop water flow 1–3.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;resume&quot;
+}</code></pre>
+<h5><code>dock</code></h5>
+<p>Return to the charging dock. Dispatch can include a guarded wake sequence.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>dock</td><td>Yes</td><td>Command selector.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;dock&quot;
+}</code></pre>
+<h5><code>setfan</code></h5>
+<p>Set fan power without starting or resuming cleaning.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>setfan</td><td>Yes</td><td>Command selector.</td></tr><tr><td><code>fan_power</code></td><td>integer</td><td>Yes</td><td>Suction level 1–3.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;setfan&quot;,
+  &quot;fan_power&quot;: 2
+}</code></pre>
+<h5><code>setwater</code></h5>
+<p>Set water flow without starting or resuming cleaning.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>setwater</td><td>Yes</td><td>Command selector.</td></tr><tr><td><code>water_level</code></td><td>integer</td><td>Yes</td><td>Water flow 1–3.</td></tr><tr><td><code>recheck</code></td><td>boolean</td><td>No</td><td>In demo mode, simulate accessory re-detection; on a robot the water command itself prompts detection.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;setwater&quot;,
+  &quot;water_level&quot;: 2
+}</code></pre>
+<h5><code>setoption</code></h5>
+<p>Provide exactly one boolean field: y_mop or dnd; no other option field is accepted.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>setoption</td><td>Yes</td><td>Command selector.</td></tr><tr><td><code>y_mop</code></td><td>boolean</td><td>No</td><td>Enable or disable Y-pattern mopping.</td></tr><tr><td><code>dnd</code></td><td>boolean</td><td>No</td><td>Enable or disable Do not disturb.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;setoption&quot;,
+  &quot;dnd&quot;: true
+}</code></pre>
+<h5><code>goto</code></h5>
+<p>Navigate to a point on the current map. Dispatch does not confirm arrival.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>goto</td><td>Yes</td><td>Command selector.</td></tr><tr><td><code>map_context</code></td><td>MapContext</td><td>Yes</td><td>Copy these fields from the current GET /api/map response. Stale contexts are rejected.</td></tr><tr><td><code>map_context.map_id</code></td><td>string</td><td>Yes</td><td>Current map identifier.</td></tr><tr><td><code>map_context.width</code></td><td>integer</td><td>Yes</td><td>Map width in grid cells.</td></tr><tr><td><code>map_context.height</code></td><td>integer</td><td>Yes</td><td>Map height in grid cells.</td></tr><tr><td><code>map_context.map_origin</code></td><td>MapOrigin</td><td>Yes</td><td>The current two-coordinate map origin.</td></tr><tr><td><code>x</code></td><td>integer</td><td>Yes</td><td>Destination X in current map grid cells.</td></tr><tr><td><code>y</code></td><td>integer</td><td>Yes</td><td>Destination Y in current map grid cells.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;goto&quot;,
+  &quot;map_context&quot;: {
+    &quot;map_id&quot;: &quot;current-map-id&quot;,
+    &quot;width&quot;: 200,
+    &quot;height&quot;: 200,
+    &quot;map_origin&quot;: [
+      0,
+      0
+    ]
+  },
+  &quot;x&quot;: 40,
+  &quot;y&quot;: 60
+}</code></pre>
+<h5><code>area_clean</code></h5>
+<p>Clean ad hoc rectangles in one session. Supply rects or the legacy single rect. Areas are not saved or named; unknown builds accept one rectangle.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>area_clean</td><td>Yes</td><td>Command selector.</td></tr><tr><td><code>map_context</code></td><td>MapContext</td><td>Yes</td><td>Copy these fields from the current GET /api/map response. Stale contexts are rejected.</td></tr><tr><td><code>map_context.map_id</code></td><td>string</td><td>Yes</td><td>Current map identifier.</td></tr><tr><td><code>map_context.width</code></td><td>integer</td><td>Yes</td><td>Map width in grid cells.</td></tr><tr><td><code>map_context.height</code></td><td>integer</td><td>Yes</td><td>Map height in grid cells.</td></tr><tr><td><code>map_context.map_origin</code></td><td>MapOrigin</td><td>Yes</td><td>The current two-coordinate map origin.</td></tr><tr><td><code>rects</code></td><td>array of Rectangle</td><td>No</td><td>One to capabilities.area_clean_max rectangles (maximum five).</td></tr><tr><td><code>rects[].x</code></td><td>integer</td><td>Yes</td><td>Left edge in map grid cells.</td></tr><tr><td><code>rects[].y</code></td><td>integer</td><td>Yes</td><td>Top edge in map grid cells.</td></tr><tr><td><code>rects[].width</code></td><td>integer</td><td>Yes</td><td>Width in map grid cells.</td></tr><tr><td><code>rects[].height</code></td><td>integer</td><td>Yes</td><td>Height in map grid cells.</td></tr><tr><td><code>rect</code></td><td>Rectangle</td><td>No</td><td>Must fit inside the current map. These are map grid cells, not zigmactl native-control units.</td></tr><tr><td><code>rect.x</code></td><td>integer</td><td>Yes</td><td>Left edge in map grid cells.</td></tr><tr><td><code>rect.y</code></td><td>integer</td><td>Yes</td><td>Top edge in map grid cells.</td></tr><tr><td><code>rect.width</code></td><td>integer</td><td>Yes</td><td>Width in map grid cells.</td></tr><tr><td><code>rect.height</code></td><td>integer</td><td>Yes</td><td>Height in map grid cells.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;area_clean&quot;,
+  &quot;map_context&quot;: {
+    &quot;map_id&quot;: &quot;current-map-id&quot;,
+    &quot;width&quot;: 200,
+    &quot;height&quot;: 200,
+    &quot;map_origin&quot;: [
+      0,
+      0
+    ]
+  },
+  &quot;rects&quot;: [
+    {
+      &quot;x&quot;: 20,
+      &quot;y&quot;: 30,
+      &quot;width&quot;: 25,
+      &quot;height&quot;: 20
+    }
+  ]
+}</code></pre>
+<h5><code>set_forbidden</code></h5>
+<p>Edit one forbidden polygon or virtual wall. add/update polygon uses rect and flags; virtual_wall uses kind and line. Delete uses index. The current map and variant must support editable zones.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>set_forbidden</td><td>Yes</td><td>Command selector.</td></tr><tr><td><code>map_context</code></td><td>MapContext</td><td>Yes</td><td>Copy these fields from the current GET /api/map response. Stale contexts are rejected.</td></tr><tr><td><code>map_context.map_id</code></td><td>string</td><td>Yes</td><td>Current map identifier.</td></tr><tr><td><code>map_context.width</code></td><td>integer</td><td>Yes</td><td>Map width in grid cells.</td></tr><tr><td><code>map_context.height</code></td><td>integer</td><td>Yes</td><td>Map height in grid cells.</td></tr><tr><td><code>map_context.map_origin</code></td><td>MapOrigin</td><td>Yes</td><td>The current two-coordinate map origin.</td></tr><tr><td><code>base_zones</code></td><td>array of object</td><td>Yes</td><td>Exact current map.zones snapshot to prevent stale edits.</td></tr><tr><td><code>operation</code></td><td>add / update / delete</td><td>Yes</td><td>add, update or delete.</td></tr><tr><td><code>index</code></td><td>integer</td><td>No</td><td>Existing zone index for update/delete; required for those operations.</td></tr><tr><td><code>rect</code></td><td>Rectangle</td><td>No</td><td>Must fit inside the current map. These are map grid cells, not zigmactl native-control units.</td></tr><tr><td><code>rect.x</code></td><td>integer</td><td>Yes</td><td>Left edge in map grid cells.</td></tr><tr><td><code>rect.y</code></td><td>integer</td><td>Yes</td><td>Top edge in map grid cells.</td></tr><tr><td><code>rect.width</code></td><td>integer</td><td>Yes</td><td>Width in map grid cells.</td></tr><tr><td><code>rect.height</code></td><td>integer</td><td>Yes</td><td>Height in map grid cells.</td></tr><tr><td><code>flags</code></td><td>ZoneFlags</td><td>No</td><td>At least one operation must be forbidden.</td></tr><tr><td><code>flags.can_clean</code></td><td>boolean</td><td>Yes</td><td>Whether vacuuming is allowed; false forbids it.</td></tr><tr><td><code>flags.can_mop</code></td><td>boolean</td><td>Yes</td><td>Whether mopping is allowed; false forbids it.</td></tr><tr><td><code>kind</code></td><td>virtual_wall</td><td>No</td><td>virtual_wall for a wall operation.</td></tr><tr><td><code>line</code></td><td>array of Point</td><td>No</td><td>Two endpoints for a virtual wall.</td></tr><tr><td><code>line[].x</code></td><td>number</td><td>Yes</td><td></td></tr><tr><td><code>line[].y</code></td><td>number</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;set_forbidden&quot;,
+  &quot;operation&quot;: &quot;add&quot;,
+  &quot;map_context&quot;: {
+    &quot;map_id&quot;: &quot;current-map-id&quot;,
+    &quot;width&quot;: 200,
+    &quot;height&quot;: 200,
+    &quot;map_origin&quot;: [
+      0,
+      0
+    ]
+  },
+  &quot;base_zones&quot;: [],
+  &quot;rect&quot;: {
+    &quot;x&quot;: 20,
+    &quot;y&quot;: 30,
+    &quot;width&quot;: 25,
+    &quot;height&quot;: 20
+  },
+  &quot;flags&quot;: {
+    &quot;can_clean&quot;: false,
+    &quot;can_mop&quot;: false
+  }
+}</code></pre>
+<h5><code>room_clean</code></h5>
+<p>Clean selected native rooms. GET /api/rooms must report available; copy its map_context exactly.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>room_clean</td><td>Yes</td><td>Command selector.</td></tr><tr><td><code>map_context</code></td><td>RoomContext</td><td>Yes</td><td>Copy the entire map_context from GET /api/rooms. Room edits change its signature.</td></tr><tr><td><code>map_context.map_id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>map_context.width</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>map_context.height</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>map_context.map_origin</code></td><td>MapOrigin</td><td>Yes</td><td>The current two-coordinate map origin.</td></tr><tr><td><code>map_context.room_signature</code></td><td>string</td><td>Yes</td><td>Current room-layout signature.</td></tr><tr><td><code>rooms</code></td><td>array of object</td><td>Yes</td><td>Select 1–16 native rooms.</td></tr><tr><td><code>rooms[].room_id</code></td><td>integer</td><td>Yes</td><td>Current native room ID.</td></tr><tr><td><code>rooms[].times</code></td><td>integer</td><td>No</td><td>Repeat count, defaults to 1.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;room_clean&quot;,
+  &quot;map_context&quot;: {
+    &quot;map_id&quot;: &quot;current-map-id&quot;,
+    &quot;width&quot;: 200,
+    &quot;height&quot;: 200,
+    &quot;map_origin&quot;: [
+      0,
+      0
+    ],
+    &quot;room_signature&quot;: &quot;current-signature&quot;
+  },
+  &quot;rooms&quot;: [
+    {
+      &quot;room_id&quot;: 1,
+      &quot;times&quot;: 1
+    }
+  ]
+}</code></pre>
+<h5><code>room_split</code></h5>
+<p>Split one native room across a line; edit/save confirmation and changed geometry are reported asynchronously.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>room_split</td><td>Yes</td><td>Command selector.</td></tr><tr><td><code>map_context</code></td><td>RoomContext</td><td>Yes</td><td>Copy the entire map_context from GET /api/rooms. Room edits change its signature.</td></tr><tr><td><code>map_context.map_id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>map_context.width</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>map_context.height</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>map_context.map_origin</code></td><td>MapOrigin</td><td>Yes</td><td>The current two-coordinate map origin.</td></tr><tr><td><code>map_context.room_signature</code></td><td>string</td><td>Yes</td><td>Current room-layout signature.</td></tr><tr><td><code>room_id</code></td><td>integer</td><td>Yes</td><td>Current native room ID.</td></tr><tr><td><code>line</code></td><td>array of Point</td><td>Yes</td><td>Two endpoints across the room, in current map grid cells.</td></tr><tr><td><code>line[].x</code></td><td>number</td><td>Yes</td><td></td></tr><tr><td><code>line[].y</code></td><td>number</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;room_split&quot;,
+  &quot;map_context&quot;: {
+    &quot;map_id&quot;: &quot;current-map-id&quot;,
+    &quot;width&quot;: 200,
+    &quot;height&quot;: 200,
+    &quot;map_origin&quot;: [
+      0,
+      0
+    ],
+    &quot;room_signature&quot;: &quot;current-signature&quot;
+  },
+  &quot;room_id&quot;: 1,
+  &quot;line&quot;: [
+    {
+      &quot;x&quot;: 30,
+      &quot;y&quot;: 20
+    },
+    {
+      &quot;x&quot;: 30,
+      &quot;y&quot;: 80
+    }
+  ]
+}</code></pre>
+<h5><code>room_merge</code></h5>
+<p>Merge two native rooms; edit/save confirmation and changed geometry are reported asynchronously.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>room_merge</td><td>Yes</td><td>Command selector.</td></tr><tr><td><code>map_context</code></td><td>RoomContext</td><td>Yes</td><td>Copy the entire map_context from GET /api/rooms. Room edits change its signature.</td></tr><tr><td><code>map_context.map_id</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>map_context.width</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>map_context.height</code></td><td>integer</td><td>Yes</td><td></td></tr><tr><td><code>map_context.map_origin</code></td><td>MapOrigin</td><td>Yes</td><td>The current two-coordinate map origin.</td></tr><tr><td><code>map_context.room_signature</code></td><td>string</td><td>Yes</td><td>Current room-layout signature.</td></tr><tr><td><code>room_ids</code></td><td>array of integer</td><td>Yes</td><td>Exactly two distinct touching rooms.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;room_merge&quot;,
+  &quot;map_context&quot;: {
+    &quot;map_id&quot;: &quot;current-map-id&quot;,
+    &quot;width&quot;: 200,
+    &quot;height&quot;: 200,
+    &quot;map_origin&quot;: [
+      0,
+      0
+    ],
+    &quot;room_signature&quot;: &quot;current-signature&quot;
+  },
+  &quot;room_ids&quot;: [
+    1,
+    2
+  ]
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Dispatch a cleaning, navigation, room or zone command.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>400</code> Invalid action, fields, state, stale map or unavailable adapter.</li>
+<li><code>409</code> Manual control is active.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>accepted</code></td><td>boolean</td><td>Yes</td><td>True means the command was dispatched, not completed.</td></tr><tr><td><code>dispatched_at</code></td><td>integer</td><td>Yes</td><td>Unix timestamp of dispatch.</td></tr><tr><td><code>result</code></td><td>string</td><td>Yes</td><td>simulated or delivered_to_local_queue.</td></tr><tr><td><code>mode</code></td><td>string</td><td>Yes</td><td>demo or commands.</td></tr></tbody></table></div>
+</section>
+<h2 id="tag-schedules">Schedules</h2>
+<section class="operation" id="get-api-schedules"><h3><span class="method get">GET</span> <code>/api/schedules</code></h3>
+<p class="summary">Read weekly schedules and cron state</p>
+<p>Includes items and available songs.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read weekly schedules and cron state.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>items</code></td><td>array of Schedule</td><td>No</td><td></td></tr><tr><td><code>items[].id</code></td><td>integer</td><td>No</td><td>Existing schedule ID when editing; omit to create.</td></tr><tr><td><code>items[].label</code></td><td>string</td><td>Yes</td><td>Name, 1–72 characters.</td></tr><tr><td><code>items[].time</code></td><td>string</td><td>Yes</td><td>Robot-local HH:MM time.</td></tr><tr><td><code>items[].days</code></td><td>array of integer</td><td>Yes</td><td></td></tr><tr><td><code>items[].enabled</code></td><td>boolean</td><td>Yes</td><td></td></tr><tr><td><code>items[].action</code></td><td>clean / dock / reboot / restore_master / random_song / play_song / custom_command</td><td>No</td><td>clean, dock, reboot, restore_master, random_song, play_song or custom_command.</td></tr><tr><td><code>items[].fan_power</code></td><td>integer</td><td>No</td><td>For clean; 1–3.</td></tr><tr><td><code>items[].song</code></td><td>string</td><td>No</td><td>For play_song: MP3/WAV name from songs or absolute robot path.</td></tr><tr><td><code>items[].command</code></td><td>string</td><td>No</td><td>For custom_command: validated single-line command, up to 256 characters.</td></tr><tr><td><code>items[].master_uid</code></td><td>string</td><td>No</td><td>For restore_master.</td></tr><tr><td><code>items[].master_revision</code></td><td>string</td><td>No</td><td>Optional expected master revision.</td></tr><tr><td><code>items[].confirm_action</code></td><td>boolean</td><td>No</td><td>Required true for reboot and restore_master.</td></tr><tr><td><code>songs</code></td><td>array of string</td><td>No</td><td></td></tr><tr><td><code>installed</code></td><td>boolean</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="put-api-schedules"><h3><span class="method put">PUT</span> <code>/api/schedules</code></h3>
+<p class="summary">Replace weekly schedules</p>
+<p>Send the complete items array. Up to 24 jobs; day values are 0–6, robot-local time. Reboot and restore_master require confirm_action true.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>items</code></td><td>array of Schedule</td><td>Yes</td><td></td></tr><tr><td><code>items[].id</code></td><td>integer</td><td>No</td><td>Existing schedule ID when editing; omit to create.</td></tr><tr><td><code>items[].label</code></td><td>string</td><td>Yes</td><td>Name, 1–72 characters.</td></tr><tr><td><code>items[].time</code></td><td>string</td><td>Yes</td><td>Robot-local HH:MM time.</td></tr><tr><td><code>items[].days</code></td><td>array of integer</td><td>Yes</td><td></td></tr><tr><td><code>items[].enabled</code></td><td>boolean</td><td>Yes</td><td></td></tr><tr><td><code>items[].action</code></td><td>clean / dock / reboot / restore_master / random_song / play_song / custom_command</td><td>No</td><td>clean, dock, reboot, restore_master, random_song, play_song or custom_command.</td></tr><tr><td><code>items[].fan_power</code></td><td>integer</td><td>No</td><td>For clean; 1–3.</td></tr><tr><td><code>items[].song</code></td><td>string</td><td>No</td><td>For play_song: MP3/WAV name from songs or absolute robot path.</td></tr><tr><td><code>items[].command</code></td><td>string</td><td>No</td><td>For custom_command: validated single-line command, up to 256 characters.</td></tr><tr><td><code>items[].master_uid</code></td><td>string</td><td>No</td><td>For restore_master.</td></tr><tr><td><code>items[].master_revision</code></td><td>string</td><td>No</td><td>Optional expected master revision.</td></tr><tr><td><code>items[].confirm_action</code></td><td>boolean</td><td>No</td><td>Required true for reboot and restore_master.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;items&quot;: []
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Replace weekly schedules.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>400</code> Invalid schedule or unsupported action.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>items</code></td><td>array of Schedule</td><td>No</td><td></td></tr><tr><td><code>items[].id</code></td><td>integer</td><td>No</td><td>Existing schedule ID when editing; omit to create.</td></tr><tr><td><code>items[].label</code></td><td>string</td><td>Yes</td><td>Name, 1–72 characters.</td></tr><tr><td><code>items[].time</code></td><td>string</td><td>Yes</td><td>Robot-local HH:MM time.</td></tr><tr><td><code>items[].days</code></td><td>array of integer</td><td>Yes</td><td></td></tr><tr><td><code>items[].enabled</code></td><td>boolean</td><td>Yes</td><td></td></tr><tr><td><code>items[].action</code></td><td>clean / dock / reboot / restore_master / random_song / play_song / custom_command</td><td>No</td><td>clean, dock, reboot, restore_master, random_song, play_song or custom_command.</td></tr><tr><td><code>items[].fan_power</code></td><td>integer</td><td>No</td><td>For clean; 1–3.</td></tr><tr><td><code>items[].song</code></td><td>string</td><td>No</td><td>For play_song: MP3/WAV name from songs or absolute robot path.</td></tr><tr><td><code>items[].command</code></td><td>string</td><td>No</td><td>For custom_command: validated single-line command, up to 256 characters.</td></tr><tr><td><code>items[].master_uid</code></td><td>string</td><td>No</td><td>For restore_master.</td></tr><tr><td><code>items[].master_revision</code></td><td>string</td><td>No</td><td>Optional expected master revision.</td></tr><tr><td><code>items[].confirm_action</code></td><td>boolean</td><td>No</td><td>Required true for reboot and restore_master.</td></tr><tr><td><code>installed</code></td><td>boolean</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="post-api-schedules--id--run"><h3><span class="method post">POST</span> <code>/api/schedules/{id}/run</code></h3>
+<p class="summary">Run a due schedule from cron</p>
+<p>Internal cron callback: the schedule must be enabled, due in the current minute and not already started today.</p>
+<h4>Parameters</h4>
+<p><code>id</code> (path): Numeric schedule ID.</p>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<p>No JSON fields.</p>
+<pre><code>{}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Run a due schedule from cron.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> Disabled, outside due minute or already started.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<h2 id="tag-settings-and-access">Settings and access</h2>
+<section class="operation" id="get-api-settings"><h3><span class="method get">GET</span> <code>/api/settings</code></h3>
+<p class="summary">Read robot settings</p>
+<p>Includes local language, timezone, units, options and experimental feature gates.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read robot settings.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="put-api-settings"><h3><span class="method put">PUT</span> <code>/api/settings</code></h3>
+<p class="summary">Apply one setting action</p>
+<p>The action-specific request variants below specify value rules. Robot hardware settings may require later telemetry confirmation.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<h5><code>name</code></h5>
+<p>Robot name, 1–48 ASCII letters/digits/spaces/hyphens.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>name</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Robot name, 1–48 ASCII letters/digits/spaces/hyphens.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;name&quot;,
+  &quot;value&quot;: &quot;Vacuum&quot;
+}</code></pre>
+<h5><code>timezone</code></h5>
+<p>Installed TZif zone name, such as Europe/Madrid.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>timezone</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Installed TZif zone name, such as Europe/Madrid.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;timezone&quot;,
+  &quot;value&quot;: &quot;Europe/Madrid&quot;
+}</code></pre>
+<h5><code>language</code></h5>
+<p>Installed web language code, such as en, de, es or ru.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>language</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Installed web language code, such as en, de, es or ru.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;language&quot;,
+  &quot;value&quot;: &quot;en&quot;
+}</code></pre>
+<h5><code>area_unit</code></h5>
+<p>Area display unit: m2 or ft2.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>area_unit</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Area display unit: m2 or ft2.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;area_unit&quot;,
+  &quot;value&quot;: &quot;m2&quot;
+}</code></pre>
+<h5><code>ntp_server</code></h5>
+<p>NTP host name, 1–253 bytes.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>ntp_server</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>NTP host name, 1–253 bytes.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;ntp_server&quot;,
+  &quot;value&quot;: &quot;pool.ntp.org&quot;
+}</code></pre>
+<h5><code>ntp_sync</code></h5>
+<p>Trigger clock synchronization; value may be empty.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>ntp_sync</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Trigger clock synchronization; value may be empty.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;ntp_sync&quot;,
+  &quot;value&quot;: &quot;&quot;
+}</code></pre>
+<h5><code>volume</code></h5>
+<p>Voice volume 0–100 as a decimal string.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>volume</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Voice volume 0–100 as a decimal string.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;volume&quot;,
+  &quot;value&quot;: &quot;50&quot;
+}</code></pre>
+<h5><code>over_ridge</code></h5>
+<p>Boolean string true or false.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>over_ridge</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Boolean string true or false.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;over_ridge&quot;,
+  &quot;value&quot;: &quot;true&quot;
+}</code></pre>
+<h5><code>continue_clean</code></h5>
+<p>Boolean string true or false.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>continue_clean</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Boolean string true or false.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;continue_clean&quot;,
+  &quot;value&quot;: &quot;true&quot;
+}</code></pre>
+<h5><code>y_mop</code></h5>
+<p>Boolean string true or false.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>y_mop</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Boolean string true or false.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;y_mop&quot;,
+  &quot;value&quot;: &quot;true&quot;
+}</code></pre>
+<h5><code>dnd</code></h5>
+<p>Boolean string true or false.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>dnd</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Boolean string true or false.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;dnd&quot;,
+  &quot;value&quot;: &quot;true&quot;
+}</code></pre>
+<h5><code>experimental_auto_wakeup</code></h5>
+<p>Boolean string true or false; experimental control.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>experimental_auto_wakeup</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Boolean string true or false; experimental control.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;experimental_auto_wakeup&quot;,
+  &quot;value&quot;: &quot;false&quot;
+}</code></pre>
+<h5><code>experimental_manual_control</code></h5>
+<p>Boolean string true or false; experimental control.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>action</code></td><td>experimental_manual_control</td><td>Yes</td><td></td></tr><tr><td><code>value</code></td><td>string</td><td>No</td><td>Boolean string true or false; experimental control.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;action&quot;: &quot;experimental_manual_control&quot;,
+  &quot;value&quot;: &quot;false&quot;
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Apply one setting action.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>400</code> Unknown action or invalid value.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="put-api-access-key"><h3><span class="method put">PUT</span> <code>/api/access-key</code></h3>
+<p class="summary">Change the robot access password</p>
+<p>The current Bearer password and current_key must match. New password: 12–128 printable characters without spaces. Update clients after success.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>current_key</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>new_key</code></td><td>string</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;current_key&quot;: &quot;existing-password&quot;,
+  &quot;new_key&quot;: &quot;new-long-password&quot;
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Change the robot access password.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>400</code> Current or new password invalid.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>changed</code></td><td>boolean</td><td>Yes</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="post-api-ssh-keys"><h3><span class="method post">POST</span> <code>/api/ssh-keys</code></h3>
+<p class="summary">Add one SSH public key</p>
+<p>An OpenSSH public key, at most 8 KB; existing keys are retained.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>public_key</code></td><td>string</td><td>Yes</td><td>One OpenSSH public key, not a private key.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;public_key&quot;: &quot;ecdsa-sha2-nistp256 AAAA... comment&quot;
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Add one SSH public key.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>400</code> Invalid key.</li>
+<li><code>503</code> SSH-key adapter unavailable.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>added</code></td><td>boolean</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<h2 id="tag-voices">Voices</h2>
+<section class="operation" id="get-api-voices"><h3><span class="method get">GET</span> <code>/api/voices</code></h3>
+<p class="summary">List voice files</p>
+<p>Installed voice names and replacement status.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> List voice files.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="put-api-voices"><h3><span class="method put">PUT</span> <code>/api/voices</code></h3>
+<p class="summary">Replace one voice</p>
+<p>Upload complete MP3 bytes encoded as base64, maximum 512 KB decoded. Original voice is backed up.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>name</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>data</code></td><td>string</td><td>Yes</td><td>Base64-encoded complete MP3.</td></tr></tbody></table></div>
+<pre><code>{
+  &quot;name&quot;: &quot;voice.mp3&quot;,
+  &quot;data&quot;: &quot;&lt;base64 MP3&gt;&quot;
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Replace one voice.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>400</code> Invalid name or MP3.</li>
+<li><code>500</code> Write or free-space failure.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="get-api-voices--name"><h3><span class="method get">GET</span> <code>/api/voices/{name}</code></h3>
+<p class="summary">Download a voice</p>
+<p>Returns the selected MP3 file, not JSON.</p>
+<h4>Parameters</h4>
+<p><code>name</code> (path): Existing voice filename.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> MP3 audio file.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>404</code> Voice unavailable.</li>
+</ul>
+</section>
+<section class="operation" id="post-api-voices-restore"><h3><span class="method post">POST</span> <code>/api/voices/restore</code></h3>
+<p class="summary">Restore an original voice</p>
+<p>Restores the backed-up factory voice file.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>name</code></td><td>string</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;name&quot;: &quot;voice.mp3&quot;
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Restore an original voice.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>400</code> Original voice unavailable.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<h2 id="tag-telegram">Telegram</h2>
+<section class="operation" id="get-api-telegram"><h3><span class="method get">GET</span> <code>/api/telegram</code></h3>
+<p class="summary">Read Telegram integration state</p>
+<p>Does not reveal the saved bot token.</p>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read Telegram integration state.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>available</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>token_configured</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>linked</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>result</code></td><td>string</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="put-api-telegram"><h3><span class="method put">PUT</span> <code>/api/telegram</code></h3>
+<p class="summary">Save Telegram options</p>
+<p>Set bot token and notification toggles. Empty token retains the configured token.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<p>Telegram notification options.</p>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>token</code></td><td>string</td><td>No</td><td>Bot token; leave empty to retain existing.</td></tr><tr><td><code>finished</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>errors</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>map</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>activity</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>battery</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>system</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>commands</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>docking</code></td><td>boolean</td><td>No</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;token&quot;: &quot;&quot;,
+  &quot;finished&quot;: true,
+  &quot;errors&quot;: true
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Save Telegram options.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>400</code> Invalid token or configuration.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>available</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>token_configured</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>linked</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>result</code></td><td>string</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="post-api-telegram-link"><h3><span class="method post">POST</span> <code>/api/telegram/link</code></h3>
+<p class="summary">Start bot link</p>
+<p>Generates a time-limited link code after a valid token has been saved.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<p>No JSON fields.</p>
+<pre><code>{}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Start bot link.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> Token missing or request already active.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>available</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>token_configured</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>linked</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>result</code></td><td>string</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<section class="operation" id="post-api-telegram-test"><h3><span class="method post">POST</span> <code>/api/telegram/test</code></h3>
+<p class="summary">Queue a test notification</p>
+<p>Requires an already linked chat.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<p>No JSON fields.</p>
+<pre><code>{}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Queue a test notification.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> Chat not linked or message pending.</li>
+</ul>
+<h4>200 response fields</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>available</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>token_configured</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>linked</code></td><td>boolean</td><td>No</td><td></td></tr><tr><td><code>result</code></td><td>string</td><td>No</td><td></td></tr></tbody></table></div>
+</section>
+<h2 id="tag-experimental-manual-control">Experimental manual control</h2>
+<section class="operation" id="post-api-manual-wake"><h3><span class="method post">POST</span> <code>/api/manual/wake</code></h3>
+<p class="summary">Wake a sleeping robot</p>
+<p>Experimental auto wakeup must be enabled and the robot must be sleeping with recent status.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<p>No JSON fields.</p>
+<pre><code>{}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Wake a sleeping robot.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> State, session or lease not valid.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-manual-start"><h3><span class="method post">POST</span> <code>/api/manual/start</code></h3>
+<p class="summary">Start a held manual direction</p>
+<p>Experimental manual control; requires awake Standby and no active session. Keep the button held and renew the short lease.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>direction</code></td><td>forward / backward / left / right</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;direction&quot;: &quot;forward&quot;
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Start a held manual direction.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> State, session or lease not valid.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-manual-renew"><h3><span class="method post">POST</span> <code>/api/manual/renew</code></h3>
+<p class="summary">Renew a manual lease</p>
+<p>Session and strictly increasing sequence; heartbeat expires after a short interval.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>session</code></td><td>string</td><td>Yes</td><td></td></tr><tr><td><code>sequence</code></td><td>integer</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;session&quot;: &quot;current-session-id&quot;,
+  &quot;sequence&quot;: 1
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Renew a manual lease.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> State, session or lease not valid.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-manual-status"><h3><span class="method post">POST</span> <code>/api/manual/status</code></h3>
+<p class="summary">Read a manual session</p>
+<p>Returns current manual movement state for the matching session.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>session</code></td><td>string</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;session&quot;: &quot;current-session-id&quot;
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Read a manual session.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> State, session or lease not valid.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+<section class="operation" id="post-api-manual-stop"><h3><span class="method post">POST</span> <code>/api/manual/stop</code></h3>
+<p class="summary">Stop a manual session</p>
+<p>Release the direction immediately for the matching session.</p>
+<h4>Parameters</h4>
+<p><code>X-Zigma-Request</code> (header): Set to 1 for every write request.</p>
+<h4>JSON request</h4>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Type / values</th><th>Required</th><th>Meaning</th></tr></thead><tbody><tr><td><code>session</code></td><td>string</td><td>Yes</td><td></td></tr></tbody></table></div>
+<pre><code>{
+  &quot;session&quot;: &quot;current-session-id&quot;
+}</code></pre>
+<h4>Responses</h4><ul>
+<li><code>200</code> Stop a manual session.</li>
+<li><code>401</code> Missing or invalid Bearer password.</li>
+<li><code>403</code> Host or Origin not allowed.</li>
+<li><code>409</code> State, session or lease not valid.</li>
+</ul>
+<h4>200 response fields</h4>
+<p>No JSON fields.</p>
+</section>
+</main>
 </body>
 </html>

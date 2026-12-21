@@ -1,47 +1,4286 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Zigma Free local map and cleaning API",
+    "title": "Zigma Free local HTTP API",
     "version": "1.0.0",
-    "description": "Documentation of existing local endpoints. Named persistent areas are not supported. An accepted command is dispatched, not necessarily completed."
+    "description": "Complete reference for the routes implemented by the local robot agent. The API is unversioned; this is the documentation version. Availability depends on exact firmware, installed adapters and live capabilities. No named persistent rectangular areas are implemented."
   },
-  "servers": [{"url": "/"}],
-  "security": [{"robotPassword": []}],
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "security": [
+    {
+      "robotPassword": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Documentation"
+    },
+    {
+      "name": "Status and reports"
+    },
+    {
+      "name": "Maps and rooms"
+    },
+    {
+      "name": "Cleaning and navigation"
+    },
+    {
+      "name": "Schedules"
+    },
+    {
+      "name": "Settings and access"
+    },
+    {
+      "name": "Voices"
+    },
+    {
+      "name": "Telegram"
+    },
+    {
+      "name": "Experimental manual control"
+    }
+  ],
   "paths": {
+    "/api": {
+      "get": {
+        "tags": [
+          "Documentation"
+        ],
+        "summary": "Browse the local API reference",
+        "description": "Generated from this OpenAPI document. No password is needed.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "HTML documentation page.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "tags": [
+          "Documentation"
+        ],
+        "summary": "Download the OpenAPI definition",
+        "description": "Machine-readable source for this page. No password is needed.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Download the OpenAPI definition.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
-        "summary": "Read robot status and capabilities",
-        "responses": {"200": {"description": "Status including working_status, command_feedback and capabilities.area_clean_max", "content": {"application/json": {"schema": {"type": "object", "additionalProperties": true, "properties": {"working_status": {"type": "string"}, "command_feedback": {"type": "object"}, "capabilities": {"type": "object", "properties": {"area_clean_max": {"type": "integer", "minimum": 1, "maximum": 5}}}}}}}}, "401": {"description": "Missing or invalid Bearer token"}}
+        "tags": [
+          "Status and reports"
+        ],
+        "summary": "Read current robot status",
+        "description": "Inspect freshness, command feedback, working_status and capabilities before sending commands.",
+        "responses": {
+          "200": {
+            "description": "Read current robot status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/about": {
+      "get": {
+        "tags": [
+          "Status and reports"
+        ],
+        "summary": "Read installed components and factory versions",
+        "description": "Returns release/component inventory and informational factory version fields.",
+        "responses": {
+          "200": {
+            "description": "Read installed components and factory versions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/laser": {
+      "get": {
+        "tags": [
+          "Status and reports"
+        ],
+        "summary": "Read current lidar scan",
+        "description": "Returns latest laser frame and freshness metadata where available.",
+        "responses": {
+          "200": {
+            "description": "Read current lidar scan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/events": {
+      "get": {
+        "tags": [
+          "Status and reports"
+        ],
+        "summary": "Read recent local events",
+        "description": "Returns the most recent local activity events.",
+        "responses": {
+          "200": {
+            "description": "Read recent local events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "timestamp": {
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/sessions": {
+      "get": {
+        "tags": [
+          "Status and reports"
+        ],
+        "summary": "List cleaning reports",
+        "description": "Lists cleaning sessions retained on the robot; maps may be unavailable.",
+        "responses": {
+          "200": {
+            "description": "List cleaning reports.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/sessions/{id}": {
+      "get": {
+        "tags": [
+          "Status and reports"
+        ],
+        "summary": "Read a cleaning report",
+        "description": "The report ID is a 64-digit hexadecimal identifier.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "64 hexadecimal characters.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read a cleaning report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "404": {
+            "description": "Report not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{id}/map": {
+      "get": {
+        "tags": [
+          "Status and reports"
+        ],
+        "summary": "Read a report map",
+        "description": "Historical map for the specified cleaning report when unambiguously decodable.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "64 hexadecimal characters.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read a report map.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Map"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "404": {
+            "description": "Report not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No unambiguous decodable map.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backup/nor": {
+      "get": {
+        "tags": [
+          "Status and reports"
+        ],
+        "summary": "Download a NOR backup",
+        "description": "Streams the entire robot NOR image. This is a sensitive full-firmware backup; handle privately and do not retry an in-progress stream.",
+        "responses": {
+          "200": {
+            "description": "Raw NOR binary stream.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "A backup is already running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/maps": {
-      "get": {"summary": "List saved maps", "responses": {"200": {"description": "Saved map catalog", "content": {"application/json": {"schema": {"type": "object", "additionalProperties": true}}}}, "401": {"description": "Missing or invalid Bearer token"}}}
+      "get": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "List saved maps",
+        "description": "Catalog includes active/reference IDs, map names, revisions and availability flags as supplied by the robot.",
+        "responses": {
+          "200": {
+            "description": "List saved maps.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/maps/{id}/preview": {
+      "get": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Preview a saved map",
+        "description": "The ID is the numeric saved-map ID from GET /api/maps.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Numeric saved-map ID.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Preview a saved map.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Map"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "404": {
+            "description": "Saved map not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Saved map unavailable or changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "/api/map": {
-      "get": {"summary": "Read the current map", "responses": {"200": {"description": "Current map, including map_id, width, height and map_origin when available", "content": {"application/json": {"schema": {"type": "object", "additionalProperties": true, "properties": {"available": {"type": "boolean"}, "map_id": {"type": "string"}, "width": {"type": "integer"}, "height": {"type": "integer"}, "map_origin": {"$ref": "#/components/schemas/MapOrigin"}}}}}}, "401": {"description": "Missing or invalid Bearer token"}}}
+      "get": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Read current map",
+        "description": "Current map frame, map ID, dimensions, origin and zones. Supports If-None-Match / ETag.",
+        "responses": {
+          "200": {
+            "description": "Read current map.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Map"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Map unchanged for If-None-Match."
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
     },
     "/api/rooms": {
-      "get": {"summary": "Read native rooms on the current map", "description": "Room IDs are native IDs for the current layout and may change after room edits.", "responses": {"200": {"description": "Room availability and current rooms", "content": {"application/json": {"schema": {"type": "object", "additionalProperties": true, "properties": {"available": {"type": "boolean"}, "editable": {"type": "boolean"}, "map_id": {"type": "string"}, "map_context": {"$ref": "#/components/schemas/RoomContext"}, "rooms": {"type": "array", "items": {"type": "object", "properties": {"room_id": {"type": "integer"}, "points": {"type": "array", "items": {"type": "object", "properties": {"x": {"type": "number"}, "y": {"type": "number"}}}}}}}}}}}}, "401": {"description": "Missing or invalid Bearer token"}}}
+      "get": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Read native rooms",
+        "description": "Only available for reviewed app/navigation pairs with a matching current room snapshot.",
+        "responses": {
+          "200": {
+            "description": "Read native rooms.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rooms"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/map-library": {
+      "get": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "List master map copies",
+        "description": "Master copies are stored separately from native robot maps.",
+        "responses": {
+          "200": {
+            "description": "List master map copies.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/map-library/{uid}/preview": {
+      "get": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Preview a master map copy",
+        "description": "The UID is a 32-character lowercase hexadecimal master-copy ID.",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "description": "32 lowercase hexadecimal characters.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Preview a master map copy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Map"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "404": {
+            "description": "Master copy not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/name": {
+      "put": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Rename a saved map",
+        "description": "Requires the current revision and previous name to prevent stale writes.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "previous_name": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "1–96 UTF-8 bytes."
+                  }
+                },
+                "required": [
+                  "id",
+                  "revision",
+                  "previous_name",
+                  "name"
+                ]
+              },
+              "example": {
+                "id": "1",
+                "revision": "current-revision",
+                "previous_name": "Old name",
+                "name": "Kitchen"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rename a saved map.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "Map or name changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/clear": {
+      "post": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Clear the current native map",
+        "description": "Requires explicit confirmation. Optionally save a master backup before clearing; a new map must arrive before geometry commands resume.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "active_id": {
+                    "type": "string"
+                  },
+                  "uid": {
+                    "type": "string",
+                    "description": "Unique operation/backup ID."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "backup": {
+                    "type": "boolean"
+                  },
+                  "confirmation_text": {
+                    "type": "string",
+                    "description": "CLEAR for clear operations."
+                  }
+                },
+                "required": [
+                  "id",
+                  "revision",
+                  "active_id",
+                  "uid",
+                  "confirm",
+                  "backup"
+                ]
+              },
+              "example": {
+                "id": "1",
+                "revision": "current",
+                "active_id": "1",
+                "uid": "0123456789abcdef0123456789abcdef",
+                "name": "Before clear",
+                "confirm": true,
+                "backup": true,
+                "confirmation_text": "CLEAR"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Clear the current native map.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "Map changed or cannot be cleared.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/delete": {
+      "post": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Delete a saved native map",
+        "description": "Requires exact current map revision, active ID and confirmation; backup can be requested.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "active_id": {
+                    "type": "string"
+                  },
+                  "uid": {
+                    "type": "string",
+                    "description": "Unique operation/backup ID."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "backup": {
+                    "type": "boolean"
+                  },
+                  "confirmation_text": {
+                    "type": "string",
+                    "description": "CLEAR for clear operations."
+                  }
+                },
+                "required": [
+                  "id",
+                  "revision",
+                  "active_id",
+                  "uid",
+                  "confirm",
+                  "backup"
+                ]
+              },
+              "example": {
+                "id": "2",
+                "revision": "current",
+                "active_id": "1",
+                "uid": "0123456789abcdef0123456789abcdef",
+                "confirm": true,
+                "backup": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Delete a saved native map.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "Map changed or deletion unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/clear-all": {
+      "post": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Clear all native maps on supported firmware",
+        "description": "Issue15 capability path. Requires current reference ID, unique operation UID and CLEAR ALL confirmation.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "active_id": {
+                    "type": "string"
+                  },
+                  "operation_uid": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "confirmation_text": {
+                    "type": "string",
+                    "enum": [
+                      "CLEAR ALL"
+                    ]
+                  },
+                  "backup": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "active_id",
+                  "operation_uid",
+                  "confirm",
+                  "confirmation_text",
+                  "backup"
+                ]
+              },
+              "example": {
+                "active_id": "1",
+                "operation_uid": "0123456789abcdef0123456789abcdef",
+                "confirm": true,
+                "confirmation_text": "CLEAR ALL",
+                "backup": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Clear all native maps on supported firmware.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "Map state changed or variant unsupported.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/map-library/save": {
+      "post": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Save a master copy",
+        "description": "Save the selected native map as a separate master copy.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "uid": {
+                    "type": "string",
+                    "description": "Unique new master-copy UID."
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "revision",
+                  "uid",
+                  "name"
+                ]
+              },
+              "example": {
+                "id": "1",
+                "revision": "current",
+                "uid": "0123456789abcdef0123456789abcdef",
+                "name": "Home"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Save a master copy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/map-library/rename": {
+      "post": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Rename a master copy",
+        "description": "Uses the current master-copy version.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "uid": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "uid",
+                  "version",
+                  "name"
+                ]
+              },
+              "example": {
+                "uid": "0123456789abcdef0123456789abcdef",
+                "version": 1,
+                "name": "Home"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rename a master copy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/map-library/trash": {
+      "post": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Move a master copy to trash",
+        "description": "Requires confirmation.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "uid": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "uid",
+                  "version",
+                  "confirm"
+                ]
+              },
+              "example": {
+                "uid": "0123456789abcdef0123456789abcdef",
+                "version": 1,
+                "confirm": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Move a master copy to trash.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/map-library/restore": {
+      "post": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Restore a trashed master copy",
+        "description": "Moves a trashed copy back into the library.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "uid": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "uid",
+                  "version"
+                ]
+              },
+              "example": {
+                "uid": "0123456789abcdef0123456789abcdef",
+                "version": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Restore a trashed master copy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/map-library/purge": {
+      "post": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Permanently remove a trashed copy",
+        "description": "Requires confirmation. This cannot be undone.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "uid": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "uid",
+                  "version",
+                  "confirm"
+                ]
+              },
+              "example": {
+                "uid": "0123456789abcdef0123456789abcdef",
+                "version": 1,
+                "confirm": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Permanently remove a trashed copy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/map-library/activate": {
+      "post": {
+        "tags": [
+          "Maps and rooms"
+        ],
+        "summary": "Activate a master copy",
+        "description": "Restores a master map onto the robot. Requires current native context, operation/backup UIDs and explicit RESTORE confirmation.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "uid": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "active_id": {
+                    "type": "string"
+                  },
+                  "operation_uid": {
+                    "type": "string"
+                  },
+                  "active_backup_uid": {
+                    "type": "string"
+                  },
+                  "target_backup_uid": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  },
+                  "confirmation_text": {
+                    "type": "string",
+                    "enum": [
+                      "RESTORE"
+                    ]
+                  }
+                },
+                "required": [
+                  "uid",
+                  "version",
+                  "active_id",
+                  "operation_uid",
+                  "active_backup_uid",
+                  "target_backup_uid",
+                  "confirm",
+                  "confirmation_text"
+                ]
+              },
+              "example": {
+                "uid": "0123456789abcdef0123456789abcdef",
+                "version": 1,
+                "active_id": "1",
+                "operation_uid": "11111111111111111111111111111111",
+                "active_backup_uid": "22222222222222222222222222222222",
+                "target_backup_uid": "33333333333333333333333333333333",
+                "confirm": true,
+                "confirmation_text": "RESTORE"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Activate a master copy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
     },
     "/api/commands": {
       "post": {
-        "summary": "Dispatch an existing cleaning command",
-        "description": "This reference documents room_clean and area_clean only. The JSON body must include the current map context. Check /api/status for completion; accepted means dispatched.",
-        "parameters": [{"name": "X-Zigma-Request", "in": "header", "required": true, "schema": {"type": "string", "enum": ["1"]}}],
-        "requestBody": {"required": true, "content": {"application/json": {"schema": {"oneOf": [{"$ref": "#/components/schemas/RoomClean"}, {"$ref": "#/components/schemas/AreaClean"}]}}}},
-        "responses": {"200": {"description": "Command dispatched", "content": {"application/json": {"schema": {"type": "object", "properties": {"accepted": {"type": "boolean"}, "dispatched_at": {"type": "integer"}, "result": {"type": "string"}, "mode": {"type": "string"}}}}}}, "400": {"description": "Invalid command or stale map context"}, "401": {"description": "Missing or invalid Bearer token"}, "415": {"description": "Content-Type or X-Zigma-Request missing"}}
+        "tags": [
+          "Cleaning and navigation"
+        ],
+        "summary": "Dispatch a cleaning, navigation, room or zone command",
+        "description": "Every action below has its own fields. Check live capabilities and current map/room context. HTTP 200 confirms dispatch only, not physical completion.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CommandClean"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandPause"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandResume"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandDock"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandSetfan"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandSetwater"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandSetoption"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandGoto"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandAreaClean"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandSetForbidden"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandRoomClean"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandRoomSplit"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandRoomMerge"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dispatch a cleaning, navigation, room or zone command.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dispatch"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "400": {
+            "description": "Invalid action, fields, state, stale map or unavailable adapter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Manual control is active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules": {
+      "get": {
+        "tags": [
+          "Schedules"
+        ],
+        "summary": "Read weekly schedules and cron state",
+        "description": "Includes items and available songs.",
+        "responses": {
+          "200": {
+            "description": "Read weekly schedules and cron state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Schedule"
+                      }
+                    },
+                    "songs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "installed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Schedules"
+        ],
+        "summary": "Replace weekly schedules",
+        "description": "Send the complete items array. Up to 24 jobs; day values are 0–6, robot-local time. Reboot and restore_master require confirm_action true.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Schedule"
+                    },
+                    "maxItems": 24
+                  }
+                },
+                "required": [
+                  "items"
+                ]
+              },
+              "example": {
+                "items": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replace weekly schedules.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Schedule"
+                      }
+                    },
+                    "installed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "400": {
+            "description": "Invalid schedule or unsupported action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedules/{id}/run": {
+      "post": {
+        "tags": [
+          "Schedules"
+        ],
+        "summary": "Run a due schedule from cron",
+        "description": "Internal cron callback: the schedule must be enabled, due in the current minute and not already started today.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Numeric schedule ID.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Run a due schedule from cron.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "Disabled, outside due minute or already started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "tags": [
+          "Settings and access"
+        ],
+        "summary": "Read robot settings",
+        "description": "Includes local language, timezone, units, options and experimental feature gates.",
+        "responses": {
+          "200": {
+            "description": "Read robot settings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings and access"
+        ],
+        "summary": "Apply one setting action",
+        "description": "The action-specific request variants below specify value rules. Robot hardware settings may require later telemetry confirmation.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SettingName"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingTimezone"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingLanguage"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingAreaUnit"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingNtpServer"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingNtpSync"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingVolume"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingOverRidge"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingContinueClean"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingYMop"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingDnd"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingExperimentalAutoWakeup"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingExperimentalManualControl"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Apply one setting action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "400": {
+            "description": "Unknown action or invalid value.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/access-key": {
+      "put": {
+        "tags": [
+          "Settings and access"
+        ],
+        "summary": "Change the robot access password",
+        "description": "The current Bearer password and current_key must match. New password: 12–128 printable characters without spaces. Update clients after success.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "current_key": {
+                    "type": "string"
+                  },
+                  "new_key": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "current_key",
+                  "new_key"
+                ]
+              },
+              "example": {
+                "current_key": "existing-password",
+                "new_key": "new-long-password"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Change the robot access password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "changed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "changed"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "400": {
+            "description": "Current or new password invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ssh-keys": {
+      "post": {
+        "tags": [
+          "Settings and access"
+        ],
+        "summary": "Add one SSH public key",
+        "description": "An OpenSSH public key, at most 8 KB; existing keys are retained.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "public_key": {
+                    "type": "string",
+                    "description": "One OpenSSH public key, not a private key.",
+                    "maxLength": 8192
+                  }
+                },
+                "required": [
+                  "public_key"
+                ]
+              },
+              "example": {
+                "public_key": "ecdsa-sha2-nistp256 AAAA... comment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Add one SSH public key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "added": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "400": {
+            "description": "Invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SSH-key adapter unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/voices": {
+      "get": {
+        "tags": [
+          "Voices"
+        ],
+        "summary": "List voice files",
+        "description": "Installed voice names and replacement status.",
+        "responses": {
+          "200": {
+            "description": "List voice files.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Voices"
+        ],
+        "summary": "Replace one voice",
+        "description": "Upload complete MP3 bytes encoded as base64, maximum 512 KB decoded. Original voice is backed up.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "data": {
+                    "type": "string",
+                    "description": "Base64-encoded complete MP3.",
+                    "format": "byte"
+                  }
+                },
+                "required": [
+                  "name",
+                  "data"
+                ]
+              },
+              "example": {
+                "name": "voice.mp3",
+                "data": "<base64 MP3>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replace one voice.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "400": {
+            "description": "Invalid name or MP3.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Write or free-space failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/voices/{name}": {
+      "get": {
+        "tags": [
+          "Voices"
+        ],
+        "summary": "Download a voice",
+        "description": "Returns the selected MP3 file, not JSON.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Existing voice filename.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MP3 audio file.",
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "404": {
+            "description": "Voice unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/voices/restore": {
+      "post": {
+        "tags": [
+          "Voices"
+        ],
+        "summary": "Restore an original voice",
+        "description": "Restores the backed-up factory voice file.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "example": {
+                "name": "voice.mp3"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Restore an original voice.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "400": {
+            "description": "Original voice unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telegram": {
+      "get": {
+        "tags": [
+          "Telegram"
+        ],
+        "summary": "Read Telegram integration state",
+        "description": "Does not reveal the saved bot token.",
+        "responses": {
+          "200": {
+            "description": "Read Telegram integration state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Telegram"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Telegram"
+        ],
+        "summary": "Save Telegram options",
+        "description": "Set bot token and notification toggles. Empty token retains the configured token.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "description": "Bot token; leave empty to retain existing."
+                  },
+                  "finished": {
+                    "type": "boolean"
+                  },
+                  "errors": {
+                    "type": "boolean"
+                  },
+                  "map": {
+                    "type": "boolean"
+                  },
+                  "activity": {
+                    "type": "boolean"
+                  },
+                  "battery": {
+                    "type": "boolean"
+                  },
+                  "system": {
+                    "type": "boolean"
+                  },
+                  "commands": {
+                    "type": "boolean"
+                  },
+                  "docking": {
+                    "type": "boolean"
+                  }
+                },
+                "description": "Telegram notification options."
+              },
+              "example": {
+                "token": "",
+                "finished": true,
+                "errors": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Save Telegram options.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Telegram"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "400": {
+            "description": "Invalid token or configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telegram/link": {
+      "post": {
+        "tags": [
+          "Telegram"
+        ],
+        "summary": "Start bot link",
+        "description": "Generates a time-limited link code after a valid token has been saved.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Start bot link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Telegram"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "Token missing or request already active.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/telegram/test": {
+      "post": {
+        "tags": [
+          "Telegram"
+        ],
+        "summary": "Queue a test notification",
+        "description": "Requires an already linked chat.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Queue a test notification.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Telegram"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "Chat not linked or message pending.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manual/wake": {
+      "post": {
+        "tags": [
+          "Experimental manual control"
+        ],
+        "summary": "Wake a sleeping robot",
+        "description": "Experimental auto wakeup must be enabled and the robot must be sleeping with recent status.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Wake a sleeping robot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "State, session or lease not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manual/start": {
+      "post": {
+        "tags": [
+          "Experimental manual control"
+        ],
+        "summary": "Start a held manual direction",
+        "description": "Experimental manual control; requires awake Standby and no active session. Keep the button held and renew the short lease.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "forward",
+                      "backward",
+                      "left",
+                      "right"
+                    ]
+                  }
+                },
+                "required": [
+                  "direction"
+                ]
+              },
+              "example": {
+                "direction": "forward"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Start a held manual direction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "State, session or lease not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manual/renew": {
+      "post": {
+        "tags": [
+          "Experimental manual control"
+        ],
+        "summary": "Renew a manual lease",
+        "description": "Session and strictly increasing sequence; heartbeat expires after a short interval.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "session": {
+                    "type": "string"
+                  },
+                  "sequence": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "session",
+                  "sequence"
+                ]
+              },
+              "example": {
+                "session": "current-session-id",
+                "sequence": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Renew a manual lease.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "State, session or lease not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manual/status": {
+      "post": {
+        "tags": [
+          "Experimental manual control"
+        ],
+        "summary": "Read a manual session",
+        "description": "Returns current manual movement state for the matching session.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "session": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "session"
+                ]
+              },
+              "example": {
+                "session": "current-session-id"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read a manual session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "State, session or lease not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manual/stop": {
+      "post": {
+        "tags": [
+          "Experimental manual control"
+        ],
+        "summary": "Stop a manual session",
+        "description": "Release the direction immediately for the matching session.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "session": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "session"
+                ]
+              },
+              "example": {
+                "session": "current-session-id"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stop a manual session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "State, session or lease not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
   "components": {
-    "securitySchemes": {"robotPassword": {"type": "http", "scheme": "bearer", "description": "Robot access password. The web interface stores it in sessionStorage and sends it as a header; browser navigation does not attach it."}},
+    "securitySchemes": {
+      "robotPassword": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Robot access password. The browser web interface stores it in sessionStorage and adds this header to its fetch requests; opening an endpoint in the address bar does not send it."
+      }
+    },
     "schemas": {
-      "MapOrigin": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer"}},
-      "MapContext": {"type": "object", "required": ["map_id", "width", "height", "map_origin"], "properties": {"map_id": {"type": "string"}, "width": {"type": "integer"}, "height": {"type": "integer"}, "map_origin": {"$ref": "#/components/schemas/MapOrigin"}}},
-      "RoomContext": {"allOf": [{"$ref": "#/components/schemas/MapContext"}, {"type": "object", "required": ["room_signature"], "properties": {"room_signature": {"type": "string"}}}]},
-      "Rectangle": {"type": "object", "required": ["x", "y", "width", "height"], "properties": {"x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0}, "width": {"type": "integer", "minimum": 2}, "height": {"type": "integer", "minimum": 2}}},
-      "RoomClean": {"type": "object", "required": ["action", "map_context", "rooms"], "properties": {"action": {"type": "string", "enum": ["room_clean"]}, "map_context": {"$ref": "#/components/schemas/RoomContext"}, "rooms": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"type": "object", "required": ["room_id", "times"], "properties": {"room_id": {"type": "integer"}, "times": {"type": "integer", "minimum": 1, "maximum": 3}}}}}},
-      "AreaClean": {"type": "object", "required": ["action", "map_context", "rects"], "properties": {"action": {"type": "string", "enum": ["area_clean"]}, "map_context": {"$ref": "#/components/schemas/MapContext"}, "rects": {"type": "array", "minItems": 1, "maxItems": 5, "description": "Actual maximum is capabilities.area_clean_max from /api/status.", "items": {"$ref": "#/components/schemas/Rectangle"}}}}
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable error message."
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Point": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "description": "Map grid coordinates."
+      },
+      "MapOrigin": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "description": "Grid-cell origin."
+        },
+        "description": "The current two-coordinate map origin.",
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "MapContext": {
+        "type": "object",
+        "properties": {
+          "map_id": {
+            "type": "string",
+            "description": "Current map identifier."
+          },
+          "width": {
+            "type": "integer",
+            "description": "Map width in grid cells."
+          },
+          "height": {
+            "type": "integer",
+            "description": "Map height in grid cells."
+          },
+          "map_origin": {
+            "$ref": "#/components/schemas/MapOrigin"
+          }
+        },
+        "required": [
+          "map_id",
+          "width",
+          "height",
+          "map_origin"
+        ],
+        "description": "Copy these fields from the current GET /api/map response. Stale contexts are rejected."
+      },
+      "RoomContext": {
+        "type": "object",
+        "properties": {
+          "map_id": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "map_origin": {
+            "$ref": "#/components/schemas/MapOrigin"
+          },
+          "room_signature": {
+            "type": "string",
+            "description": "Current room-layout signature."
+          }
+        },
+        "required": [
+          "map_id",
+          "width",
+          "height",
+          "map_origin",
+          "room_signature"
+        ],
+        "description": "Copy the entire map_context from GET /api/rooms. Room edits change its signature."
+      },
+      "Rectangle": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "integer",
+            "description": "Left edge in map grid cells.",
+            "minimum": 0
+          },
+          "y": {
+            "type": "integer",
+            "description": "Top edge in map grid cells.",
+            "minimum": 0
+          },
+          "width": {
+            "type": "integer",
+            "description": "Width in map grid cells.",
+            "minimum": 2
+          },
+          "height": {
+            "type": "integer",
+            "description": "Height in map grid cells.",
+            "minimum": 2
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "description": "Must fit inside the current map. These are map grid cells, not zigmactl native-control units."
+      },
+      "ZoneFlags": {
+        "type": "object",
+        "properties": {
+          "can_clean": {
+            "type": "boolean",
+            "description": "Whether vacuuming is allowed; false forbids it."
+          },
+          "can_mop": {
+            "type": "boolean",
+            "description": "Whether mopping is allowed; false forbids it."
+          }
+        },
+        "required": [
+          "can_clean",
+          "can_mop"
+        ],
+        "description": "At least one operation must be forbidden."
+      },
+      "Dispatch": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "description": "True means the command was dispatched, not completed."
+          },
+          "dispatched_at": {
+            "type": "integer",
+            "description": "Unix timestamp of dispatch."
+          },
+          "result": {
+            "type": "string",
+            "description": "simulated or delivered_to_local_queue."
+          },
+          "mode": {
+            "type": "string",
+            "description": "demo or commands."
+          }
+        },
+        "required": [
+          "accepted",
+          "dispatched_at",
+          "result",
+          "mode"
+        ]
+      },
+      "Map": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "map_id": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "map_origin": {
+            "$ref": "#/components/schemas/MapOrigin"
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {},
+              "description": "Current forbidden polygons or virtual walls."
+            }
+          }
+        },
+        "additionalProperties": true,
+        "description": "Current map frame. Some fields are absent when no map is available."
+      },
+      "Room": {
+        "type": "object",
+        "properties": {
+          "room_id": {
+            "type": "integer",
+            "description": "Native ID for the current layout; not stable after edits."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "description": "Room outline."
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "room_id",
+          "points"
+        ]
+      },
+      "Rooms": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Check before using room commands."
+          },
+          "editable": {
+            "type": "boolean",
+            "description": "Requires idle/docked robot, link and no error."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why rooms are unavailable."
+          },
+          "map_id": {
+            "type": "string"
+          },
+          "map_context": {
+            "$ref": "#/components/schemas/RoomContext"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Room"
+            }
+          },
+          "operation": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true,
+            "description": "Pending or resolved room edit."
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "available",
+          "editable"
+        ]
+      },
+      "Status": {
+        "type": "object",
+        "properties": {
+          "working_status": {
+            "type": "string",
+            "description": "Robot work state."
+          },
+          "error": {
+            "type": "string",
+            "description": "Reported robot error."
+          },
+          "fresh": {
+            "type": "boolean",
+            "description": "Status comes from recent native reports."
+          },
+          "command_feedback": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true,
+            "description": "Dispatch and outcome feedback; inspect before retrying."
+          },
+          "capabilities": {
+            "type": "object",
+            "properties": {
+              "area_clean_max": {
+                "type": "integer",
+                "description": "Maximum rectangles in one area_clean request; 1 to 5.",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "area_clean": {
+                "type": "boolean"
+              },
+              "rooms": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true,
+            "description": "Actual capability gates for this robot/firmware."
+          }
+        },
+        "additionalProperties": true,
+        "description": "Live and cached state; inspect freshness and feedback separately."
+      },
+      "Schedule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Existing schedule ID when editing; omit to create."
+          },
+          "label": {
+            "type": "string",
+            "description": "Name, 1–72 characters.",
+            "minLength": 1,
+            "maxLength": 72
+          },
+          "time": {
+            "type": "string",
+            "description": "Robot-local HH:MM time.",
+            "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "description": "Weekday 0–6; no duplicates.",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "minItems": 1,
+            "maxItems": 7
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "action": {
+            "type": "string",
+            "description": "clean, dock, reboot, restore_master, random_song, play_song or custom_command.",
+            "enum": [
+              "clean",
+              "dock",
+              "reboot",
+              "restore_master",
+              "random_song",
+              "play_song",
+              "custom_command"
+            ]
+          },
+          "fan_power": {
+            "type": "integer",
+            "description": "For clean; 1–3.",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "song": {
+            "type": "string",
+            "description": "For play_song: MP3/WAV name from songs or absolute robot path."
+          },
+          "command": {
+            "type": "string",
+            "description": "For custom_command: validated single-line command, up to 256 characters."
+          },
+          "master_uid": {
+            "type": "string",
+            "description": "For restore_master."
+          },
+          "master_revision": {
+            "type": "string",
+            "description": "Optional expected master revision."
+          },
+          "confirm_action": {
+            "type": "boolean",
+            "description": "Required true for reboot and restore_master."
+          }
+        },
+        "required": [
+          "label",
+          "time",
+          "days",
+          "enabled"
+        ],
+        "description": "Robot-local weekly schedule. Maximum 24 items."
+      },
+      "Telegram": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "token_configured": {
+            "type": "boolean"
+          },
+          "linked": {
+            "type": "boolean"
+          },
+          "result": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "description": "Telegram settings and link/test state; bot token is not returned."
+      },
+      "VoiceList": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true,
+        "description": "Voice listing and replacement status."
+      },
+      "Catalog": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": true
+            }
+          }
+        },
+        "additionalProperties": true,
+        "description": "Catalog; fields vary with available firmware data."
+      },
+      "CommandClean": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "clean"
+            ]
+          },
+          "clean_mode": {
+            "type": "string",
+            "description": "vacuum (default) or mop.",
+            "enum": [
+              "vacuum",
+              "mop"
+            ]
+          },
+          "fan_power": {
+            "type": "integer",
+            "description": "Vacuum suction 1–3; default from agent.",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "water_level": {
+            "type": "integer",
+            "description": "Mop water flow 1–3; default from agent.",
+            "minimum": 1,
+            "maximum": 3
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Start full cleaning; choose fan_power for vacuuming or water_level for mopping.",
+        "example": {
+          "action": "clean",
+          "clean_mode": "vacuum",
+          "fan_power": 2
+        }
+      },
+      "CommandPause": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "pause"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Pause the current activity.",
+        "example": {
+          "action": "pause"
+        }
+      },
+      "CommandResume": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "resume"
+            ]
+          },
+          "clean_mode": {
+            "type": "string",
+            "description": "vacuum or mop.",
+            "enum": [
+              "vacuum",
+              "mop"
+            ]
+          },
+          "fan_power": {
+            "type": "integer",
+            "description": "Vacuum suction 1–3.",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "water_level": {
+            "type": "integer",
+            "description": "Mop water flow 1–3.",
+            "minimum": 1,
+            "maximum": 3
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Resume cleaning; optional mode and power/water settings follow the same rules as clean.",
+        "example": {
+          "action": "resume"
+        }
+      },
+      "CommandDock": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "dock"
+            ]
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Return to the charging dock. Dispatch can include a guarded wake sequence.",
+        "example": {
+          "action": "dock"
+        }
+      },
+      "CommandSetfan": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "setfan"
+            ]
+          },
+          "fan_power": {
+            "type": "integer",
+            "description": "Suction level 1–3.",
+            "minimum": 1,
+            "maximum": 3
+          }
+        },
+        "required": [
+          "action",
+          "fan_power"
+        ],
+        "description": "Set fan power without starting or resuming cleaning.",
+        "example": {
+          "action": "setfan",
+          "fan_power": 2
+        }
+      },
+      "CommandSetwater": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "setwater"
+            ]
+          },
+          "water_level": {
+            "type": "integer",
+            "description": "Water flow 1–3.",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "recheck": {
+            "type": "boolean",
+            "description": "In demo mode, simulate accessory re-detection; on a robot the water command itself prompts detection."
+          }
+        },
+        "required": [
+          "action",
+          "water_level"
+        ],
+        "description": "Set water flow without starting or resuming cleaning.",
+        "example": {
+          "action": "setwater",
+          "water_level": 2
+        }
+      },
+      "CommandSetoption": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "setoption"
+            ]
+          },
+          "y_mop": {
+            "type": "boolean",
+            "description": "Enable or disable Y-pattern mopping."
+          },
+          "dnd": {
+            "type": "boolean",
+            "description": "Enable or disable Do not disturb."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Provide exactly one boolean field: y_mop or dnd; no other option field is accepted.",
+        "example": {
+          "action": "setoption",
+          "dnd": true
+        }
+      },
+      "CommandGoto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "goto"
+            ]
+          },
+          "map_context": {
+            "$ref": "#/components/schemas/MapContext"
+          },
+          "x": {
+            "type": "integer",
+            "description": "Destination X in current map grid cells."
+          },
+          "y": {
+            "type": "integer",
+            "description": "Destination Y in current map grid cells."
+          }
+        },
+        "required": [
+          "action",
+          "map_context",
+          "x",
+          "y"
+        ],
+        "description": "Navigate to a point on the current map. Dispatch does not confirm arrival.",
+        "example": {
+          "action": "goto",
+          "map_context": {
+            "map_id": "current-map-id",
+            "width": 200,
+            "height": 200,
+            "map_origin": [
+              0,
+              0
+            ]
+          },
+          "x": 40,
+          "y": 60
+        }
+      },
+      "CommandAreaClean": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "area_clean"
+            ]
+          },
+          "map_context": {
+            "$ref": "#/components/schemas/MapContext"
+          },
+          "rects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rectangle"
+            },
+            "description": "One to capabilities.area_clean_max rectangles (maximum five).",
+            "minItems": 1,
+            "maxItems": 5
+          },
+          "rect": {
+            "$ref": "#/components/schemas/Rectangle"
+          }
+        },
+        "required": [
+          "action",
+          "map_context"
+        ],
+        "description": "Clean ad hoc rectangles in one session. Supply rects or the legacy single rect. Areas are not saved or named; unknown builds accept one rectangle.",
+        "example": {
+          "action": "area_clean",
+          "map_context": {
+            "map_id": "current-map-id",
+            "width": 200,
+            "height": 200,
+            "map_origin": [
+              0,
+              0
+            ]
+          },
+          "rects": [
+            {
+              "x": 20,
+              "y": 30,
+              "width": 25,
+              "height": 20
+            }
+          ]
+        }
+      },
+      "CommandSetForbidden": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "set_forbidden"
+            ]
+          },
+          "map_context": {
+            "$ref": "#/components/schemas/MapContext"
+          },
+          "base_zones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": true
+            },
+            "description": "Exact current map.zones snapshot to prevent stale edits."
+          },
+          "operation": {
+            "type": "string",
+            "description": "add, update or delete.",
+            "enum": [
+              "add",
+              "update",
+              "delete"
+            ]
+          },
+          "index": {
+            "type": "integer",
+            "description": "Existing zone index for update/delete; required for those operations."
+          },
+          "rect": {
+            "$ref": "#/components/schemas/Rectangle"
+          },
+          "flags": {
+            "$ref": "#/components/schemas/ZoneFlags"
+          },
+          "kind": {
+            "type": "string",
+            "description": "virtual_wall for a wall operation.",
+            "enum": [
+              "virtual_wall"
+            ]
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "description": "Two endpoints for a virtual wall.",
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "action",
+          "map_context",
+          "base_zones",
+          "operation"
+        ],
+        "description": "Edit one forbidden polygon or virtual wall. add/update polygon uses rect and flags; virtual_wall uses kind and line. Delete uses index. The current map and variant must support editable zones.",
+        "example": {
+          "action": "set_forbidden",
+          "operation": "add",
+          "map_context": {
+            "map_id": "current-map-id",
+            "width": 200,
+            "height": 200,
+            "map_origin": [
+              0,
+              0
+            ]
+          },
+          "base_zones": [],
+          "rect": {
+            "x": 20,
+            "y": 30,
+            "width": 25,
+            "height": 20
+          },
+          "flags": {
+            "can_clean": false,
+            "can_mop": false
+          }
+        }
+      },
+      "CommandRoomClean": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "room_clean"
+            ]
+          },
+          "map_context": {
+            "$ref": "#/components/schemas/RoomContext"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "room_id": {
+                  "type": "integer",
+                  "description": "Current native room ID."
+                },
+                "times": {
+                  "type": "integer",
+                  "description": "Repeat count, defaults to 1.",
+                  "minimum": 1,
+                  "maximum": 3
+                }
+              },
+              "required": [
+                "room_id"
+              ]
+            },
+            "description": "Select 1–16 native rooms.",
+            "minItems": 1,
+            "maxItems": 16
+          }
+        },
+        "required": [
+          "action",
+          "map_context",
+          "rooms"
+        ],
+        "description": "Clean selected native rooms. GET /api/rooms must report available; copy its map_context exactly.",
+        "example": {
+          "action": "room_clean",
+          "map_context": {
+            "map_id": "current-map-id",
+            "width": 200,
+            "height": 200,
+            "map_origin": [
+              0,
+              0
+            ],
+            "room_signature": "current-signature"
+          },
+          "rooms": [
+            {
+              "room_id": 1,
+              "times": 1
+            }
+          ]
+        }
+      },
+      "CommandRoomSplit": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "room_split"
+            ]
+          },
+          "map_context": {
+            "$ref": "#/components/schemas/RoomContext"
+          },
+          "room_id": {
+            "type": "integer",
+            "description": "Current native room ID."
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "description": "Two endpoints across the room, in current map grid cells.",
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "action",
+          "map_context",
+          "room_id",
+          "line"
+        ],
+        "description": "Split one native room across a line; edit/save confirmation and changed geometry are reported asynchronously.",
+        "example": {
+          "action": "room_split",
+          "map_context": {
+            "map_id": "current-map-id",
+            "width": 200,
+            "height": 200,
+            "map_origin": [
+              0,
+              0
+            ],
+            "room_signature": "current-signature"
+          },
+          "room_id": 1,
+          "line": [
+            {
+              "x": 30,
+              "y": 20
+            },
+            {
+              "x": 30,
+              "y": 80
+            }
+          ]
+        }
+      },
+      "CommandRoomMerge": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "Command selector.",
+            "enum": [
+              "room_merge"
+            ]
+          },
+          "map_context": {
+            "$ref": "#/components/schemas/RoomContext"
+          },
+          "room_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "description": "Current native room ID."
+            },
+            "description": "Exactly two distinct touching rooms.",
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "action",
+          "map_context",
+          "room_ids"
+        ],
+        "description": "Merge two native rooms; edit/save confirmation and changed geometry are reported asynchronously.",
+        "example": {
+          "action": "room_merge",
+          "map_context": {
+            "map_id": "current-map-id",
+            "width": 200,
+            "height": 200,
+            "map_origin": [
+              0,
+              0
+            ],
+            "room_signature": "current-signature"
+          },
+          "room_ids": [
+            1,
+            2
+          ]
+        }
+      },
+      "SettingName": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "name"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Robot name, 1–48 ASCII letters/digits/spaces/hyphens."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Robot name, 1–48 ASCII letters/digits/spaces/hyphens.",
+        "example": {
+          "action": "name",
+          "value": "Vacuum"
+        }
+      },
+      "SettingTimezone": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "timezone"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Installed TZif zone name, such as Europe/Madrid."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Installed TZif zone name, such as Europe/Madrid.",
+        "example": {
+          "action": "timezone",
+          "value": "Europe/Madrid"
+        }
+      },
+      "SettingLanguage": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "language"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Installed web language code, such as en, de, es or ru."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Installed web language code, such as en, de, es or ru.",
+        "example": {
+          "action": "language",
+          "value": "en"
+        }
+      },
+      "SettingAreaUnit": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "area_unit"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Area display unit: m2 or ft2."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Area display unit: m2 or ft2.",
+        "example": {
+          "action": "area_unit",
+          "value": "m2"
+        }
+      },
+      "SettingNtpServer": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "ntp_server"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "NTP host name, 1–253 bytes."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "NTP host name, 1–253 bytes.",
+        "example": {
+          "action": "ntp_server",
+          "value": "pool.ntp.org"
+        }
+      },
+      "SettingNtpSync": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "ntp_sync"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Trigger clock synchronization; value may be empty."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Trigger clock synchronization; value may be empty.",
+        "example": {
+          "action": "ntp_sync",
+          "value": ""
+        }
+      },
+      "SettingVolume": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "volume"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Voice volume 0–100 as a decimal string."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Voice volume 0–100 as a decimal string.",
+        "example": {
+          "action": "volume",
+          "value": "50"
+        }
+      },
+      "SettingOverRidge": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "over_ridge"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Boolean string true or false."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Boolean string true or false.",
+        "example": {
+          "action": "over_ridge",
+          "value": "true"
+        }
+      },
+      "SettingContinueClean": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "continue_clean"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Boolean string true or false."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Boolean string true or false.",
+        "example": {
+          "action": "continue_clean",
+          "value": "true"
+        }
+      },
+      "SettingYMop": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "y_mop"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Boolean string true or false."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Boolean string true or false.",
+        "example": {
+          "action": "y_mop",
+          "value": "true"
+        }
+      },
+      "SettingDnd": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "dnd"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Boolean string true or false."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Boolean string true or false.",
+        "example": {
+          "action": "dnd",
+          "value": "true"
+        }
+      },
+      "SettingExperimentalAutoWakeup": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "experimental_auto_wakeup"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Boolean string true or false; experimental control."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Boolean string true or false; experimental control.",
+        "example": {
+          "action": "experimental_auto_wakeup",
+          "value": "false"
+        }
+      },
+      "SettingExperimentalManualControl": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "experimental_manual_control"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Boolean string true or false; experimental control."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Boolean string true or false; experimental control.",
+        "example": {
+          "action": "experimental_manual_control",
+          "value": "false"
+        }
+      }
     }
   }
 }

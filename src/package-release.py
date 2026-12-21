@@ -6,6 +6,8 @@ import hashlib
 import re
 import runpy
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -23,6 +25,8 @@ def sha256(path):
 
 
 def stage_package(root, label="dev"):
+    subprocess.run([sys.executable, str(REPO / 'src/web/generate-api-docs.py'), '--check'],
+                   check=True)
     def copy(source, destination):
         if not source.is_file() or source.is_symlink():
             raise ValueError(f'Missing regular package input: {source}')
