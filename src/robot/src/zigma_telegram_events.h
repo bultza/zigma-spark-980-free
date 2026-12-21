@@ -113,7 +113,7 @@ static void tg_events_observe(cJSON *s, time_t now, bool baseline) {
             tg_low_at = 0;
             if (cJSON_IsTrue(get(tg_config, "battery"))) {
                 char text[80];
-                snprintf(text, sizeof text, "Low battery · %d%%", battery);
+                snprintf(text, sizeof text, tg_phrase("Low battery · %d%%"), battery);
                 tg_notice(text);
             }
         }

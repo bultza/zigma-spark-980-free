@@ -2202,6 +2202,7 @@ static cJSON *settings_json(void) {
         zigma_zone_apply(current_zone);
     }
     setstr(o, "robot_name", str(state, "robot_name", robot));
+    setstr(o, "language", str(state, "language", "en"));
     setbool(o, "editable", !strcmp(mode, "demo") || settings_bin);
     setbool(o, "simulated", !strcmp(mode, "demo"));
     experimental_view(o, true);
@@ -2279,7 +2280,8 @@ static bool settings_apply(cJSON *input, char *error, size_t cap) {
         return true;
     }
 
-    bool local = !strcmp(action, "area_unit"), option = !strcmp(action, "volume") ||
+    bool language = !strcmp(action, "language");
+    bool local = language || !strcmp(action, "area_unit"), option = !strcmp(action, "volume") ||
                                                         !strcmp(action, "over_ridge") ||
                                                         !strcmp(action, "continue_clean");
     if (strcmp(action, "name") && strcmp(action, "timezone") && strcmp(action, "ntp_server") &&
@@ -2327,6 +2329,9 @@ static bool settings_apply(cJSON *input, char *error, size_t cap) {
         bool valid = fread(magic, 1, 4, zf) == 4 && !memcmp(magic, "TZif", 4);
         fclose(zf);
         if (!valid)
+            goto invalid;
+    } else if (language) {
+        if (strcmp(value, "en") && strcmp(value, "es") && strcmp(value, "de"))
             goto invalid;
     } else if (local) {
         if (strcmp(value, "m2") && strcmp(value, "ft2"))

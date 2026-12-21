@@ -4,6 +4,7 @@
 #include "zigma_errors.h"
 static const char *telegram_curl = NULL, *telegram_ca = NULL;
 static cJSON *tg_config;
+#include "zigma_telegram_i18n.h"
 static char tg_ram[256], tg_code[33], tg_result[160] = "Not configured";
 static time_t tg_expires, tg_since, tg_next, tg_poll, tg_session, tg_last_finish;
 static long long tg_offset;
@@ -512,7 +513,7 @@ static bool tg_enqueue(const char *message, time_t session) {
         return false;
     }
     cJSON *o = cJSON_CreateObject();
-    setstr(o, "text", message);
+    setstr(o, "text", tg_phrase(message));
     setnum(o, "created", time(NULL));
     /* Snapshot now: later cleans must never replace an earlier notification's map. */
     char id[33], p[512];
@@ -545,8 +546,8 @@ static bool tg_error_enqueue(const char *message, cJSON *status, time_t now) {
             attached = true;
         }
     }
-    snprintf(caption, sizeof caption, "%s\n%s", message,
-             attached ? "Map: cached position." : "Robot location unavailable.");
+    snprintf(caption, sizeof caption, "%s\n%s", str(job, "text", message),
+             tg_phrase(attached ? "Map: cached position." : "Robot location unavailable."));
     setstr(job, "text", caption);
     return true;
 }
@@ -748,17 +749,18 @@ static bool tg_clean_report(cJSON *s, bool partial) {
         partial ? "Partial cleaning report · Returning to dock / charging; completion not confirmed"
                 : "Cleaning finished";
     if (stats)
-        snprintf(message, sizeof message, "%s\n%.1f %s · %.0f min · Battery %d%%", title,
+        snprintf(message, sizeof message, tg_phrase("%s\n%.1f %s · %.0f min · Battery %d%%"), tg_phrase(title),
                  area * (feet ? 10.7639104 : 1), feet ? "ft²" : "m²", seconds / 60,
                  num(s, "battery_level", 0));
     else
-        snprintf(message, sizeof message, "%s\nStatistics unavailable", title);
+        snprintf(message, sizeof message, "%s\n%s", tg_phrase(title), tg_phrase("Statistics unavailable"));
     if (tg_enqueue(message, tg_session)) {
         int last = cJSON_GetArraySize(tg_queue) - 1;
         cJSON *job = cJSON_GetArrayItem(tg_queue, last);
         setnum(job, "session_id", tg_session);
         setbool(job, "partial_report", partial);
         setnum(job, "finish_at", partial ? 0 : num(s, "clean_finished_at", 0));
+        setnum(job, "battery_level", num(s, "battery_level", 0));
         if (stats) {
             setnum(job, "clean_area_m2", area);
             setnum(job, "clean_time_s", seconds);
@@ -849,8 +851,13 @@ static void tg_observe(cJSON *s, time_t now) {
     if (cJSON_IsTrue(get(tg_config, "enabled")) && error_changed &&
         cJSON_IsTrue(get(tg_config, "errors"))) {
         char detail[512];
-        zigma_error_text(detail, sizeof detail, error, error_name);
-        snprintf(message, sizeof message, "Robot error\n%s", detail);
+        if (tg_language() && error > 0)
+            snprintf(detail, sizeof detail, tg_phrase("Error code %d. Check the web for details."), error);
+        else if (tg_language())
+            snprintf(detail, sizeof detail, "%s", tg_phrase("Check the web for error details."));
+        else
+            zigma_error_text(detail, sizeof detail, error, error_name);
+        snprintf(message, sizeof message, "%s\n%s", tg_phrase("Robot error"), detail);
         tg_error_announced = tg_error_enqueue(message, s, now);
     }
     bool error_clear = error == 0 || (error < 0 && !strcmp(error_name, "NoError"));

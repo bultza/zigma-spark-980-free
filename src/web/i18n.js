@@ -35,7 +35,12 @@ async function startI18n(){
   const codes=await loadJson('/languages.json');
   if(Array.isArray(codes)&&codes.includes('en'))zigmaI18n.languages=[...new Set(codes.filter(code=>typeof code==='string'&&/^[a-z]{2}$/.test(code)))].map(code=>({code,name:languageName(code)})).sort((a,b)=>a.code==='en'?-1:b.code==='en'?1:a.name.localeCompare(b.name));
  }catch(error){console.warn(error);}
- const requested=localStorage.getItem('zigma-language')||'en';
+ let requested=localStorage.getItem('zigma-language')||'en';
+ try{
+  const key=sessionStorage.getItem('zigma-key')||'';
+  const response=await fetch('/api/settings',{headers:{...(key?{Authorization:`Bearer ${key}`}:{})}});
+  if(response.ok){const settings=await response.json();if(zigmaI18n.languages.some(item=>item.code===settings.language))requested=settings.language;}
+ }catch(error){console.warn(error);}
  if(zigmaI18n.languages.some(item=>item.code===requested))zigmaI18n.language=requested;
  if(zigmaI18n.language!=='en'){
   try{zigmaI18n.current=await loadJson(`/lang-${zigmaI18n.language}.json`);}catch(error){console.warn(error);}
@@ -45,7 +50,20 @@ async function startI18n(){
  if(select){
   for(const item of zigmaI18n.languages){const option=document.createElement('option');option.value=item.code;option.textContent=item.name;select.append(option);}
   select.value=zigmaI18n.language;
-  select.addEventListener('change',()=>{localStorage.setItem('zigma-language',select.value);location.reload();});
+  select.addEventListener('change',async()=>{
+   const language=select.value;
+   select.disabled=true;
+   try{
+    const key=sessionStorage.getItem('zigma-key')||'';
+    const response=await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json','X-Zigma-Request':'1',...(key?{Authorization:`Bearer ${key}`}:{})},body:JSON.stringify({action:'language',value:language})});
+    if(!response.ok)throw new Error(`Language setting: ${response.status}`);
+    localStorage.setItem('zigma-language',language);location.reload();
+   }catch(error){
+    select.disabled=false;select.value=zigmaI18n.language;console.error(error);
+    const result=document.getElementById('settings-result');
+    if(result){result.textContent={en:'Could not save the robot language. Check access and try again.',es:'No se pudo guardar el idioma del robot. Comprueba el acceso e inténtalo de nuevo.',de:'Die Robotersprache konnte nicht gespeichert werden. Prüfe den Zugriff und versuche es erneut.'}[zigmaI18n.language]||'Could not save the robot language.';result.classList.remove('hidden');}
+   }
+  });
  }
  await loadScript('/nor.js');await loadScript('/app.js');
 }

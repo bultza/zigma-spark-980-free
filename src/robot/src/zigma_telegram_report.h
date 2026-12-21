@@ -62,7 +62,7 @@ static bool tg_report_store(cJSON *job) {
     setnum(report, "session_id", num(job, "session_id", 0));
     setbool(report, "partial_report", cJSON_IsTrue(get(job, "partial_report")));
     setnum(report, "finish_at", num(job, "finish_at", 0));
-    const char *fields[] = {"clean_area_m2", "clean_time_s", NULL};
+    const char *fields[] = {"clean_area_m2", "clean_time_s", "battery_level", NULL};
     for (int i = 0; fields[i]; i++)
         if (cJSON_IsNumber(get(job, fields[i])))
             setnum(report, fields[i], get(job, fields[i])->valuedouble);
@@ -103,15 +103,44 @@ static bool tg_report_enqueue(void) {
      * report-title prefixes, even if the user has since renamed the robot. */
     const char *separator = strstr(body, " · ");
     if (separator && (!strncmp(separator + 4, "Cleaning finished", 17) ||
-                      !strncmp(separator + 4, "Partial cleaning report", 23)))
+                      !strncmp(separator + 4, "Partial cleaning report", 23) ||
+                      !strncmp(separator + 4, tg_phrase("Cleaning finished"), strlen(tg_phrase("Cleaning finished"))) ||
+                      !strncmp(separator + 4, tg_phrase("Partial cleaning report · Returning to dock / charging; completion not confirmed"), strlen(tg_phrase("Partial cleaning report · Returning to dock / charging; completion not confirmed")))))
         body = separator + 4;
     char compact[1000];
-    snprintf(compact, sizeof compact, "%s", body);
-    const char *footer = "\nRecorded map and route";
+    cJSON *area = get(report, "clean_area_m2"), *seconds = get(report, "clean_time_s");
+    int battery = num(report, "battery_level", -1);
+    if (battery < 0) {
+        const char *old = strstr(body, "Battery ");
+        if (old && sscanf(old, "Battery %d%%", &battery) != 1)
+            battery = -1;
+    }
+    if (cJSON_IsNumber(area) && cJSON_IsNumber(seconds)) {
+        bool feet = !strcmp(str(state, "area_unit", "m2"), "ft2");
+        const char *title = cJSON_IsTrue(get(report, "partial_report"))
+                                ? "Partial cleaning report · Returning to dock / charging; completion not confirmed"
+                                : "Cleaning finished";
+        if (battery >= 0 && battery <= 100)
+            snprintf(compact, sizeof compact, tg_phrase("%s\n%.1f %s · %.0f min · Battery %d%%"),
+                     tg_phrase(title), area->valuedouble * (feet ? 10.7639104 : 1),
+                     feet ? "ft²" : "m²", seconds->valuedouble / 60, battery);
+        else
+            snprintf(compact, sizeof compact, tg_phrase("%s\n%.1f %s · %.0f min"),
+                     tg_phrase(title), area->valuedouble * (feet ? 10.7639104 : 1),
+                     feet ? "ft²" : "m²", seconds->valuedouble / 60);
+    } else if (strstr(body, "Statistics unavailable"))
+        snprintf(compact, sizeof compact, "%s\n%s",
+                 tg_phrase(cJSON_IsTrue(get(report, "partial_report"))
+                               ? "Partial cleaning report · Returning to dock / charging; completion not confirmed"
+                               : "Cleaning finished"), tg_phrase("Statistics unavailable"));
+    else
+        snprintf(compact, sizeof compact, "%s", body);
+    char footer[100];
+    snprintf(footer, sizeof footer, "\n%s", tg_phrase("Recorded map and route"));
     size_t len = strlen(compact), tail = strlen(footer);
     if (len >= tail && !strcmp(compact + len - tail, footer))
         compact[len - tail] = 0;
-    snprintf(dated, sizeof dated, "Report date: %s\n%.950s", stamp, compact);
+    snprintf(dated, sizeof dated, tg_phrase("Report date: %s\n%.950s"), stamp, compact);
     if (!tg_enqueue(dated, 0)) {
         cJSON_Delete(report);
         return false;

@@ -107,7 +107,7 @@ static void tg_command_feedback(cJSON *s, time_t now) {
 
     if (fresh && !reply) {
         if (num(s, "vendor_error_code", 0) > 0) {
-            snprintf(error, sizeof error, "Robot reports an error (code %d) after the command.",
+            snprintf(error, sizeof error, tg_phrase("Robot reports an error (code %d) after the command."),
                      num(s, "vendor_error_code", 0));
             reply = error;
         } else if (tg_action_dock &&
@@ -171,7 +171,8 @@ static bool tg_authorized_message(cJSON *m) {
 }
 
 static void tg_get_ip(void) {
-    char message[1000] = "Local web addresses (same LAN only):";
+    char message[1000];
+    snprintf(message, sizeof message, "%s", tg_phrase("Local web addresses (same LAN only):"));
     size_t used = strlen(message);
     struct ifaddrs *interfaces = NULL;
     if (!getifaddrs(&interfaces)) {
@@ -261,12 +262,7 @@ static void tg_control_message(cJSON *m) {
         return;
     }
     if (!strcmp(command, "/help") || !strcmp(command, "/start")) {
-        tg_enqueue("/help - Show help\n/status - Robot status and system usage\n/playsong [1-5] - "
-                   "Play a song (random if omitted)\n/getip - Open the local web (same "
-                   "LAN)\n/getlastreport - Last cleaning report and map\n/start2clean [1-3] - "
-                   "Clean (1 Quiet, 2 Normal, 3 Full; default 3)\n/goto x y - Go to map "
-                   "coordinates\n/dock - Return to dock\n/reboot - Restart robot",
-                   0);
+        tg_enqueue(tg_phrase("telegram_help"), 0);
         return;
     }
     if (!strcmp(command, "/status")) {
@@ -329,7 +325,7 @@ static void tg_control_message(cJSON *m) {
     cJSON_Delete(body);
     save_state();
     if (!ok) {
-        tg_reply(error);
+        tg_reply(tg_language() ? tg_phrase("Command failed. Check robot status in the web.") : error);
         return;
     }
     if (!strcmp(mode, "demo")) {

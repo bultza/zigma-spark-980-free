@@ -64,13 +64,13 @@ static void tg_play_song(const char *arg) {
     snprintf(file, sizeof file, "%s/%d.mp3", tg_songs_dir, number);
     struct stat st;
     if (lstat(file, &st) || !S_ISREG(st.st_mode) || !st.st_size || access(file, R_OK)) {
-        snprintf(reply, sizeof reply, "Song %d.mp3 is missing or unreadable in the songs folder.",
+        snprintf(reply, sizeof reply, tg_phrase("Song %d.mp3 is missing or unreadable in the songs folder."),
                  number);
         tg_reply(reply);
         return;
     }
     if (!strcmp(mode, "demo")) {
-        snprintf(reply, sizeof reply, "Song %d.mp3 simulated (no audio).", number);
+        snprintf(reply, sizeof reply, tg_phrase("Song %d.mp3 simulated (no audio)."), number);
         tg_reply(reply);
         return;
     }
@@ -99,14 +99,18 @@ static void tg_play_song(const char *arg) {
     }
     tg_song_pid = child;
     tg_song_started = tg_monotonic();
-    snprintf(reply, sizeof reply, "Playback requested: %d.mp3", number);
+    snprintf(reply, sizeof reply, tg_phrase("Playback requested: %d.mp3"), number);
     tg_reply(reply);
 }
 
 static void tg_get_status(void) {
     cJSON *s = status_json();
-    char battery[32] = "unavailable", uptime[80] = "unavailable", load[80] = "unavailable",
-         ram[120] = "unavailable", disk[120] = "unavailable";
+    char battery[32], uptime[80], load[80], ram[120], disk[120];
+    snprintf(battery, sizeof battery, "%s", tg_phrase("unavailable"));
+    snprintf(uptime, sizeof uptime, "%s", tg_phrase("unavailable"));
+    snprintf(load, sizeof load, "%s", tg_phrase("unavailable"));
+    snprintf(ram, sizeof ram, "%s", tg_phrase("unavailable"));
+    snprintf(disk, sizeof disk, "%s", tg_phrase("unavailable"));
     cJSON *b = get(s, "battery_level");
     if (cJSON_IsNumber(b) && isfinite(b->valuedouble) && b->valuedouble >= 0 &&
         b->valuedouble <= 100)
@@ -172,15 +176,15 @@ static void tg_get_status(void) {
         snprintf(disk, sizeof disk, "%.1f / %.1f MiB (%.1f%%)", used / 1048576, total_b / 1048576,
                  100 * used / total_b);
     }
-    char wifi[40] = "unavailable";
+    char wifi[40];
+    snprintf(wifi, sizeof wifi, "%s", tg_phrase("unavailable"));
     cJSON *w = get(s, "wifi");
     if (cJSON_IsTrue(get(w, "available")))
         snprintf(wifi, sizeof wifi, "%d dBm", num(w, "signal_dbm", 0));
     char message[1000];
     snprintf(message, sizeof message,
-             "Status: %.64s\nError: %.64s\nBattery: %s\nWi-Fi: %s\nUptime: %s\nCPU load: %s\nRAM: "
-             "%s\nDisk: %s",
-             str(s, "working_status", "unknown"), str(s, "error", "unknown"), battery, wifi, uptime,
+             tg_phrase("Status: %.64s\nError: %.64s\nBattery: %s\nWi-Fi: %s\nUptime: %s\nCPU load: %s\nRAM: %s\nDisk: %s"),
+             tg_phrase(str(s, "working_status", "unknown")), tg_phrase(str(s, "error", "unknown")), battery, wifi, uptime,
              load, ram, disk);
     if (tg_enqueue(message, 0)) {
         cJSON *job = cJSON_GetArrayItem(tg_queue, cJSON_GetArraySize(tg_queue) - 1);
@@ -198,7 +202,7 @@ static void tg_get_status(void) {
         }
         if (!attached) {
             char caption[1100];
-            snprintf(caption, sizeof caption, "%s\nMap/position unavailable.", message);
+            snprintf(caption, sizeof caption, "%s\n%s", message, tg_phrase("Map/position unavailable."));
             setstr(job, "text", caption);
         }
     }
