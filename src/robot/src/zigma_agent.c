@@ -2253,6 +2253,24 @@ static cJSON *settings_json(void) {
     return o;
 }
 
+static bool language_file(const char *name) {
+    return strlen(name) == 12 && !strncmp(name, "lang-", 5) && name[5] >= 'a' && name[5] <= 'z' &&
+           name[6] >= 'a' && name[6] <= 'z' && !strcmp(name + 7, ".json");
+}
+
+static bool language_available(const char *code) {
+    if (strlen(code) != 2 || code[0] < 'a' || code[0] > 'z' || code[1] < 'a' ||
+        code[1] > 'z')
+        return false;
+    char file[16], path[1024];
+    snprintf(file, sizeof(file), "lang-%s.json", code);
+    if (snprintf(path, sizeof(path), "%s/%s", web_dir, file) >= (int)sizeof(path))
+        return false;
+    struct stat st;
+    return !lstat(path, &st) && S_ISREG(st.st_mode) && st.st_size >= 0 &&
+           st.st_size <= 1024 * 1024;
+}
+
 static bool settings_apply(cJSON *input, char *error, size_t cap) {
     const char *action = str(input, "action", ""), *value = str(input, "value", "");
     char host[64] = {0};
@@ -2333,7 +2351,7 @@ static bool settings_apply(cJSON *input, char *error, size_t cap) {
         if (!valid)
             goto invalid;
     } else if (language) {
-        if (strcmp(value, "en") && strcmp(value, "es") && strcmp(value, "de"))
+        if (!language_available(value))
             goto invalid;
     } else if (local) {
         if (strcmp(value, "m2") && strcmp(value, "ft2"))
@@ -3664,11 +3682,6 @@ static void client_timeouts(int fd) {
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
 }
 
-static bool language_file(const char *name) {
-    return strlen(name) == 12 && !strncmp(name, "lang-", 5) && name[5] >= 'a' && name[5] <= 'z' &&
-           name[6] >= 'a' && name[6] <= 'z' && !strcmp(name + 7, ".json");
-}
-
 static void language_catalog(int fd) {
     DIR *dir = opendir(web_dir);
     if (!dir) {
@@ -3680,9 +3693,8 @@ static void language_catalog(int fd) {
     while ((entry = readdir(dir))) {
         if (!language_file(entry->d_name))
             continue;
-        struct stat st;
-        if (fstatat(dirfd(dir), entry->d_name, &st, AT_SYMLINK_NOFOLLOW) || !S_ISREG(st.st_mode) ||
-            st.st_size < 0 || st.st_size > 1024 * 1024)
+        char code[3] = {entry->d_name[5], entry->d_name[6], 0};
+        if (!language_available(code))
             continue;
         found[entry->d_name[5] - 'a'][entry->d_name[6] - 'a'] = true;
     }

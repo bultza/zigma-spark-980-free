@@ -7,6 +7,16 @@ int main(void) {
     char folder[] = "/tmp/telegram-language-XXXXXX";
     assert(mkdtemp(folder));
     snprintf(data_dir, sizeof data_dir, "%s", folder);
+    snprintf(web_dir, sizeof web_dir, "%s", folder);
+    for (const char **code = (const char *[]) {"en", "es", "de", "ru", "fr", NULL};
+         *code; code++) {
+        char path[1024];
+        snprintf(path, sizeof path, "%s/lang-%s.json", folder, *code);
+        FILE *language = fopen(path, "w");
+        assert(language);
+        assert(fputs("{}", language) >= 0);
+        assert(!fclose(language));
+    }
     mode = "demo";
     state = cJSON_CreateObject();
     cJSON_AddArrayToObject(state, "events");
@@ -72,7 +82,27 @@ int main(void) {
         cJSON_Delete(tg_config);
         tg_queue = tg_config = NULL;
     }
+    setstr(request, "value", "ru");
+    assert(settings_apply(request, error, sizeof error));
+    assert(!strcmp(str(state, "language", ""), "ru"));
+    cJSON *russian_view = settings_json();
+    assert(!strcmp(str(russian_view, "language", ""), "ru"));
+    cJSON_Delete(russian_view);
     setstr(request, "value", "fr");
+    assert(settings_apply(request, error, sizeof error));
+    assert(!strcmp(str(state, "language", ""), "fr"));
+    setstr(request, "value", "en");
+    assert(settings_apply(request, error, sizeof error));
+    char french_path[1024], symlink_path[1024];
+    snprintf(french_path, sizeof french_path, "%s/lang-fr.json", folder);
+    assert(!unlink(french_path));
+    setstr(request, "value", "fr");
+    assert(!settings_apply(request, error, sizeof error));
+    snprintf(symlink_path, sizeof symlink_path, "%s/lang-it.json", folder);
+    assert(!symlink("lang-en.json", symlink_path));
+    setstr(request, "value", "it");
+    assert(!settings_apply(request, error, sizeof error));
+    setstr(request, "value", "../../en");
     assert(!settings_apply(request, error, sizeof error));
     assert(!strcmp(str(state, "language", ""), "en"));
     cJSON_Delete(request);
@@ -80,6 +110,12 @@ int main(void) {
     char file[1024];
     snprintf(file, sizeof file, "%s/state.json", folder);
     unlink(file);
+    unlink(symlink_path);
+    for (const char **code = (const char *[]) {"en", "es", "de", "ru", NULL}; *code;
+         code++) {
+        snprintf(file, sizeof file, "%s/lang-%s.json", folder, *code);
+        unlink(file);
+    }
     rmdir(folder);
     puts("Telegram language PASS: persisted setting, API view, translations and invalid locale");
     return 0;
