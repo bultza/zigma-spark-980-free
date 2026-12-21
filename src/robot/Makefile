@@ -253,6 +253,8 @@ test-area:
 	mkdir -p build/tests
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) src/zigma_area.c $(CRYPTO) -lm -o build/tests/zigma-area-host
 	sh tests/test_area.sh build/tests/zigma-area-host
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) tests/test_area_profiles.c $(CRYPTO) -lm -o build/tests/test-area-profiles
+	build/tests/test-area-profiles
 
 .PHONY: test-web-area
 test-web-area:

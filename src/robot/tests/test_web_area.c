@@ -104,17 +104,24 @@ int main(int argc, char **argv) {
     assert(!issue("area_clean", body, err, sizeof err));
     assert(strstr(err, "at most 5"));
     assert(!*calls());
-    /* Unverified app-server builds keep the single-area contract. */
-    status("puron", "PileCharging");
+    /* Every reviewed app-server profile accepts five; unknown builds do not. */
     cJSON_DeleteItemFromArray(get(body, "rects"), 5);
+    const char *profiles[] = {"zigma", "puron", "zigma-issue04", "robojet-issue08",
+                              "okami-issue15", "robojet-x-style-issue16",
+                              "zigma-uart-20261212"};
+    for (size_t i = 0; i < sizeof profiles / sizeof *profiles; i++) {
+        status(profiles[i], "PileCharging");
+        cJSON *st = status_json();
+        assert(num(get(st, "capabilities"), "area_clean_max", 0) == 5);
+        cJSON_Delete(st);
+        assert(issue("area_clean", body, err, sizeof err));
+        assert(*calls());
+    }
+    status("unknown", "PileCharging");
     assert(!issue("area_clean", body, err, sizeof err));
     assert(strstr(err, "one area"));
     cJSON *st = status_json();
     assert(num(get(st, "capabilities"), "area_clean_max", 0) == 1);
-    cJSON_Delete(st);
-    status("zigma-issue04", "PileCharging");
-    st = status_json();
-    assert(num(get(st, "capabilities"), "area_clean_max", 0) == 5);
     cJSON_Delete(st);
     /* Busy robot refused before dispatch. */
     status("zigma-issue04", "AutoClean");

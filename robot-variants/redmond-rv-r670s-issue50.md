@@ -13,6 +13,7 @@ SSH installation. Full installation on Redmond hardware remains to be tested.
 | --- | --- | --- |
 | SSH / Tools / Full | Catalogued for this exact firmware | SSH reported by owner; Full install and activation passed in QEMU. |
 | Basic controls and manual drive | Existing Puron-pair adapters | No Redmond physical command result observed. |
+| Rectangle cleaning | Up to five per request for this exact Puron app pair | Native parser reviewed; Redmond physical cleaning untested. |
 | Status, settings and statistics | Existing Puron-pair adapters | Runtime freshness on this robot unknown. |
 | Active and saved maps | Existing Puron-pair adapters | Redmond map formats and persistence not observed. |
 | No-go areas and walls | Existing Puron-pair adapters | Physical avoidance untested. |

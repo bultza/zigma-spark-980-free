@@ -155,7 +155,7 @@ The reviewed original app interface also uses these JSON fields, always with `Pr
 
 | Message | mtype | JSON fields / encoding |
 | --- | --- | --- |
-| Rectangle cleaning | 1 | `WorkStatus:"PlanningRect"`, `planning_rect_x`, `planning_rect_y`; coordinate arrays after this variant's raster-to-control transform |
+| Rectangle cleaning | Up to 5 | `WorkStatus:"PlanningRect"`, `planning_rect_x`, `planning_rect_y`; coordinate arrays after this variant's raster-to-control transform |
 | Continue cleaning setting | 1 | `ContinueCleaning`; use the reviewed settings adapter for value validation |
 | Voice volume | 4 | `Volume`: integer 0–100 |
 | Obstacle crossing | 4 | `over_ridge`; use the reviewed settings adapter |

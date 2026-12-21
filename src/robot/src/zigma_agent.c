@@ -872,16 +872,18 @@ static bool geometry_idle(cJSON *status, bool area) {
            (area && (!strcmp(work, "Pause") || !strcmp(work, "paused")));
 }
 
-/* Multi-area cleaning: wifi_app_server_grit V4.5.56 (zigma-issue04) parses
- * planning_rect_x/y as 4*N corners and hands N rectangles to navigation. Other
- * app-server builds have not been disassembled, so they keep one rectangle. */
+/* Each listed app-server profile parses planning_rect_x/y as 4*N corners and
+ * forwards N rectangles to navigation. Keep unknown builds at one rectangle. */
 #define AREA_CLEAN_MAX 5
 
 static int area_clean_max(cJSON *st) {
     if (!strcmp(mode, "demo"))
         return AREA_CLEAN_MAX;
     const char *profile = str(st, "app_server_profile", "");
-    return (!strcmp(profile, "zigma-issue04") || !strcmp(profile, "zigma-uart-20261212"))
+    return (!strcmp(profile, "zigma") || !strcmp(profile, "puron") ||
+            !strcmp(profile, "zigma-issue04") || !strcmp(profile, "robojet-issue08") ||
+            !strcmp(profile, "okami-issue15") || !strcmp(profile, "robojet-x-style-issue16") ||
+            !strcmp(profile, "zigma-uart-20261212"))
                ? AREA_CLEAN_MAX
                : 1;
 }
