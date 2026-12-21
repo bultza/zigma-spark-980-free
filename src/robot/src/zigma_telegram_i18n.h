@@ -71,8 +71,48 @@ static const char *tg_phrase(const char *english) {
         {"Robot location unavailable.", "Ubicación del robot no disponible.", "Roboterposition nicht verfügbar."},
         {"Robot error cleared", "Error del robot resuelto", "Roboterfehler behoben"},
         {"Robot error", "Error del robot", "Roboterfehler"},
-        {"Error code %d. Check the web for details.", "Código de error %d. Consulta los detalles en la web.", "Fehlercode %d. Details stehen in der Weboberfläche."},
-        {"Check the web for error details.", "Consulta los detalles del error en la web.", "Fehlerdetails stehen in der Weboberfläche."},
+        {"Left wheel is suspended", "Rueda izquierda en el aire", "Linkes Rad in der Luft"},
+        {"Place the robot on a level floor.", "Coloca el robot sobre un suelo nivelado.", "Stelle den Roboter auf einen ebenen Boden."},
+        {"Main brush is tangled", "Cepillo principal atascado", "Hauptbürste blockiert"},
+        {"Check the main brush for obstructions.", "Revisa si hay obstrucciones en el cepillo principal.", "Prüfe die Hauptbürste auf Blockaden."},
+        {"Right wheel is suspended", "Rueda derecha en el aire", "Rechtes Rad in der Luft"},
+        {"Left wheel is tangled", "Rueda izquierda atascada", "Linkes Rad blockiert"},
+        {"Check the left wheel for obstructions.", "Revisa si hay obstrucciones en la rueda izquierda.", "Prüfe das linke Rad auf Blockaden."},
+        {"Right wheel is tangled", "Rueda derecha atascada", "Rechtes Rad blockiert"},
+        {"Check the right wheel for obstructions.", "Revisa si hay obstrucciones en la rueda derecha.", "Prüfe das rechte Rad auf Blockaden."},
+        {"Side brush is tangled", "Cepillo lateral atascado", "Seitenbürste blockiert"},
+        {"Check the side brush for obstructions.", "Revisa si hay obstrucciones en el cepillo lateral.", "Prüfe die Seitenbürste auf Blockaden."},
+        {"Collision sensor fault", "Fallo del sensor de colisión", "Fehler am Stoßsensor"},
+        {"Check that the bumper moves freely.", "Comprueba que el parachoques se mueve libremente.", "Prüfe, ob sich der Stoßfänger frei bewegen lässt."},
+        {"Dustbin is missing", "Falta el depósito de polvo", "Staubbehälter fehlt"},
+        {"Check that the dustbin is installed correctly.", "Comprueba que el depósito de polvo está bien colocado.", "Prüfe, ob der Staubbehälter richtig eingesetzt ist."},
+        {"Water tank is missing", "Falta el depósito de agua", "Wassertank fehlt"},
+        {"Check that the water tank is installed correctly.", "Comprueba que el depósito de agua está bien colocado.", "Prüfe, ob der Wassertank richtig eingesetzt ist."},
+        {"Cliff sensor fault", "Fallo del sensor anticaídas", "Fehler am Absturzsensor"},
+        {"Clean the cliff sensors and place the robot on a level floor.", "Limpia los sensores anticaídas y coloca el robot sobre un suelo nivelado.", "Reinige die Absturzsensoren und stelle den Roboter auf einen ebenen Boden."},
+        {"Vacuum motor obstruction", "Obstrucción del motor de aspiración", "Saugmotor blockiert"},
+        {"Check the suction inlet and airflow path.", "Revisa la entrada de aspiración y el conducto de aire.", "Prüfe die Saugöffnung und den Luftkanal."},
+        {"Operating current is too high", "Corriente de funcionamiento demasiado alta", "Betriebsstrom zu hoch"},
+        {"Check for blocked wheels, brushes or airflow.", "Revisa si hay ruedas, cepillos o conductos de aire bloqueados.", "Prüfe Räder, Bürsten und Luftkanal auf Blockaden."},
+        {"Bottom not opened while charging", "Parte inferior no abierta durante la carga", "Unterseite beim Laden nicht geöffnet"},
+        {"The vendor description is ambiguous; inspect the robot and charging setup.", "La descripción del fabricante es ambigua; revisa el robot y la base de carga.", "Die Herstellerbeschreibung ist unklar; prüfe Roboter und Ladestation."},
+        {"Robot is stuck", "Robot atascado", "Roboter steckt fest"},
+        {"Free the robot and clear nearby obstacles.", "Libera el robot y retira los obstáculos cercanos.", "Befreie den Roboter und entferne Hindernisse in der Nähe."},
+        {"Robot is trapped", "Robot atrapado", "Roboter eingeschlossen"},
+        {"Move the robot to an accessible area.", "Mueve el robot a una zona despejada.", "Stelle den Roboter an einen frei zugänglichen Ort."},
+        {"Laser cover is stuck", "Cubierta del láser atascada", "Laserabdeckung blockiert"},
+        {"Check that the laser cover is unobstructed.", "Comprueba que la cubierta del láser no esté obstruida.", "Prüfe, ob die Laserabdeckung frei ist."},
+        {"Laser sensor fault", "Fallo del sensor láser", "Fehler am Lasersensor"},
+        {"Check the laser sensor for obstructions.", "Revisa si hay obstrucciones en el sensor láser.", "Prüfe den Lasersensor auf Blockaden."},
+        {"Wall sensor is blocked", "Sensor de pared bloqueado", "Wandsensor blockiert"},
+        {"Clean the wall sensor.", "Limpia el sensor de pared.", "Reinige den Wandsensor."},
+        {"Virtual wall or forbidden zone configuration error", "Error de configuración de pared virtual o zona prohibida", "Fehler bei virtueller Wand oder Sperrzone"},
+        {"Review the map restrictions and the robot position.", "Revisa las restricciones del mapa y la posición del robot.", "Prüfe die Kartensperren und die Position des Roboters."},
+        {"Charging fault", "Fallo de carga", "Ladefehler"},
+        {"Check the dock, charging contacts and power supply.", "Revisa la base, los contactos de carga y la alimentación.", "Prüfe Ladestation, Ladekontakte und Stromversorgung."},
+        {"Robot lifted: wheels are off the floor", "Robot levantado: las ruedas no tocan el suelo", "Roboter angehoben: Räder haben keinen Bodenkontakt"},
+        {"Unknown robot error (code %d)\nVendor status: %.64s", "Error desconocido del robot (código %d)\nEstado del fabricante: %.64s", "Unbekannter Roboterfehler (Code %d)\nHerstellerstatus: %.64s"},
+        {"Unmapped robot error: %.64s", "Error del robot sin identificar: %.64s", "Nicht zugeordneter Roboterfehler: %.64s"},
         {"Command failed. Check robot status in the web.", "La orden falló. Consulta el estado del robot en la web.", "Der Befehl ist fehlgeschlagen. Prüfe den Roboterstatus in der Weboberfläche."},
         {"Low battery · %d%%", "Batería baja · %d%%", "Niedriger Akkustand · %d%%"},
         {"Robot restarted\nInternet connection available · Telegram reachable", "Robot reiniciado\nConexión a Internet disponible · Telegram accesible", "Roboter neu gestartet\nInternetverbindung verfügbar · Telegram erreichbar"},
@@ -99,4 +139,20 @@ static const char *tg_phrase(const char *english) {
         if (!strcmp(english, phrases[i].en))
             return language == 1 ? phrases[i].es : phrases[i].de;
     return english;
+}
+
+static void tg_error_text(char *out, size_t cap, int code, const char *name) {
+    if (!tg_language()) {
+        zigma_error_text(out, cap, code, name);
+        return;
+    }
+    const struct zigma_error *e = zigma_error_lookup(code, name);
+    if (e)
+        snprintf(out, cap, "%s (%s %d)\n%s", tg_phrase(e->description),
+                 tg_language() == 1 ? "código" : "Code", e->code, tg_phrase(e->advice));
+    else if (code > 0)
+        snprintf(out, cap, tg_phrase("Unknown robot error (code %d)\nVendor status: %.64s"),
+                 code, name ? name : "unknown");
+    else
+        snprintf(out, cap, tg_phrase("Unmapped robot error: %.64s"), name ? name : "unknown");
 }

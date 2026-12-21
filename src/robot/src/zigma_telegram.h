@@ -851,12 +851,7 @@ static void tg_observe(cJSON *s, time_t now) {
     if (cJSON_IsTrue(get(tg_config, "enabled")) && error_changed &&
         cJSON_IsTrue(get(tg_config, "errors"))) {
         char detail[512];
-        if (tg_language() && error > 0)
-            snprintf(detail, sizeof detail, tg_phrase("Error code %d. Check the web for details."), error);
-        else if (tg_language())
-            snprintf(detail, sizeof detail, "%s", tg_phrase("Check the web for error details."));
-        else
-            zigma_error_text(detail, sizeof detail, error, error_name);
+        tg_error_text(detail, sizeof detail, error, error_name);
         snprintf(message, sizeof message, "%s\n%s", tg_phrase("Robot error"), detail);
         tg_error_announced = tg_error_enqueue(message, s, now);
     }

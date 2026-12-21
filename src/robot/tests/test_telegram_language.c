@@ -32,6 +32,42 @@ int main(void) {
         tg_config = cJSON_CreateObject();
         assert(tg_enqueue("Cleaning requested.", 0));
         assert(!strcmp(str(cJSON_GetArrayItem(tg_queue, 0), "text", ""), tg_phrase("Cleaning requested.")));
+        setbool(tg_config, "enabled", true);
+        setbool(tg_config, "errors", true);
+        setbool(tg_config, "map", false);
+        cJSON *status = cJSON_CreateObject();
+        time_t now = time(NULL);
+        setnum(status, "observed_at", now);
+        setnum(status, "vendor_error_code", 0);
+        setstr(status, "error", "NoError");
+        tg_initialized = false;
+        tg_error_announced = false;
+        tg_observe(status, now);
+        setnum(status, "vendor_error_code", 20);
+        setstr(status, "error", "VendorError20");
+        tg_observe(status, now);
+        const char *notification = str(cJSON_GetArrayItem(tg_queue, 1), "text", "");
+        if (!strcmp(*code, "es"))
+            assert(!strcmp(notification, "Error del robot\nRobot atrapado (código 20)\nMueve el robot a una zona despejada."));
+        else if (!strcmp(*code, "de"))
+            assert(!strcmp(notification, "Roboterfehler\nRoboter eingeschlossen (Code 20)\nStelle den Roboter an einen frei zugänglichen Ort."));
+        else
+            assert(!strcmp(notification, "Robot error\nRobot is trapped (code 20)\nMove the robot to an accessible area."));
+        char detail[512];
+        for (size_t i = 0; i < sizeof zigma_errors / sizeof *zigma_errors; i++) {
+            const struct zigma_error *entry = &zigma_errors[i];
+            tg_error_text(detail, sizeof detail, entry->code, entry->name);
+            if (strcmp(*code, "en")) {
+                assert(strcmp(tg_phrase(entry->description), entry->description));
+                assert(strcmp(tg_phrase(entry->advice), entry->advice));
+            }
+            assert(strstr(detail, tg_phrase(entry->description)));
+            assert(strstr(detail, tg_phrase(entry->advice)));
+        }
+        tg_error_text(detail, sizeof detail, 99, "VendorError99");
+        assert(strstr(detail, "99"));
+        assert(!strstr(detail, "web"));
+        cJSON_Delete(status);
         cJSON_Delete(tg_queue);
         cJSON_Delete(tg_config);
         tg_queue = tg_config = NULL;
