@@ -87,7 +87,7 @@ def stage_package(root, label="dev"):
         relative = Path('vendor') / name / 'LICENSE'
         copy(robot / relative, Path('robot') / relative)
     copy(robot / 'versions.json', 'robot/versions.json')
-    for name in ('app.js', 'favicon.svg', 'index.html', 'nor.js', 'style.css', 'i18n.js', 'lang-sources.json', 'lang-en.json', 'lang-de.json', 'lang-es.json', 'lang-ru.json', 'credits.json'):
+    for name in ('app.js', 'favicon.svg', 'index.html', 'api.html', 'api.css', 'openapi.json', 'nor.js', 'style.css', 'i18n.js', 'lang-sources.json', 'lang-en.json', 'lang-de.json', 'lang-es.json', 'lang-ru.json', 'credits.json'):
         copy(REPO / 'src/web' / name, Path('web/src') / name)
 
     copy(REPO / 'LICENSE', 'LICENSE')

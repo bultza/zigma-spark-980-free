@@ -1,0 +1,47 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Zigma Free local map and cleaning API",
+    "version": "1.0.0",
+    "description": "Documentation of existing local endpoints. Named persistent areas are not supported. An accepted command is dispatched, not necessarily completed."
+  },
+  "servers": [{"url": "/"}],
+  "security": [{"robotPassword": []}],
+  "paths": {
+    "/api/status": {
+      "get": {
+        "summary": "Read robot status and capabilities",
+        "responses": {"200": {"description": "Status including working_status, command_feedback and capabilities.area_clean_max", "content": {"application/json": {"schema": {"type": "object", "additionalProperties": true, "properties": {"working_status": {"type": "string"}, "command_feedback": {"type": "object"}, "capabilities": {"type": "object", "properties": {"area_clean_max": {"type": "integer", "minimum": 1, "maximum": 5}}}}}}}}, "401": {"description": "Missing or invalid Bearer token"}}
+      }
+    },
+    "/api/maps": {
+      "get": {"summary": "List saved maps", "responses": {"200": {"description": "Saved map catalog", "content": {"application/json": {"schema": {"type": "object", "additionalProperties": true}}}}, "401": {"description": "Missing or invalid Bearer token"}}}
+    },
+    "/api/map": {
+      "get": {"summary": "Read the current map", "responses": {"200": {"description": "Current map, including map_id, width, height and map_origin when available", "content": {"application/json": {"schema": {"type": "object", "additionalProperties": true, "properties": {"available": {"type": "boolean"}, "map_id": {"type": "string"}, "width": {"type": "integer"}, "height": {"type": "integer"}, "map_origin": {"$ref": "#/components/schemas/MapOrigin"}}}}}}, "401": {"description": "Missing or invalid Bearer token"}}}
+    },
+    "/api/rooms": {
+      "get": {"summary": "Read native rooms on the current map", "description": "Room IDs are native IDs for the current layout and may change after room edits.", "responses": {"200": {"description": "Room availability and current rooms", "content": {"application/json": {"schema": {"type": "object", "additionalProperties": true, "properties": {"available": {"type": "boolean"}, "editable": {"type": "boolean"}, "map_id": {"type": "string"}, "map_context": {"$ref": "#/components/schemas/RoomContext"}, "rooms": {"type": "array", "items": {"type": "object", "properties": {"room_id": {"type": "integer"}, "points": {"type": "array", "items": {"type": "object", "properties": {"x": {"type": "number"}, "y": {"type": "number"}}}}}}}}}}}}, "401": {"description": "Missing or invalid Bearer token"}}}
+    },
+    "/api/commands": {
+      "post": {
+        "summary": "Dispatch an existing cleaning command",
+        "description": "This reference documents room_clean and area_clean only. The JSON body must include the current map context. Check /api/status for completion; accepted means dispatched.",
+        "parameters": [{"name": "X-Zigma-Request", "in": "header", "required": true, "schema": {"type": "string", "enum": ["1"]}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"oneOf": [{"$ref": "#/components/schemas/RoomClean"}, {"$ref": "#/components/schemas/AreaClean"}]}}}},
+        "responses": {"200": {"description": "Command dispatched", "content": {"application/json": {"schema": {"type": "object", "properties": {"accepted": {"type": "boolean"}, "dispatched_at": {"type": "integer"}, "result": {"type": "string"}, "mode": {"type": "string"}}}}}}, "400": {"description": "Invalid command or stale map context"}, "401": {"description": "Missing or invalid Bearer token"}, "415": {"description": "Content-Type or X-Zigma-Request missing"}}
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {"robotPassword": {"type": "http", "scheme": "bearer", "description": "Robot access password. The web interface stores it in sessionStorage and sends it as a header; browser navigation does not attach it."}},
+    "schemas": {
+      "MapOrigin": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer"}},
+      "MapContext": {"type": "object", "required": ["map_id", "width", "height", "map_origin"], "properties": {"map_id": {"type": "string"}, "width": {"type": "integer"}, "height": {"type": "integer"}, "map_origin": {"$ref": "#/components/schemas/MapOrigin"}}},
+      "RoomContext": {"allOf": [{"$ref": "#/components/schemas/MapContext"}, {"type": "object", "required": ["room_signature"], "properties": {"room_signature": {"type": "string"}}}]},
+      "Rectangle": {"type": "object", "required": ["x", "y", "width", "height"], "properties": {"x": {"type": "integer", "minimum": 0}, "y": {"type": "integer", "minimum": 0}, "width": {"type": "integer", "minimum": 2}, "height": {"type": "integer", "minimum": 2}}},
+      "RoomClean": {"type": "object", "required": ["action", "map_context", "rooms"], "properties": {"action": {"type": "string", "enum": ["room_clean"]}, "map_context": {"$ref": "#/components/schemas/RoomContext"}, "rooms": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"type": "object", "required": ["room_id", "times"], "properties": {"room_id": {"type": "integer"}, "times": {"type": "integer", "minimum": 1, "maximum": 3}}}}}},
+      "AreaClean": {"type": "object", "required": ["action", "map_context", "rects"], "properties": {"action": {"type": "string", "enum": ["area_clean"]}, "map_context": {"$ref": "#/components/schemas/MapContext"}, "rects": {"type": "array", "minItems": 1, "maxItems": 5, "description": "Actual maximum is capabilities.area_clean_max from /api/status.", "items": {"$ref": "#/components/schemas/Rectangle"}}}}
+    }
+  }
+}

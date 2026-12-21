@@ -1,4 +1,14 @@
-# Interface languages
+# Web interface
+
+## Local API documentation
+
+The robot serves `api.html` at `/api` and `/api/`, and `openapi.json` at
+`/api/openapi.json`. These fixed documentation files are readable without the
+robot access password. Data and command routes still require the Bearer header.
+Keep the page and schema aligned with the implemented routes, especially the
+`area_clean_max` capability and the absence of persistent named areas.
+
+## Interface languages
 
 English, Spanish, German and Russian are installed with the interface. The robot lists
 language files in its web directory at runtime. To add French, copy a regular

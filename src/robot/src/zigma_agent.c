@@ -3754,6 +3754,28 @@ static void handle(int fd) {
             return;
         }
     }
+    /* Public documentation contains no robot data or credentials. A browser
+     * navigation cannot attach the web app's sessionStorage Bearer header. */
+    if (!strcmp(method, "GET") &&
+        (!strcmp(url, "/api") || !strcmp(url, "/api/") ||
+         !strcmp(url, "/api/openapi.json"))) {
+        bool spec = !strcmp(url, "/api/openapi.json");
+        char p[1024];
+        if (snprintf(p, sizeof(p), "%s/%s", web_dir,
+                     spec ? "openapi.json" : "api.html") >= (int)sizeof(p)) {
+            error_response(fd, 404, "Documentation unavailable");
+            return;
+        }
+        char *document = read_file(p, 1024 * 1024);
+        if (!document) {
+            error_response(fd, 404, "Documentation unavailable");
+            return;
+        }
+        response(fd, 200, spec ? "application/json; charset=utf-8" :
+                            "text/html; charset=utf-8", document, strlen(document));
+        free(document);
+        return;
+    }
     bool is_api = !strncmp(url, "/api/", 5);
     if (is_api && !authorized(req)) {
         error_response(fd, 401, "Enter the robot access password");
@@ -3813,6 +3835,9 @@ static void handle(int fd) {
         type = "application/json; charset=utf-8";
     } else if (!strcmp(url, "/style.css")) {
         file = "style.css";
+        type = "text/css; charset=utf-8";
+    } else if (!strcmp(url, "/api.css")) {
+        file = "api.css";
         type = "text/css; charset=utf-8";
     } else if (!strcmp(url, "/favicon.svg")) {
         file = "favicon.svg";

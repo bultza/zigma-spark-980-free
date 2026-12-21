@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local API · Zigma Free</title>
+  <link rel="stylesheet" href="/api.css">
+</head>
+<body>
+  <main>
+    <nav><a href="/">← Robot web interface</a> <a href="/api/openapi.json">OpenAPI JSON</a></nav>
+    <h1>Local HTTP API</h1>
+    <p>Use this API from the same local network as your robot. These are the map and cleaning operations currently available. All data and command endpoints require the robot access password as a Bearer token.</p>
+
+    <h2>Authentication and requests</h2>
+    <p>The web interface keeps the password in <code>sessionStorage</code> and attaches it to its own requests. Opening an API endpoint in the browser address bar does not attach that header, even when the web interface is unlocked. This documentation is public; robot data and commands remain protected.</p>
+    <pre><code>Authorization: Bearer &lt;robot access password&gt;</code></pre>
+    <p>For <code>POST</code> and other write requests, also send <code>Content-Type: application/json</code> and <code>X-Zigma-Request: 1</code>. Use the exact host and port shown in the web interface. Do not put the password in a URL. An <code>Origin</code> header, if present, must match that host.</p>
+
+    <h2>Read the map and status</h2>
+    <table><thead><tr><th>Request</th><th>Purpose</th></tr></thead><tbody>
+      <tr><td><code>GET /api/status</code></td><td>Current robot state, command feedback, and capabilities. Check <code>capabilities.area_clean_max</code> before sending rectangles.</td></tr>
+      <tr><td><code>GET /api/maps</code></td><td>Saved map catalog.</td></tr>
+      <tr><td><code>GET /api/map</code></td><td>Current map and its <code>map_id</code>, dimensions, and <code>map_origin</code>.</td></tr>
+      <tr><td><code>GET /api/rooms</code></td><td>Native rooms for the current map. Check <code>available</code>; each room has a native <code>room_id</code> and outline points.</td></tr>
+    </tbody></table>
+
+    <h2>Clean rooms</h2>
+    <p>Only robots and maps that report <code>/api/rooms.available: true</code> can use native rooms. Copy <code>map_context</code> exactly from that response and select current <code>room_id</code> values. Native room IDs can change after editing the room layout; they are not permanent names.</p>
+    <pre><code>POST /api/commands
+{
+  "action": "room_clean",
+  "map_context": { "map_id": "...", "width": 200, "height": 200,
+                   "map_origin": [0, 0], "room_signature": "..." },
+  "rooms": [{ "room_id": 1, "times": 1 }, { "room_id": 2, "times": 1 }]
+}</code></pre>
+    <p>The context above is illustrative; use the complete object returned by your robot. A successful response means the command was dispatched, not that cleaning has finished. Poll <code>/api/status</code> for state and feedback.</p>
+
+    <h2>Clean rectangular areas</h2>
+    <p>Read <code>/api/map</code> first. Build <code>map_context</code> with its current <code>map_id</code>, <code>width</code>, <code>height</code>, and <code>map_origin</code>. Coordinates and sizes are whole map grid cells. Each rectangle must fit inside the map and be at least 2 × 2 cells. Send from one to <code>capabilities.area_clean_max</code> rectangles, as reported by <code>/api/status</code> (up to five on recognized builds; one on unknown builds).</p>
+    <pre><code>POST /api/commands
+{
+  "action": "area_clean",
+  "map_context": { "map_id": "...", "width": 200, "height": 200,
+                   "map_origin": [0, 0] },
+  "rects": [{ "x": 20, "y": 30, "width": 25, "height": 20 },
+            { "x": 90, "y": 40, "width": 20, "height": 20 }]
+}</code></pre>
+    <p>These rectangles are submitted for one cleaning session. The robot API does not save named rectangles, assign them stable IDs, or offer endpoints to list, rename, edit, or delete saved areas.</p>
+
+    <h2>Example with curl</h2>
+    <p>Replace the address with your robot's web address. Enter the access password when prompted; it is not shown in the command line.</p>
+    <pre><code>ROBOT=http://192.0.2.10:8765
+read -rsp 'Robot access password: ' ZIGMA_KEY; echo
+curl -H "Authorization: Bearer $ZIGMA_KEY" "$ROBOT/api/status"
+curl -H "Authorization: Bearer $ZIGMA_KEY" "$ROBOT/api/map"
+curl -H "Authorization: Bearer $ZIGMA_KEY" "$ROBOT/api/rooms"</code></pre>
+    <p>For write requests, add the two required headers and send the JSON body with <code>--data-binary @request.json</code>. Keep the access password private.</p>
+    <p><a href="/api/openapi.json">Machine-readable OpenAPI reference</a> · <a href="/">Back to the robot</a></p>
+  </main>
+</body>
+</html>
