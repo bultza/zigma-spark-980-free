@@ -431,3 +431,18 @@ starting ygclient. No vendor file replacement is needed for recognition.
 Regression tests cover SSH/Tools/Full acceptance, each missing or changed
 component, a mismatched native pair, and unchanged existing profile decisions.
 Installation, cold boot and operation on the owner's hardware remain unverified.
+
+### Issue 50: Redmond RV-R670S yubot-ywls 1.6.7
+
+The first reporter's 32 MiB NOR matches both complete backup reads and all 512
+recorded 64 KiB block hashes. Its overlay kernel/rootfs selector and 24 active
+paths are recorded in `redmond-r670s-ywls-167-overlay`. The exact app/navigation
+pair already has Puron adapters. `S60wifi` loads `8189fs.ko`, and the active
+`S61network` is checked in addition to the 23 paths discussed in the issue.
+The later reporter's 23 hashes agree on 22 raw hashes; `S51hoslam` has the
+same reviewed template after only device-specific numeric calibration is
+normalized. The installer retains each robot's own script and calibration.
+`strict: false` warns about a different readable `ygclient` SHA-256 while the
+other file checks still gate Tools and Full. See the
+[variant dossier](../robot-variants/redmond-rv-r670s-issue50.md) for the
+software and physical validation boundaries.

@@ -634,6 +634,25 @@ class FirmwareChecks(unittest.TestCase):
             with self.subTest(mixed_previous_component=path):
                 self.assertTrue(self.run_checks(name, changed={path: previous[path]})[0].startswith('RESULT:ssh:1:'))
 
+    def test_redmond_issue50_full_profile_and_ygclient_policy(self):
+        name = 'redmond-r670s-ywls-167-overlay'
+        variant = CATALOG['variants'][name]
+        self.assertFalse(variant['strict'])
+        self.assertEqual(len(variant['files']), 24)
+        for requested in ('ssh', 'tools', 'full'):
+            result, output = self.run_checks(name, requested=requested)
+            self.assertEqual(result, f'RESULT:{requested}:0:/root/bin:/root/lib:/lib:/usr/lib')
+            self.assertIn(f'Firmware recognized: {name}', output)
+        result, output = self.run_checks(name, changed={'/root/yg/ygclient': 'a' * 64})
+        self.assertEqual(result, 'RESULT:full:0:/root/bin:/root/lib:/lib:/usr/lib')
+        self.assertIn('Firmware WARNING: /root/yg/ygclient has unknown SHA-256', output)
+        self.assertTrue(self.run_checks(name, changed={'/root/yg/ygclient': None})[0].startswith('RESULT:ssh:1:'))
+        for path in ('/root/bin/wpa_cli', '/root/bin/hostapd',
+                     '/root/etc/init.d/S60wifi', '/root/etc/init.d/S61network', APP, NAV):
+            with self.subTest(path=path):
+                result, _ = self.run_checks(name, changed={path: 'a' * 64})
+                self.assertTrue(result.startswith('RESULT:ssh:1:'))
+
     def test_issue34_preserves_existing_decisions(self):
         old = copy.deepcopy(CATALOG)
         old['variants'].pop('spark980-fw4558-issue34-overlay20')

@@ -27,7 +27,7 @@ SSH access and Zigma Free feature support depend on the exact firmware variant, 
 - **ABIR X8 / iHub X8** - The ABIR X8 is sold as **iHub X8 in Argentina**. The Issue 40 owner reports successful installation, cold boot, cleaning and docking; see the [Argentina variant dossier](robot-variants/abir-x8-issue40.md). The [Issue 12 variant](robot-variants/abir-x8-issue12.md) uses different firmware.
 
 ### Potentially compatible models
-- **Redmond RV-R670S** - I need beta testers so please try the installer and report with an issue!
+- **Redmond RV-R670S** - The exact Issue 50 firmware is catalogued after a verified NOR backup; SSH was reported by the owner. Full installation on Redmond hardware still needs a tester. See the [firmware dossier](robot-variants/redmond-rv-r670s-issue50.md).
 - **Redmond RV-R650S** - It has no LiDAR; SSH access remains a possibility to investigate.
 
 ## Features
