@@ -1,6 +1,6 @@
 # Interface languages
 
-English, Spanish and German are installed with the interface. The robot lists
+English, Spanish, German and Russian are installed with the interface. The robot lists
 language files in its web directory at runtime. To add French, copy a regular
 JSON file named `lang-fr.json` to `/root/zigma-free/src/` over SSH, then reload
 the web page. The Language selector in Settings shows the new language
@@ -15,7 +15,7 @@ machine-readable terms. Install the file atomically (copy to a temporary name,
 then rename it) so the browser cannot read a partially written dictionary.
 
 The browser stores its choice locally and reloads the interface when it
-changes. Updates replace the three built-in packs and leave additional
+changes. Updates replace the four built-in packs and leave additional
 `lang-xx.json` files in the robot's web directory untouched. A fresh
 installation has only the built-in packs.
 

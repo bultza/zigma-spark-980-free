@@ -78,7 +78,7 @@ def files_for(profile, telegram=False, source_paths=None):
         for name in ('zigma-mode','zigma-mode-backend','zigma-free-service','zigma-cron','zigma-settings'):
             add('stack/'+name, ROBOT/'src'/name)
         add('stack/firmware-profile.sh', ROBOT/'src/firmware-profile.sh',0o644)
-        for name in ('index.html','app.js','style.css','nor.js','favicon.svg','i18n.js','lang-sources.json','lang-en.json','lang-de.json','lang-es.json', 'credits.json'):
+        for name in ('index.html','app.js','style.css','nor.js','favicon.svg','i18n.js','lang-sources.json','lang-en.json','lang-de.json','lang-es.json','lang-ru.json', 'credits.json'):
             add('stack/src/'+name,HERE.parent/'web/src'/name,0o644)
         add('stack/licenses/cJSON.txt',ROBOT/'vendor/cjson/LICENSE',0o644)
         add('stack/licenses/MbedTLS.txt',ROBOT/'vendor/mbedtls/LICENSE',0o644)

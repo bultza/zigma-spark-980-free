@@ -4,6 +4,7 @@ const web=path.join(__dirname,'../../src/web');
 const english=JSON.parse(fs.readFileSync(path.join(web,'lang-en.json')));
 const german=JSON.parse(fs.readFileSync(path.join(web,'lang-de.json')));
 const spanish=JSON.parse(fs.readFileSync(path.join(web,'lang-es.json')));
+const russian=JSON.parse(fs.readFileSync(path.join(web,'lang-ru.json')));
 const sources=JSON.parse(fs.readFileSync(path.join(web,'lang-sources.json')));
 const engine=fs.readFileSync(path.join(web,'i18n.js'),'utf8').split('function translateStatic()')[0];
 const context={};vm.createContext(context);vm.runInContext(engine,context);
@@ -25,7 +26,8 @@ for(const name of ['app.js','nor.js']){
 }
 for(const [source,key] of Object.entries(sources))assert.equal(english[key],source);
 assert.deepEqual(Object.keys(spanish).sort(),Object.keys(english).sort());
-for(const dictionary of [german,spanish])for(const [key,value] of Object.entries(dictionary)){
+assert.deepEqual(Object.keys(russian).sort(),Object.keys(english).sort());
+for(const dictionary of [german,spanish,russian])for(const [key,value] of Object.entries(dictionary)){
  assert.equal(typeof english[key],'string',key);
  const markers=s=>[...new Set([...s.matchAll(/\{\d+\}/g)].map(x=>x[0]))].sort();
  assert.deepEqual(markers(value),markers(english[key]),key);

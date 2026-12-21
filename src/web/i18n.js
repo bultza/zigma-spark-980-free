@@ -61,7 +61,7 @@ async function startI18n(){
    }catch(error){
     select.disabled=false;select.value=zigmaI18n.language;console.error(error);
     const result=document.getElementById('settings-result');
-    if(result){result.textContent={en:'Could not save the robot language. Check access and try again.',es:'No se pudo guardar el idioma del robot. Comprueba el acceso e inténtalo de nuevo.',de:'Die Robotersprache konnte nicht gespeichert werden. Prüfe den Zugriff und versuche es erneut.'}[zigmaI18n.language]||'Could not save the robot language.';result.classList.remove('hidden');}
+    if(result){result.textContent={en:'Could not save the robot language. Check access and try again.',es:'No se pudo guardar el idioma del robot. Comprueba el acceso e inténtalo de nuevo.',de:'Die Robotersprache konnte nicht gespeichert werden. Prüfe den Zugriff und versuche es erneut.',ru:'Не удалось сохранить язык робота. Проверьте доступ и попробуйте снова.'}[zigmaI18n.language]||'Could not save the robot language.';result.classList.remove('hidden');}
    }
   });
  }
