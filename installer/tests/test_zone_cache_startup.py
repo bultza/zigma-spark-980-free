@@ -7,6 +7,7 @@ import unittest
 
 SERVICE = Path(__file__).resolve().parents[1]/'robot/src/zigma-free-service'
 ISSUE04 = '8084000b686d071f8f0590448087ff88d71deee3e55e772c86d41f27d704516c'
+PURON = '784fbcda505db72675bf01a82f5b02f6eca8cb313a7916176ed7bbf10d7dd912'
 
 class ZoneCacheStartup(unittest.TestCase):
     def check_runs(self, digest, identities, fail=False):
@@ -37,6 +38,13 @@ class ZoneCacheStartup(unittest.TestCase):
         calls,marker=self.check_runs(digest,['1:10:2:20'],fail=True)
         self.assertEqual(calls,['--refresh-cache']);self.assertIsNone(marker)
 
+    def test_puron_once_per_native_identity_and_retry_failure(self):
+        calls,marker=self.check_runs(PURON,['1:10:2:20','1:10:2:20','3:30:4:40'])
+        self.assertEqual(calls,['--refresh-cache','--refresh-cache'])
+        self.assertEqual(marker,'3:30:4:40')
+        calls,marker=self.check_runs(PURON,['1:10:2:20'],fail=True)
+        self.assertEqual(calls,['--refresh-cache']);self.assertIsNone(marker)
+
     def test_xstyle_read_once_and_retry_failure(self):
         digest='c825795178830ba5097d40c26d9ca0cea37b4b5f3a4b11b582fbb6b4058bb1b6'
         calls,marker=self.check_runs(digest,['1:10:2:20','1:10:2:20','3:30:4:40'])
@@ -46,10 +54,9 @@ class ZoneCacheStartup(unittest.TestCase):
         self.assertEqual(calls,['--refresh-cache']);self.assertIsNone(marker)
 
     def test_other_profiles_send_no_configuration_request(self):
-        for digest in ('4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a',
-                       '784fbcda505db72675bf01a82f5b02f6eca8cb313a7916176ed7bbf10d7dd912'):
-            calls,marker=self.check_runs(digest,['1:10:2:20','1:10:2:20'])
-            self.assertEqual(calls,[]);self.assertEqual(marker,'1:10:2:20')
+        digest='4cf0709919f0e894a5d3ed1c60ca9d6bf11d7c47120077e23f6c13902c5d9a9a'
+        calls,marker=self.check_runs(digest,['1:10:2:20','1:10:2:20'])
+        self.assertEqual(calls,[]);self.assertEqual(marker,'1:10:2:20')
 
     def test_failure_does_not_publish_success_marker(self):
         calls,marker=self.check_runs(ISSUE04,['1:10:2:20'],fail=True)
