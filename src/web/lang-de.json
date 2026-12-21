@@ -707,7 +707,7 @@
   "html.random_song.56254d": "Zufälliger Song",
   "html.play_song.e79f2f": "Song abspielen",
   "html.custom_command.3d77b8": "Eigener Befehl",
-  "html.song_filename.f63fcc": "Song-Dateiname",
+  "html.song_filename.f63fcc": "Audiodatei auf dem Roboter",
   "html.command.58d0cc": "Befehl",
   "html.master_copy.fd330d": "Master-Kopie",
   "html.starts_only_when_the_robot_is_idle_and_i.5c0790": "Startet nur, wenn der Roboter untätig ist und sein Zustand aktuell ist.",

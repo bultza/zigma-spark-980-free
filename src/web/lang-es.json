@@ -707,7 +707,7 @@
   "html.random_song.56254d": "Canción aleatoria",
   "html.play_song.e79f2f": "Reproducir canción",
   "html.custom_command.3d77b8": "Comando personalizado",
-  "html.song_filename.f63fcc": "Nombre del archivo de canción",
+  "html.song_filename.f63fcc": "Archivo de audio en el robot",
   "html.command.58d0cc": "Comando",
   "html.master_copy.fd330d": "Copia maestra",
   "html.starts_only_when_the_robot_is_idle_and_i.5c0790": "Solo se inicia si el robot está inactivo y su estado es reciente.",

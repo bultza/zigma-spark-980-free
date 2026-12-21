@@ -707,7 +707,7 @@
   "html.random_song.56254d": "Random song",
   "html.play_song.e79f2f": "Play song",
   "html.custom_command.3d77b8": "Custom command",
-  "html.song_filename.f63fcc": "Song filename",
+  "html.song_filename.f63fcc": "Audio file on robot",
   "html.command.58d0cc": "Command",
   "html.master_copy.fd330d": "Master copy",
   "html.starts_only_when_the_robot_is_idle_and_i.5c0790": "Starts only when the robot is idle and its state is recent.",
