@@ -32,7 +32,7 @@ On the robot now you have a new tool to command your robot. Run these commands i
 | `zigmactl mop [1-3]` | Starts mopping with the water tank fitted. The optional water flow is 1 for Low, 2 for Medium, or 3 for High. The default is 2. |
 | `zigmactl setfan 1-3` | Sets the suction level without starting or resuming cleaning. |
 | `zigmactl setwater 1-3` | Sets the water flow without starting or resuming cleaning. With the dustbin fitted, the robot accepts the command and does nothing. Either way, it makes the robot check again whether the dustbin or the water tank is fitted. |
-| `zigmactl cleanzone [--dry-run] x,y,w,h` | Starts cleaning one rectangle in the current map. `--dry-run` prints the request without sending it. |
+| `zigmactl cleanzone [--dry-run] [--fan 1-3] x,y,w,h [x,y,w,h ...]` | Starts one session covering one to five rectangles in the current map. `--fan` dispatches the selected suction level after the area request. `--dry-run` prints the request without sending it. |
 | `zigmactl pause` | Pauses the current activity. |
 | `zigmactl dock` | Sends the return-to-dock command and returns after dispatch. |
 | `zigmactl dockblock [timeout_s]` | Sends the return-to-dock command and waits for confirmed charging at the dock. |
@@ -52,23 +52,29 @@ The robot reports which accessory is fitted, and Zigma Free shows it above the s
 
 The robot does not always notice a swap while it sits on the dock. If the badge still shows the old accessory, press **Check again**: it sends the selected water flow, and the robot then reports the accessory that is fitted. The status reports the accessory on the Zigma Spark-980 profiles with the 100-byte app-server status (`zigma`, `zigma-issue04`); on other variants it shows **Accessory unknown** and the start button keeps vacuuming. Scheduled cleans run `zigmactl clean`: with the water tank fitted, the robot mops with the water flow last set.
 
-### Clean a rectangle
+### Clean up to five rectangles
 
 ```sh
 zigmactl cleanzone --dry-run -20,10,40,30
 zigmactl cleanzone -20,10,40,30
+zigmactl cleanzone --fan 2 -20,10,40,30 50,60,20,20
 ```
 
 `x,y` is the minimum corner; `w,h` are positive width and height. This example
 covers corners `(-20,10)` and `(20,40)`. All four values must be integers in
 native control-grid units relative to the map origin, using the same coordinate
-frame as the area's internal command. They are not metres or image pixels.
+frame as the area's internal command. Each rectangle is a separate argument;
+one command starts a single session for all of them. They are not metres or image pixels.
 For Issue15 and X-Style the native control grid is 5 cm per unit, independently
 of the map image resolution. Both corners must be within `-20000..20000`.
 
 The command uses the existing rectangular-cleaning protocol and checks the
-native receiver identity before sending. It does not create or save a no-go
-zone, change suction power, or wait for cleaning to finish. Exit code 0 means
+native receiver identity before sending. Without `--fan`, it leaves the current
+suction setting alone. With `--fan`, it dispatches the selected suction level
+after the area request because some controllers ignore a setting sent before
+cleaning starts. `setfan` remains available to adjust suction separately;
+with a water tank, use `setwater` for water flow. The command does not create or
+save a no-go zone or wait for cleaning to finish. Exit code 0 means
 the request was dispatched (or printed for `--dry-run`), not that physical
 cleaning succeeded. Invalid arguments return 2, receiver/transport failures
 return 1, and another control operation holding the lock returns 6.

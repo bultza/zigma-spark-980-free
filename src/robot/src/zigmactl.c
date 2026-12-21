@@ -150,53 +150,94 @@ static int ctl_wake_if_asleep(int lock) {
 
 #include "zigma_area_command.h"
 
-/* Parse the requested x,y,width,height without accepting empty fields,
+/* Parse 1..5 x,y,width,height rectangles without accepting empty fields,
  * fractional values, trailing input, or overflow before adding extents. */
 static int ctl_cleanzone(int argc, char **argv) {
-    bool dry = argc == 4 && !strcmp(argv[2], "--dry-run");
-    if (argc != (dry ? 4 : 3))
-        goto usage;
-    const char *cursor = argv[dry ? 3 : 2];
-    long p[4];
-    for (int i = 0; i < 4; i++) {
-        const char *digits = cursor;
-        if (*digits == '-' || *digits == '+')
-            digits++;
-        if (*digits < '0' || *digits > '9')
+    bool dry = false;
+    int fan = 0, first = 2;
+    while (first < argc && !strncmp(argv[first], "--", 2)) {
+        if (!strcmp(argv[first], "--dry-run") && !dry) {
+            dry = true;
+            first++;
+        } else if (!strcmp(argv[first], "--fan") && !fan && first + 1 < argc &&
+                   strlen(argv[first + 1]) == 1 && argv[first + 1][0] >= '1' &&
+                   argv[first + 1][0] <= '3') {
+            fan = argv[first + 1][0] - '0';
+            first += 2;
+        } else {
             goto usage;
-        char *end;
-        errno = 0;
-        p[i] = strtol(cursor, &end, 10);
-        if (errno || p[i] < -20000 || p[i] > 40000)
-            goto usage;
-        if (i < 2 && p[i] > 20000)
-            goto usage;
-        if (i >= 2 && p[i] <= 0)
-            goto usage;
-        if (*end != (i == 3 ? '\0' : ','))
-            goto usage;
-        cursor = end + (i < 3);
+        }
     }
-    p[2] += p[0];
-    p[3] += p[1];
-    if (p[2] > 20000 || p[3] > 20000)
+    int count = argc - first;
+    if (count < 1 || count > ZIGMA_AREA_MAX)
         goto usage;
-    if (dry)
-        return area_command(p, true);
+    long p[ZIGMA_AREA_MAX * 4];
+    for (int r = 0; r < count; r++) {
+        const char *cursor = argv[first + r];
+        long *q = p + 4 * r;
+        for (int i = 0; i < 4; i++) {
+            const char *digits = cursor;
+            if (*digits == '-' || *digits == '+')
+                digits++;
+            if (*digits < '0' || *digits > '9')
+                goto usage;
+            char *end;
+            errno = 0;
+            q[i] = strtol(cursor, &end, 10);
+            if (errno || q[i] < -20000 || q[i] > 40000)
+                goto usage;
+            if (i < 2 && q[i] > 20000)
+                goto usage;
+            if (i >= 2 && q[i] <= 0)
+                goto usage;
+            if (*end != (i == 3 ? '\0' : ','))
+                goto usage;
+            cursor = end + (i < 3);
+        }
+        q[2] += q[0];
+        q[3] += q[1];
+        if (q[2] > 20000 || q[3] > 20000)
+            goto usage;
+    }
+    if (dry) {
+        int rc = area_commands(p, count, true);
+        if (!rc && fan)
+            fprintf(stderr, "Would dispatch fan level %d after area cleaning starts\n", fan);
+        return rc;
+    }
     int lock = wake_lock();
     if (lock < 0) {
         fprintf(stderr, "Another control operation is running\n");
         return 6;
     }
-    int rc = area_command(p, false);
+    int rc = area_commands(p, count, false);
+    if (!rc && fan) {
+        /* The native controller may ignore a fan level selected before a
+         * cleaning-mode transition. Dispatch it after the area command. */
+        struct timespec delay = {0, 500000000L};
+        while (nanosleep(&delay, &delay) < 0) {
+            if (errno == EINTR)
+                continue;
+            perror("fan delay");
+            rc = 1;
+            break;
+        }
+        static const unsigned char native[] = {2, 0, 1};
+        if (!rc && send_command(0x02, 0x24, native[fan - 1]))
+            rc = 1;
+        if (rc)
+            fprintf(stderr, "Area cleaning was dispatched, but fan command failed\n");
+    }
     close(lock);
     if (!rc)
-        puts("Area cleaning dispatched; execution not yet confirmed");
+        puts(fan ? "Area cleaning and fan command dispatched; execution not yet confirmed"
+                 : "Area cleaning dispatched; execution not yet confirmed");
     return rc;
 usage:
-    fprintf(stderr, "Usage: zigmactl cleanzone [--dry-run] x,y,w,h\n"
+    fprintf(stderr, "Usage: zigmactl cleanzone [--dry-run] [--fan {1|2|3}] "
+                    "x,y,w,h [x,y,w,h ...] (1-%d areas)\n"
                     "Use integer native control-grid coordinates; w and h must be positive, "
-                    "and both corners must be within -20000..20000.\n");
+                    "and both corners must be within -20000..20000.\n", ZIGMA_AREA_MAX);
     return 2;
 }
 
@@ -224,8 +265,8 @@ static void ctl_help(FILE *out) {
           "  The fitted accessory determines vacuuming or mopping.\n"
           "\n"
           "NAVIGATION\n"
-          "  cleanzone [--dry-run] x,y,w,h\n"
-          "                          Clean a rectangle in native control-grid units\n"
+          "  cleanzone [--dry-run] [--fan 1-3] x,y,w,h [x,y,w,h ...]\n"
+          "                          Clean up to 5 rectangles; optional fan applies after dispatch\n"
           "  goto <x> <y>            Send the robot to a map position\n"
           "  gotoblock <x> <y> [timeout_s]\n"
           "                          Go to a position and wait for arrival\n"
@@ -257,6 +298,7 @@ static void ctl_help(FILE *out) {
           "  zigmactl mop 1\n"
           "  zigmactl setwater 3\n"
           "  zigmactl cleanzone --dry-run 0,0,100,100\n"
+          "  zigmactl cleanzone --fan 2 0,0,100,100 120,20,40,50\n"
           "\n"
           "Commands normally confirm dispatch, not physical completion.\n"
           "Check robot status afterwards.\n",
