@@ -140,13 +140,10 @@ function changePage(page) {
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function showError(error) { toast(error.name==='AbortError'?t("app.the_connection_is_taking_too_long_no_com.3d5d7b"):error.message); }
-function appName(){return app.status?.firmware_brand==='puron'?'PURON-FREE':'Zigma Free';}
+function appName(){return 'Zigma Free';}
 function renderBrand(){
- const puron=app.status?.firmware_brand==='puron',name=appName();
- $('brand-name').textContent=puron?'PURON':'Zigma';
- document.querySelector('.brand').setAttribute('aria-label',`${name}, home`);
+ const name=appName();
  document.querySelectorAll('[data-app-name]').forEach(el=>{el.textContent=name;});
- document.querySelectorAll('.robot-wordmark').forEach(el=>{el.textContent=puron?'PURON':'ZIGMA';});
  document.title=`${name} - ${app.status.robot}`;
 }
 function syncFanPower(s){

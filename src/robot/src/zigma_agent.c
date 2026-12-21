@@ -648,7 +648,6 @@ static bool reset_waiting(void) {
 static bool update_map_reset(void);
 #include "zigma_command_feedback.h"
 #include "zigma_wifi.h"
-static const char *firmware_brand(void);
 
 static void experimental_view(cJSON *out, bool settings) {
     struct zigma_experiments e = experimental_read();
@@ -707,7 +706,7 @@ static cJSON *status_json(void) {
     normalize_mop_options(o);
     setbool(o, "options_editable", !strcmp(mode, "demo") || options_bin != NULL);
     experimental_view(o, false);
-    setstr(o, "firmware_brand", !strcmp(mode, "demo") ? "zigma" : firmware_brand());
+    setstr(o, "firmware_brand", "zigma");
     cJSON_AddStringToObject(o, "mode", mode);
     cJSON_AddStringToObject(o, "robot", str(state, "robot_name", robot));
     cJSON_AddNumberToObject(o, "server_time", time(NULL));
@@ -3356,7 +3355,6 @@ static void rename_saved_map(int fd, cJSON *input) {
 
 #include "zigma_sessions_api.h"
 #include "zigma_release.h"
-#include "zigma_brand.h"
 #include "zigma_laser_api.h"
 /* A streaming backup runs in a child; status and controls remain responsive. */
 static pid_t nor_pid = 0;
