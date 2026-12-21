@@ -1696,6 +1696,12 @@ static cJSON *demo_map(void) {
                 if (strcmp(str(o, "source", ""), "issue15_navigation_cache") &&
                     strcmp(str(o, "source", ""), "xstyle_navigation_cache"))
                     setstr(o, "source", "external_map_file");
+                if (cJSON_IsTrue(get(o, "available")) &&
+                    (!strcmp(str(o, "map_id", ""), "0") || num(o, "width", 0) <= 1 ||
+                     num(o, "height", 0) <= 1)) {
+                    setbool(o, "available", false);
+                    setstr(o, "reason", "placeholder_map");
+                }
                 cJSON *estimate = get(o, "position_estimate");
                 struct timespec estimate_now;
                 clock_gettime(CLOCK_REALTIME, &estimate_now);
@@ -2577,18 +2583,23 @@ static cJSON *native_map_id(void);
 static bool saved_id(const char *id);
 static cJSON *restore_helper(const char *op, cJSON *input);
 
+static bool complete_robot_map(cJSON *map) {
+    const char *id = str(map, "map_id", "");
+    double width = num(map, "width", 0), height = num(map, "height", 0);
+    return saved_id(id) && strcmp(id, "0") && cJSON_IsTrue(get(map, "available")) &&
+           cJSON_IsArray(get(map, "cells")) && width > 1 && height > 1 && width <= 4096 &&
+           height <= 4096 && floor(width) == width && floor(height) == height &&
+           cJSON_GetArraySize(get(map, "cells")) == width * height;
+}
+
 /* A later valid publication can supersede an abandoned restore, but elapsed
  * time alone must never expose the pre-operation map or claim restore success. */
 static bool restore_superseded(cJSON *pending, cJSON *map, cJSON *native, double now) {
     const char *id = str(map, "map_id", "");
     double at = num(pending, "at", 0), published = num(map, "snapshot_read_at", 0);
-    double width = num(map, "width", 0), height = num(map, "height", 0);
     return !strcmp(str(pending, "operation", ""), "restore") && isfinite(at) &&
            isfinite(published) && at > 0 && published >= at + 600 && published <= now &&
-           saved_id(id) && strcmp(id, "0") && !strcmp(id, str(native, "id", "")) &&
-           cJSON_IsTrue(get(map, "available")) && cJSON_IsArray(get(map, "cells")) && width > 1 &&
-           height > 1 && width <= 4096 && height <= 4096 && floor(width) == width &&
-           floor(height) == height && cJSON_GetArraySize(get(map, "cells")) == width * height;
+           complete_robot_map(map) && !strcmp(id, str(native, "id", ""));
 }
 
 static bool update_map_reset(void) {
@@ -2619,8 +2630,7 @@ static bool update_map_reset(void) {
     else if (restoring && cJSON_IsNumber(get(pending, "map_before_snapshot_at")))
         publication_new =
             num(map, "snapshot_read_at", 0) != num(pending, "map_before_snapshot_at", 0);
-    bool recovered = cJSON_IsTrue(get(map, "available")) && cJSON_IsArray(get(map, "cells")) &&
-                     strlen(id) && !strcmp(id, str(native, "id", "")) &&
+    bool recovered = complete_robot_map(map) && !strcmp(id, str(native, "id", "")) &&
                      cJSON_IsNumber(get(map, "snapshot_read_at")) && publication_new;
     if (restoring) {
         cJSON *probe = restore_helper("restore-probe", pending);
@@ -3006,7 +3016,8 @@ static void delete_saved_map(int fd, cJSON *input, bool clear) {
     cJSON_Delete(active);
     cJSON *pending = get(state, "map_delete_pending");
     double since = difftime(time(NULL), (time_t)num(pending, "at", 0));
-    if (pending && since < 30) {
+    if (pending && since < 30 && strcmp(str(pending, "phase", ""), "deleted_observed") &&
+        strcmp(str(pending, "phase", ""), "not_sent")) {
         error_response(
             fd, 409,
             "Previous map deletion is still awaiting confirmation. Refresh maps before retrying");
@@ -3049,6 +3060,7 @@ static void delete_saved_map(int fd, cJSON *input, bool clear) {
     setstr(entry, "id", id);
     setstr(entry, "revision", revision);
     setstr(entry, "backup_uid", backup_required ? str(input, "uid", "") : "");
+    setstr(entry, "phase", "prepared");
     setnum(entry, "at", time(NULL));
     cJSON_DeleteItemFromObjectCaseSensitive(state, "map_delete_pending");
     cJSON_AddItemToObject(state, "map_delete_pending", entry);
@@ -3076,6 +3088,10 @@ static void delete_saved_map(int fd, cJSON *input, bool clear) {
                     (char *)maps_app_pid, json, NULL};
     cJSON *result = maps_helper_json(args, 4096);
     free(json);
+    setstr(entry, "phase",
+           result ? (cJSON_IsTrue(get(result, "accepted")) ? "dispatched" : "not_sent")
+                  : "uncertain");
+    save_state();
     if (clear) {
         setstr(get(state, "map_reset_pending"), "phase",
                result ? (cJSON_IsTrue(get(result, "accepted")) ? "dispatched" : "not_sent")
@@ -3153,6 +3169,19 @@ static const char *saved_name(const char *id) {
     return str(get(state, "map_names"), id, "");
 }
 
+static bool deleted_map_absent(cJSON *deletion, cJSON *catalog, const char *active) {
+    const char *id = str(deletion, "id", ""), *phase = str(deletion, "phase", "");
+    if (!saved_id(id) || num(deletion, "at", 0) <= 0 ||
+        (strlen(phase) && strcmp(phase, "dispatched") && strcmp(phase, "uncertain")) ||
+        !cJSON_IsArray(get(catalog, "items")) || num(catalog, "unreadable_count", 0) ||
+        !strcmp(active, id))
+        return false;
+    cJSON *candidate;
+    cJSON_ArrayForEach(candidate, get(catalog, "items")) if (!strcmp(str(candidate, "id", ""), id))
+        return false;
+    return true;
+}
+
 static cJSON *maps_catalog(void) {
     update_map_reset();
     cJSON *o = saved_maps(NULL);
@@ -3211,6 +3240,15 @@ static cJSON *maps_catalog(void) {
         cJSON_AddStringToObject(o, "native_active_id", active);
     else
         cJSON_AddNullToObject(o, "native_active_id");
+    cJSON *deletion = get(state, "map_delete_pending");
+    if (deleted_map_absent(deletion, o, active)) {
+        setstr(deletion, "phase", "deleted_observed");
+        setnum(deletion, "observed_at", time(NULL));
+        event("maps", "Map deletion confirmed: file absent from robot catalog");
+        save_state();
+    }
+    if (deletion)
+        cJSON_AddItemToObject(o, "deletion", cJSON_Duplicate(deletion, 1));
     cJSON_AddBoolToObject(o, "clear_all_available",
                           !strcmp(mode, "commands") &&
                               cJSON_IsTrue(get(native, "clear_all_available")));

@@ -408,6 +408,7 @@
   "app.backup.f5198a": "Copia de seguridad · {0}",
   "app.map.1a25d8": "Mapa ",
   "app.deletion_dispatched_refresh_to_confirm_r.4d6091": "Orden de eliminación enviada. {0} Actualiza para confirmar que se ha eliminado; no repitas la orden automáticamente.",
+  "app.map_deletion_confirmed": "Mapa {0} eliminado del robot; ausencia confirmada en el catálogo.",
   "app.backup_kept_in_the_master_library.eebf12": "Copia de seguridad conservada en la biblioteca de copias maestras.",
   "app.no_new_backup_saved.cd93b7": "No se guardó una copia de seguridad nueva.",
   "app.verify_copy.867ebb": "VERIFICAR COPIA",

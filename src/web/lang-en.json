@@ -408,6 +408,7 @@
   "app.backup.f5198a": "Backup · {0}",
   "app.map.1a25d8": "Map ",
   "app.deletion_dispatched_refresh_to_confirm_r.4d6091": "Deletion dispatched. {0} Refresh to confirm removal; do not repeat the order automatically.",
+  "app.map_deletion_confirmed": "Map {0} removed from the robot; absence confirmed in the catalog.",
   "app.backup_kept_in_the_master_library.eebf12": "Backup kept in the master library.",
   "app.no_new_backup_saved.cd93b7": "No new backup saved.",
   "app.verify_copy.867ebb": "VERIFY COPY",

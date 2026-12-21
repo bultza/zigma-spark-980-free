@@ -408,6 +408,7 @@
   "app.backup.f5198a": "Резерв · {0}",
   "app.map.1a25d8": "Карта ",
   "app.deletion_dispatched_refresh_to_confirm_r.4d6091": "Удаление запущено. {0} Обновите страницу для подтверждения; не повторяйте команду автоматически.",
+  "app.map_deletion_confirmed": "Карта {0} удалена с робота; отсутствие подтверждено каталогом.",
   "app.backup_kept_in_the_master_library.eebf12": "Резервная копия сохранена в библиотеке эталонов.",
   "app.no_new_backup_saved.cd93b7": "Новая резервная копия не создавалась.",
   "app.verify_copy.867ebb": "ПРОВЕРИТЬ КОПИЮ",

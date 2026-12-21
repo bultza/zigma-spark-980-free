@@ -823,7 +823,7 @@ function confirmMapAction(title,detail,label,requiredText='',offerBackup=false){
 }
 async function mapMutation(button,work){
  if(savedMapMutation)return;savedMapMutation=true;button.disabled=true;const status=$('saved-maps-action-status');status.textContent='';
- try{status.textContent=await work();await loadSavedMaps();}catch(error){status.textContent=error.message;}finally{savedMapMutation=false;button.disabled=false;}
+ try{const result=await work();status.textContent=typeof result==='string'?result:result?.message||'';const catalog=await loadSavedMaps();if(result?.deletionId&&catalog?.deletion?.id===result.deletionId&&catalog.deletion.phase==='deleted_observed')status.textContent=tf('app.map_deletion_confirmed',result.deletionId);}catch(error){status.textContent=error.message;}finally{savedMapMutation=false;button.disabled=false;}
 }
 function mapCard(item,generation){
  const card=document.createElement('article');card.className='saved-map-card';
@@ -858,7 +858,7 @@ function renderRobotMap(item,catalog,list,generation){
  const remove=mapButton(actions,t("app.delete_from_robot.dc90b4"));remove.disabled=!savedMapDeleteReady(item,catalog,app.status);remove.title=item.id===catalog.native_active_id?t("app.the_active_map_cannot_be_deleted.92e2bf"):t("app.requires_an_idle_robot_and_confirmed_map.9461d1");
  remove.addEventListener('click',async()=>{if(!await confirmMapAction(t("app.delete_this_robot_map.76cff9"),tf("app.will_be_removed_from_the_robot_catalog_c.7c2071", item.name||t("app.map.8a8b77")+item.id),t("app.delete_map.45a0fb"),'',true))return;
   const backup=$('map-action-backup').checked;
-  mapMutation(remove,async()=>{item.deleteUid ||= newCopyId();await api('/api/maps/delete',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,active_id:catalog.native_active_id,uid:item.deleteUid,name:tf("app.backup.f5198a", item.name||t("app.map.1a25d8")+item.id).slice(0,48),confirm:true,backup})});return tf("app.deletion_dispatched_refresh_to_confirm_r.4d6091", backup?t("app.backup_kept_in_the_master_library.eebf12"):t("app.no_new_backup_saved.cd93b7"));});
+  mapMutation(remove,async()=>{item.deleteUid ||= newCopyId();await api('/api/maps/delete',{method:'POST',body:JSON.stringify({id:item.id,revision:item.revision,active_id:catalog.native_active_id,uid:item.deleteUid,name:tf("app.backup.f5198a", item.name||t("app.map.1a25d8")+item.id).slice(0,48),confirm:true,backup})});return {deletionId:item.id,message:tf("app.deletion_dispatched_refresh_to_confirm_r.4d6091", backup?t("app.backup_kept_in_the_master_library.eebf12"):t("app.no_new_backup_saved.cd93b7"))};});
  });
  }
  list.append(card);if(catalog.items.length===1||savedPreviewCache.has(previewKey(item)))showSavedPreview(item,card,generation);
@@ -901,11 +901,12 @@ function renderClearAllMaps(catalog,list){
 }
 async function loadSavedMaps() {
  const generation=++savedCatalogGeneration,status=$('saved-maps-status'),list=$('saved-maps-list'),masters=$('master-maps-list'),trash=$('master-trash-list'),libraryStatus=$('master-maps-status');
+ let robotResult;
  status.textContent=t("app.reading_robot_maps.cb3eac");libraryStatus.textContent=t("app.reading_master_copies.473cbd");$('refresh-saved-maps').disabled=true;list.replaceChildren();masters.replaceChildren();trash.replaceChildren();
  try{
-  const [robotResult,libraryResult]=await Promise.allSettled([api('/api/maps'),api('/api/map-library')]);if(generation!==savedCatalogGeneration)return;
+  const [robotResponse,libraryResult]=await Promise.allSettled([api('/api/maps'),api('/api/map-library')]);robotResult=robotResponse;if(generation!==savedCatalogGeneration)return;
   const all=[];
-  if(robotResult.status==='fulfilled'){const catalog=robotResult.value;all.push(...catalog.items);status.textContent=catalog.restoration?(catalog.restoration.phase==='native_restored'?t('app.map_import_confirmed'):catalog.restoration.phase==='new_map_observed'?t('app.master_restored'):catalog.restoration.phase==='superseded'?t('app.old_restoration_superseded'):catalog.restoration.phase==='restore_failed'?t('app.native_restore_failed'):t('app.master_restoration_pending')) :catalog.reset_pending?t('app.clear_request_recorded'):(tf(catalog.items.length===1?'app.saved_robot_map_one':'app.saved_robot_map_many',catalog.items.length)+(catalog.unreadable_count?tf(catalog.unreadable_count===1?'app.unreadable_one':'app.unreadable_many',catalog.unreadable_count):''));renderClearAllMaps(catalog,list);for(const item of catalog.items)renderRobotMap(item,catalog,list,generation);}
+  if(robotResult.status==='fulfilled'){const catalog=robotResult.value;all.push(...catalog.items);status.textContent=catalog.restoration?(catalog.restoration.phase==='native_restored'?t('app.map_import_confirmed'):catalog.restoration.phase==='new_map_observed'?t('app.master_restored'):catalog.restoration.phase==='superseded'?t('app.old_restoration_superseded'):catalog.restoration.phase==='restore_failed'?t('app.native_restore_failed'):t('app.master_restoration_pending')) :catalog.reset_pending?t('app.clear_request_recorded'):(tf(catalog.items.length===1?'app.saved_robot_map_one':'app.saved_robot_map_many',catalog.items.length)+(catalog.unreadable_count?tf(catalog.unreadable_count===1?'app.unreadable_one':'app.unreadable_many',catalog.unreadable_count):''));if(catalog.deletion?.phase==='deleted_observed')status.textContent+=' · '+tf('app.map_deletion_confirmed',catalog.deletion.id);renderClearAllMaps(catalog,list);for(const item of catalog.items)renderRobotMap(item,catalog,list,generation);}
   else status.textContent=robotResult.reason.message;
   if(libraryResult.status==='fulfilled'){const library=libraryResult.value;all.push(...library.items);const kept=library.items.filter(item=>!item.deleted),removed=library.items.filter(item=>item.deleted);kept.sort((a,b)=>b.created_at-a.created_at);
    libraryStatus.textContent=tf("app.protected_cop_kb_of_mb_up_to_copies_incl.c1f41a", kept.length, kept.length===1?t("app.y.bd13e2"):t("app.ies.9168f1"), Math.ceil(library.used_bytes/1024), library.quota_bytes/1024/1024, library.max_copies, library.unreadable_count?t("app.some_copies_could_not_be_verified.9700c6"):'', library.orphan_count?t("app.an_incomplete_copy_needs_inspection.728520"):'');
@@ -915,6 +916,7 @@ async function loadSavedMaps() {
   }else libraryStatus.textContent=libraryResult.reason.message;
   const keys=new Set(all.map(previewKey));for(const key of savedPreviewCache.keys())if(!keys.has(key))savedPreviewCache.delete(key);
  }finally{if(generation===savedCatalogGeneration)$('refresh-saved-maps').disabled=false;}
+ return robotResult.status==='fulfilled'?robotResult.value:null;
 }
 $('refresh-saved-maps').addEventListener('click',()=>loadSavedMaps().catch(showError));
 

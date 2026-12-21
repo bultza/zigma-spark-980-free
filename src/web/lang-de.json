@@ -408,6 +408,7 @@
   "app.backup.f5198a": "Sicherung · {0}",
   "app.map.1a25d8": "Karte ",
   "app.deletion_dispatched_refresh_to_confirm_r.4d6091": "Löschauftrag gesendet. {0} Zum Bestätigen aktualisieren; Auftrag nicht automatisch wiederholen.",
+  "app.map_deletion_confirmed": "Karte {0} vom Roboter entfernt; Fehlen im Katalog bestätigt.",
   "app.backup_kept_in_the_master_library.eebf12": "Sicherung in der Master-Bibliothek behalten.",
   "app.no_new_backup_saved.cd93b7": "Keine neue Sicherung gespeichert.",
   "app.verify_copy.867ebb": "KOPIE PRÜFEN",
