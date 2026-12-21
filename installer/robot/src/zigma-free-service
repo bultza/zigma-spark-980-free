@@ -1,7 +1,7 @@
 #!/bin/sh
 # BEGIN ZIGMA VERSION
 if [ "$#" -eq 1 ];then
- case "$1" in -v|--version) printf '%s\n' 'zigma-free-service V1.17 (packaged 2026-12-13T00:00:00+01:00)';exit 0;;esac
+ case "$1" in -v|--version) printf '%s\n' 'zigma-free-service V1.18 (packaged 2026-12-21T19:08:44+01:00)';exit 0;;esac
 fi
 # END ZIGMA VERSION
 # Persistent own runtime; telemetry, demand markers and process logs remain in RAM.
