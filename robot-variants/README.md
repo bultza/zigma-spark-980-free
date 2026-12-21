@@ -56,7 +56,7 @@ date. Each dossier records the exact value and its evidence source.
 | `2b8a8b4b0 2020.06.09 14:18:39` | Ciccio, Caccamora, Puron Issue03, ABIR Issue12; Zigma Issue20 inferred from its reported matching rootfs hash |
 | `f2e39dec5 2020.11.09 16:19:44` | Ciccia, Zigma Issue04, Puron Issue01a, OKAMI Issue09, RoboJet Issue16 |
 | `2bec86209 2021.05.14 08:56:00 4.14.201.A.H` | Zigma Issue34 |
-| `f51e90cb5 2021.10.21 09:17:33 4.14.202.A.H` | Zigma UART 2026-12-12; FW4.5.56 inferred from its documented matching rootfs hash |
+| `f51e90cb5 2021.10.21 09:17:33 4.14.202.A.H` | Zigma UART 2026-12-12 and Redmond Issue50 measured directly; FW4.5.56 inferred from its documented matching rootfs hash |
 
 Matching `/version` values reflect a shared base image. They do not establish
 matching writable data, native binaries or physical hardware.

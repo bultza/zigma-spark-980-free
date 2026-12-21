@@ -32,6 +32,10 @@ untouched factory image. A separate later commenter supplied 23 hashes;
 of allowed numeric calibration values. The accounts and physical robots must
 not be assumed identical. Original dumps and device state stay private.
 
+The rootfs `/version` is `f51e90cb5 2021.10.21 09:17:33 4.14.202.A.H`,
+read from the received image's SquashFS partition. It is a rootfs build
+identifier, not the app, MCU or installation version.
+
 ### Factory app and AFW versions
 
 | Field | Value |
