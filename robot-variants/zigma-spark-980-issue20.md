@@ -8,21 +8,30 @@ Zigma Spark 980 with the **direct, Linux 4.14.14 #20** base identified by partit
 
 **Implemented** means support for the identified executable hashes; it does not mean physical verification on this owner's robot. Full installation is catalogued, but successful activation and cold boot on this device remain unconfirmed. The latest supplied error stops during initial SSH installation confirmation, before Full activation.
 
-| Capability | Implementation status | Validation / limitation |
+| Capability | Implementation status | Comments |
 | --- | --- | --- |
-| SSH / Tools / Full | Catalogued | Exact 17-file component checks; earlier diagnostic records SSH-only completion. Latest fresh attempt times out awaiting SSH installation confirmation. |
-| Basic clean / pause / dock / fan | Implemented for the native pair | Physical operation on this device unverified. |
-| Status / settings / statistics | Implemented for the app hash | Cached telemetry is not proof of fresh sensor measurements. |
-| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical Y-pattern on this case pending. |
-| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical DND behavior on this case pending. |
-| Active map | Implemented native-family support | No Issue20 map capture supplied. |
-| Saved preview / restore / delete | Existing exact-hash adapters | File format, import result and persistence require device evidence. |
-| No-go / restriction classes | Classified polygon support | Readback and physical exclusion on this device unverified. |
-| Virtual walls | Pending device-specific confirmation | Do not infer wall writing from polygon support. |
-| Pose / heading / LiDAR | Existing passive cache readers | Cache validity and freshness must be checked; no Issue20 live sample. |
-| Spatial commands / arrival | Existing dispatch adapters / arrival unconfirmed | Coordinate alignment and physical completion need evidence. |
-| Manual drive | No independently verified Issue20 target | Do not infer support from other hardware. |
-| Cold boot / original hardware | Pending | No confirmed accepted Full installation and persistence result. |
+| SSH / Tools / Full | Implemented not verified | Exact firmware recognition exists; physical Full activation is not established for this case. |
+| Basic clean / pause / dock / fan | Implemented not verified |  |
+| Status / battery / settings | Implemented not verified |  |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| Area / cleaning time | Implemented not verified |  |
+| Multiple cleaning areas | Implemented not verified | Exact app hash supports up to five; this case has no complete independent NOR. |
+| Active map | Implemented not verified | Software support follows an exact binary hash; no complete NOR from this case was supplied. |
+| Saved-map preview | Implemented not verified | Software support follows an exact binary hash; no complete NOR from this case was supplied. |
+| Map restore | Implemented not verified | Software support follows an exact binary hash; no complete NOR from this case was supplied. |
+| Native individual map deletion | Implemented not verified |  |
+| No-go polygons | Implemented not verified | Software support follows an exact binary hash; no complete NOR from this case was supplied. |
+| Separate no-vacuum / no-mop | Implemented not verified |  |
+| Virtual-wall editing | Implemented not verified | Exact native pair supported; physical wall enforcement on this case is unverified. |
+| Room query / split / merge | Implemented not verified | Exact app/navigation pair supported; a changed room snapshot and physical edit/save remain unverified. |
+| Live LiDAR | Implemented not verified |  |
+| Active pose / heading | Implemented not verified | Software support follows an exact binary hash; no complete NOR from this case was supplied. |
+| Go-to / rectangle cleaning | Implemented not verified | Dispatch is supported; command completion on this hardware is separate. |
+| Arrival at destination confirmed | Implemented not verified | The feedback path requires a post-command live pose; physical arrival remains unverified. |
+| Manual drive / held directions | Not implemented | No enabled manual-control profile for this target. |
+| Absolute heading command | Not implemented | `setheadingblock` refuses dispatch. |
+| Cold boot / original hardware | Implemented not verified | Physical cold boot with this software has not been established here. |
 
 ## 2. Identity and provenance
 

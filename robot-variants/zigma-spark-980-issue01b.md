@@ -1,35 +1,37 @@
 # zigma-spark-980 — Issue 01b
 
-[All robot variants](README.md) · Documentation snapshot: 2026-11-29 · Firmware identity: `direct-kernel16`
+[All robot variants](README.md) · Original firmware inventory: 2026-11-29 · Capability review: 2026-12-21 · Firmware identity: `direct-kernel16`
 
 ## 1. Summary and compatibility
 
 Linux 4.14.14 **#16**, **direct** flash layout, **zigma** native protocol family. Modern saved-map reader (relo 6/7); passive CommVSLAM pose/scan profile implemented. Exact received map versions must be checked per file.
 
-**State key:** implemented = supported by the current software; verified = observed on this variant; pending = not yet established; not implemented = no supporting functionality. Firmware recognition does not guarantee that every operation completes successfully.
+**Status key:** `Implemented` has evidence on this exact device or firmware case; `Implemented not verified` has a reviewed software adapter without a confirmed result on this case; `Not implemented` has no enabled adapter. A shared executable or QEMU result does not transfer physical validation.
 
-| Capability | Implementation status | Validation / limitation |
+| Capability | Implementation status | Comments |
 | --- | --- | --- |
-| SSH / Tools / Full | Catalogued | Exact base and complete required component checks must pass. |
-| Basic clean / pause / dock / fan | Implemented | Dispatch enabled; physical completion is not implied by queue success. |
-| Status / battery / settings | Implemented | Exact app cache; cache read time is not measurement time. |
-| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical Y-pattern on this case pending. |
-| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical DND behavior on this case pending. |
-| Area / cleaning time | Implemented | See the statistics fields and units for this firmware; cache availability does not establish measurement freshness. |
-| Active map | Implemented | Unavailable if the native cache is absent; no saved-map substitution. |
-| Saved-map preview | Implemented | Modern saved-map reader (relo 6/7); passive CommVSLAM pose/scan profile implemented. Exact received map versions must be checked per file. |
-| Map restore | Implemented for reviewed formats | Requires native import contract; see the map format and native import requirements. |
-| Native individual map deletion | Implemented adapter | Protected-library deletion is a different operation. |
-| No-go polygons | Implemented | Readback does not prove persistence or physical avoidance. |
-| Separate no-vacuum / no-mop | Implemented | Classified polygon record. |
-| Virtual-wall editing | Pending / see native adapter | Do not infer wall writing from polygon support. |
-| Live LiDAR | Implemented profile | Exact navigation hash required; zero/unavailable data is not a live scan. |
-| Active pose / heading | Implemented cache reader | Cached coordinates do not establish fresh physical localization. |
-| Go-to / rectangle cleaning | Implemented dispatch | Frame, units and actual completion require independent evidence. |
-| Measured arrival confirmation | Pending | Fresh sensor time required; cached match is not arrival. |
-| Manual drive / held directions | Not enabled for this target | No independently enabled manual-drive target established for this case; the current manual adapter is restricted to Caccamora. Basic clean/pause/dock are separate. |
-| Absolute heading command | Not implemented | No verified public adapter. |
-| Cold boot / original hardware | See section 9 | See the outstanding limitations for this variant. |
+| SSH / Tools / Full | Implemented not verified | Exact firmware recognition exists; physical Full activation is not established for this case. |
+| Basic clean / pause / dock / fan | Implemented not verified |  |
+| Status / battery / settings | Implemented not verified |  |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| Area / cleaning time | Implemented not verified |  |
+| Multiple cleaning areas | Implemented not verified |  |
+| Active map | Implemented not verified |  |
+| Saved-map preview | Implemented not verified |  |
+| Map restore | Implemented not verified |  |
+| Native individual map deletion | Implemented not verified |  |
+| No-go polygons | Implemented not verified |  |
+| Separate no-vacuum / no-mop | Implemented not verified |  |
+| Virtual-wall editing | Implemented not verified | Exact native pair supported; physical wall enforcement on this case is unverified. |
+| Room query / split / merge | Implemented not verified | Exact app/navigation pair supported; a changed room snapshot and physical edit/save remain unverified. |
+| Live LiDAR | Implemented not verified |  |
+| Active pose / heading | Implemented not verified |  |
+| Go-to / rectangle cleaning | Implemented not verified | Dispatch is supported; command completion on this hardware is separate. |
+| Arrival at destination confirmed | Implemented not verified | The feedback path requires a post-command live pose; physical arrival remains unverified. |
+| Manual drive / held directions | Not implemented | No enabled manual-control profile for this target. |
+| Absolute heading command | Not implemented | `setheadingblock` refuses dispatch. |
+| Cold boot / original hardware | Implemented not verified | Physical cold boot with this software has not been established here. |
 
 ## 2. Identity and provenance
 
@@ -275,7 +277,7 @@ Timezone audit must inspect `/etc/profile`, login/startup scripts, `TZ`, `/etc/l
 
 ## 9. Known limitations
 
-Features marked pending in the compatibility table have not been confirmed for this exact device and firmware. Map placement, command completion and persistence after reboot must not be inferred from successful dispatch or a readable cache. Missing addresses and command contracts remain unknown.
+Capabilities marked `Implemented not verified` still need a result on this exact device or firmware case. Map placement, command completion and persistence after reboot must not be inferred from successful dispatch or a readable cache. Missing addresses and command contracts remain unknown.
 
 ## 10. Technical references
 

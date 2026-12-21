@@ -6,18 +6,32 @@
 
 Model, exact firmware identity, layout and principal limitation: UNKNOWN.
 
-| Capability | Implementation status | Validation / limitation |
+Replace each `CHOOSE STATUS` placeholder with exactly `Implemented`, `Not implemented`, or `Implemented not verified`. `Implemented` requires evidence on this exact device or firmware case; a shared executable or QEMU result alone belongs under `Implemented not verified`. Use comments only for case-specific evidence or limits; leave them empty otherwise. For an unsupported or unidentified exact pair, explain what is missing without borrowing another device's physical validation.
+
+| Capability | Implementation status | Comments |
 | --- | --- | --- |
-| SSH / Tools / Full | UNKNOWN | Evidence required |
-| Basic controls | UNKNOWN | Evidence required |
-| Status / settings / statistics | UNKNOWN | Evidence required |
-| Active map | UNKNOWN | Evidence required |
-| Saved preview / restore / delete | UNKNOWN | Evidence required |
-| No-go / walls / restriction classes | UNKNOWN | Evidence required |
-| Pose / heading / LiDAR | UNKNOWN | Evidence required |
-| Spatial commands / arrival | UNKNOWN | Evidence required |
-| Manual drive | UNKNOWN | Evidence required |
-| Cold boot / original hardware | UNKNOWN | Evidence required |
+| SSH / Tools / Full | CHOOSE STATUS |  |
+| Basic clean / pause / dock / fan | CHOOSE STATUS |  |
+| Status / battery / settings | CHOOSE STATUS |  |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | CHOOSE STATUS |  |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | CHOOSE STATUS |  |
+| Area / cleaning time | CHOOSE STATUS |  |
+| Multiple cleaning areas | CHOOSE STATUS |  |
+| Active map | CHOOSE STATUS |  |
+| Saved-map preview | CHOOSE STATUS |  |
+| Map restore | CHOOSE STATUS |  |
+| Native individual map deletion | CHOOSE STATUS |  |
+| No-go polygons | CHOOSE STATUS |  |
+| Separate no-vacuum / no-mop | CHOOSE STATUS |  |
+| Virtual-wall editing | CHOOSE STATUS |  |
+| Room query / split / merge | CHOOSE STATUS |  |
+| Live LiDAR | CHOOSE STATUS |  |
+| Active pose / heading | CHOOSE STATUS |  |
+| Go-to / rectangle cleaning | CHOOSE STATUS |  |
+| Arrival at destination confirmed | CHOOSE STATUS |  |
+| Manual drive / held directions | CHOOSE STATUS |  |
+| Absolute heading command | CHOOSE STATUS |  |
+| Cold boot / original hardware | CHOOSE STATUS |  |
 
 
 

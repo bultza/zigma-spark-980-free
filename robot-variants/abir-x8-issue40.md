@@ -12,20 +12,30 @@ new map creation on the original device. Other functions remain unverified here.
 **Implemented** describes source support; **owner-reported** identifies physical
 results supplied in the issue, not an independent hardware test by this project.
 
-| Capability | Implementation status | Validation / limitation |
+| Capability | Implementation status | Comments |
 | --- | --- | --- |
-| SSH / Tools / Full | Catalogued | Exact 20-file inventory; Full acceptance reported by the owner. |
-| Basic controls | Existing Puron adapters | Cleaning and docking owner-reported; pause and fan not separately established here. |
-| Status / settings / statistics | Existing exact-hash adapters | Live status owner-reported; individual statistics and freshness not independently measured. |
-| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical Y-pattern on this case pending. |
-| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical DND behavior on this case pending. |
-| Active map | Existing Puron support | New map creation owner-reported. |
-| Saved preview / restore / delete | See existing Puron adapters | Not verified on this device. |
-| No-go / walls / restriction classes | See existing Puron adapters | Physical avoidance and persistence not verified on this device. |
-| Pose / heading / LiDAR | Existing exact-hash readers | No independent live sample or freshness measurement for Issue40. |
-| Spatial commands / arrival | Existing dispatch contracts | Coordinate alignment and physical arrival not verified here. |
-| Manual drive | No Issue40-specific validation | Do not infer physical operation from dispatch success. |
-| Cold boot / original hardware | Owner-reported pass | No independent boot capture or QEMU campaign. |
+| SSH / Tools / Full | Implemented not verified | Exact firmware recognition exists; physical Full activation is not established for this case. |
+| Basic clean / pause / dock / fan | Implemented not verified |  |
+| Status / battery / settings | Implemented not verified |  |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| Area / cleaning time | Implemented not verified |  |
+| Multiple cleaning areas | Implemented not verified | Exact app hash supports up to five; this case has no complete independent NOR. |
+| Active map | Implemented not verified | Software support follows an exact binary hash; no complete NOR from this case was supplied. |
+| Saved-map preview | Implemented not verified | Software support follows an exact binary hash; no complete NOR from this case was supplied. |
+| Map restore | Implemented not verified | Software support follows an exact binary hash; no complete NOR from this case was supplied. |
+| Native individual map deletion | Implemented not verified |  |
+| No-go polygons | Implemented not verified | Software support follows an exact binary hash; no complete NOR from this case was supplied. |
+| Separate no-vacuum / no-mop | Implemented not verified |  |
+| Virtual-wall editing | Not implemented | No wall-writing adapter for this native pair. |
+| Room query / split / merge | Implemented not verified | Exact app/navigation pair supported; a changed room snapshot and physical edit/save remain unverified. |
+| Live LiDAR | Implemented not verified |  |
+| Active pose / heading | Implemented not verified | Software support follows an exact binary hash; no complete NOR from this case was supplied. |
+| Go-to / rectangle cleaning | Implemented not verified | Dispatch is supported; command completion on this hardware is separate. |
+| Arrival at destination confirmed | Implemented not verified | The feedback path requires a post-command live pose; physical arrival remains unverified. |
+| Manual drive / held directions | Not implemented | No enabled manual-control profile for this target. |
+| Absolute heading command | Not implemented | `setheadingblock` refuses dispatch. |
+| Cold boot / original hardware | Implemented | Owner reported a successful hardware cold boot. |
 
 ## 2. Identity and provenance
 

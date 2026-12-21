@@ -1,35 +1,37 @@
 # abir-x8 — Issue 12
 
-[All robot variants](README.md) · Documentation snapshot: 2026-11-29 · Firmware identity: `abir-x8-issue12-kernel20`
+[All robot variants](README.md) · Original firmware inventory: 2026-11-29 · Capability review: 2026-12-21 · Firmware identity: `abir-x8-issue12-kernel20`
 
 ## 1. Summary and compatibility
 
 Linux 4.14.14 **#20**, **direct** flash layout, **robojet** native protocol family. Native relo v2 map preview/import and type-27 deletion/reset adapter implemented for the exact RoboJet pair. Passive navigation RAM pose and live scan are not established.
 
-**State key:** implemented = supported by the current software; verified = observed on this variant; pending = not yet established; not implemented = no supporting functionality. Firmware recognition does not guarantee that every operation completes successfully.
+**Status key:** `Implemented` has evidence on this exact device or firmware case; `Implemented not verified` has a reviewed software adapter without a confirmed result on this case; `Not implemented` has no enabled adapter. A shared executable or QEMU result does not transfer physical validation.
 
-| Capability | Implementation status | Validation / limitation |
+| Capability | Implementation status | Comments |
 | --- | --- | --- |
-| SSH / Tools / Full | Catalogued | Exact base and complete required component checks must pass. |
-| Basic clean / pause / dock / fan | Implemented | Dispatch enabled; physical completion is not implied by queue success. |
-| Status / battery / settings | Implemented | Exact app cache; cache read time is not measurement time. |
-| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical Y-pattern on this case pending. |
-| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical DND behavior on this case pending. |
-| Area / cleaning time | Implemented | See the statistics fields and units for this firmware; cache availability does not establish measurement freshness. |
-| Active map | Implemented | Unavailable if the native cache is absent; no saved-map substitution. |
-| Saved-map preview | Implemented | Native relo v2 map preview/import and type-27 deletion/reset adapter implemented for the exact RoboJet pair. Passive navigation RAM pose and live scan are not established. |
-| Map restore | Implemented for reviewed formats | Requires native import contract; see the map format and native import requirements. |
-| Native individual map deletion | Implemented adapter | Protected-library deletion is a different operation. |
-| No-go polygons | Implemented | Readback does not prove persistence or physical avoidance. |
-| Separate no-vacuum / no-mop | Not implemented | Legacy split format has no restriction class. |
-| Virtual-wall editing | Pending / see native adapter | Do not infer wall writing from polygon support. |
-| Live LiDAR | Not implemented | Exact navigation hash required; zero/unavailable data is not a live scan. |
-| Active pose / heading | Not implemented | Cached coordinates do not establish fresh physical localization. |
-| Go-to / rectangle cleaning | Implemented dispatch | Frame, units and actual completion require independent evidence. |
-| Measured arrival confirmation | Pending | Fresh sensor time required; cached match is not arrival. |
-| Manual drive / held directions | Not enabled for this target | No independently enabled manual-drive target established for this case; the current manual adapter is restricted to Caccamora. Basic clean/pause/dock are separate. |
-| Absolute heading command | Not implemented | No verified public adapter. |
-| Cold boot / original hardware | See section 9 | See the outstanding limitations for this variant. |
+| SSH / Tools / Full | Implemented not verified | Exact firmware recognition exists; physical Full activation is not established for this case. |
+| Basic clean / pause / dock / fan | Implemented not verified |  |
+| Status / battery / settings | Implemented not verified |  |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| Area / cleaning time | Implemented not verified |  |
+| Multiple cleaning areas | Implemented not verified |  |
+| Active map | Implemented not verified |  |
+| Saved-map preview | Implemented not verified |  |
+| Map restore | Implemented not verified |  |
+| Native individual map deletion | Implemented not verified |  |
+| No-go polygons | Implemented not verified |  |
+| Separate no-vacuum / no-mop | Not implemented | This native zone format does not expose both restriction classes. |
+| Virtual-wall editing | Not implemented | No wall-writing adapter for this native pair. |
+| Room query / split / merge | Implemented not verified | Exact app/navigation pair supported; a changed room snapshot and physical edit/save remain unverified. |
+| Live LiDAR | Not implemented | No validated live scan reader for this navigation build. |
+| Active pose / heading | Not implemented | No validated passive pose/heading RAM contract for this navigation build. |
+| Go-to / rectangle cleaning | Implemented not verified | Dispatch is supported; command completion on this hardware is separate. |
+| Arrival at destination confirmed | Not implemented | No validated fresh pose contract for arrival confirmation. |
+| Manual drive / held directions | Not implemented | No enabled manual-control profile for this target. |
+| Absolute heading command | Not implemented | `setheadingblock` refuses dispatch. |
+| Cold boot / original hardware | Implemented not verified | Physical cold boot with this software has not been established here. |
 
 ## 2. Identity and provenance
 
@@ -58,7 +60,12 @@ These values come from the contributor-supplied `root-version.txt`. The supplied
 | Wi-Fi library search | /root/lib:/lib:/usr/lib |
 | Hardware identity | Model/case name identifies provenance; a shared executable is not proof of identical MCU, LiDAR or calibration. |
 
-The received backup identifies the original firmware sample. It may already contain SSH bootstrap changes. Hashes identify exact bytes; private firmware images and device configuration are not distributed here.
+The contributor supplied a sanitized 32 MiB NOR with its JFFS2 data partition
+erased, plus separate vendor binaries and version text. The NOR identifies
+the base partitions but cannot establish the active application tree, maps,
+settings or calibration. Its SHA-256 is
+`c3e4eb772b1eadb4c8ee9319e7cbdfa375ac3a5a4f676e030fa843385b9c3283`.
+The image and separate files remain private.
 
 ## 3. Flash layout and partition hashes
 
@@ -74,7 +81,20 @@ All offsets are from byte zero of the NOR image, with exclusive end addresses. H
 
 Data is mounted at `/root`; vendor executables live in this writable JFFS2 tree.
 
-A complete received-image partition inventory is not available in this dossier. Catalogue partition hashes are listed below; do not substitute another case’s writable-partition hash.
+### Supplied sanitized NOR partition inventory
+
+| MTD | Region | Start | Size | SHA-256 |
+| --- | --- | --- | --- | --- |
+| 0 | uboot | `0x0` | `0x100000` | `2fa15f30a1f564e2f5840e621c9493239a9ff8e2728883e7eac59fc63833a03b` |
+| 1 | dtb | `0x100000` | `0x10000` | `c8189701d5e4959d7f2c2e812e655d998cf06dd6988112e7483fdd8636ec82c4` |
+| 2 | kernel | `0x110000` | `0x300000` | `b23dbe53462d4fa306d1e261c1a6909ce4787873d169bf01a7fe9064cde8da12` |
+| 3 | rootfs | `0x410000` | `0x600000` | `48345cb4721ed905ad2e9613730e9b38088d14156ea83a15eb99b09816194243` |
+| 4 | erased data | `0xa10000` | `0x15f0000` | `513aad96264538aa618cd7144e857fcd441cf123d11c4bd903a3a63b7a0e1dd7` |
+
+The final partition is entirely `0xff`. Its hash records the sanitized image,
+not an operational robot's writable data. The expected runtime-file hashes
+below come from the separate contributor files and catalogue, not this
+erased partition.
 
 ## 4. Executables and component hashes
 
@@ -194,7 +214,7 @@ Timezone audit must inspect `/etc/profile`, login/startup scripts, `TZ`, `/etc/l
 
 ## 9. Known limitations
 
-Features marked pending in the compatibility table have not been confirmed for this exact device and firmware. Map placement, command completion and persistence after reboot must not be inferred from successful dispatch or a readable cache. Missing addresses and command contracts remain unknown.
+Capabilities marked `Implemented not verified` still need a result on this exact device or firmware case. Map placement, command completion and persistence after reboot must not be inferred from successful dispatch or a readable cache. Missing addresses and command contracts remain unknown.
 
 ## 10. Technical references
 

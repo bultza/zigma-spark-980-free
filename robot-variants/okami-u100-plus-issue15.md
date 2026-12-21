@@ -6,30 +6,32 @@
 
 Linux 4.14.14 **#11**, **direct** flash layout, **issue15** native protocol family. Legacy relo v0/v1 saved maps can be previewed; protected relo1 copies support native import through the exact Issue15 profile. Active raster/trajectory/pose have a separate passive cache adapter. Individual native saved-map deletion and saved-to-active raster registration are not implemented.
 
-**State key:** implemented = supported by the current software; verified = observed on this variant; pending = not yet established; not implemented = no supporting functionality. Firmware recognition does not guarantee that every operation completes successfully.
+**Status key:** `Implemented` has evidence on this exact device or firmware case; `Implemented not verified` has a reviewed software adapter without a confirmed result on this case; `Not implemented` has no enabled adapter. A shared executable or QEMU result does not transfer physical validation.
 
-| Capability | Implementation status | Validation / limitation |
+| Capability | Implementation status | Comments |
 | --- | --- | --- |
-| SSH / Tools / Full | Catalogued | Exact base and complete required component checks must pass. |
-| Basic clean / pause / dock / fan | Implemented | Dispatch enabled; physical completion is not implied by queue success. |
-| Status / battery / settings | Implemented | Exact app cache; cache read time is not measurement time. |
-| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical Y-pattern on this case pending. |
-| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical DND behavior on this case pending. |
-| Area / cleaning time | Implemented | See the statistics fields and units for this firmware; cache availability does not establish measurement freshness. |
-| Active map | Implemented | Unavailable if the native cache is absent; no saved-map substitution. |
-| Saved-map preview | Implemented | Legacy relo v0/v1 saved maps can be previewed; protected relo1 copies support native import through the exact Issue15 profile. Active raster/trajectory/pose have a separate passive cache adapter. Individual native saved-map deletion and saved-to-active raster registration are not implemented. |
-| Map restore | Implemented for protected relo1 copies | Exact Issue15 profile and nonzero header reference required; all native map slots are backed up before dispatch. relo0/relo4 restore is unsupported. |
-| Native individual map deletion | Not implemented | Protected-library deletion is a different operation. |
-| No-go polygons | Implemented | Readback does not prove persistence or physical avoidance. |
-| Separate no-vacuum / no-mop | Not implemented | Legacy split format has no restriction class. |
-| Virtual-wall editing | Implemented | Do not infer wall writing from polygon support. |
-| Live LiDAR | Not implemented | Exact navigation hash required; zero/unavailable data is not a live scan. |
-| Active pose / heading | Implemented cache reader | Cached coordinates do not establish fresh physical localization. |
-| Go-to / rectangle cleaning | Implemented dispatch | Frame, units and actual completion require independent evidence. |
-| Measured arrival confirmation | Pending | Fresh sensor time required; cached match is not arrival. |
-| Manual drive / held directions | Not enabled for this target | No independently enabled manual-drive target established for this case; the current manual adapter is restricted to Caccamora. Basic clean/pause/dock are separate. |
-| Absolute heading command | Not implemented | No verified public adapter. |
-| Cold boot / original hardware | See section 9 | See the outstanding limitations for this variant. |
+| SSH / Tools / Full | Implemented not verified | Exact firmware recognition exists; physical Full activation is not established for this case. |
+| Basic clean / pause / dock / fan | Implemented not verified |  |
+| Status / battery / settings | Implemented not verified |  |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| Area / cleaning time | Implemented not verified |  |
+| Multiple cleaning areas | Implemented not verified |  |
+| Active map | Implemented not verified |  |
+| Saved-map preview | Implemented not verified |  |
+| Map restore | Implemented not verified |  |
+| Native individual map deletion | Not implemented | No validated native individual-delete adapter. |
+| No-go polygons | Implemented not verified |  |
+| Separate no-vacuum / no-mop | Not implemented | This native zone format does not expose both restriction classes. |
+| Virtual-wall editing | Implemented not verified | Exact native pair supported; physical wall enforcement on this case is unverified. |
+| Room query / split / merge | Not implemented | The exact app lacks the shared room command route. |
+| Live LiDAR | Not implemented | No validated live scan reader for this navigation build. |
+| Active pose / heading | Implemented not verified |  |
+| Go-to / rectangle cleaning | Implemented not verified | Dispatch is supported; command completion on this hardware is separate. |
+| Arrival at destination confirmed | Not implemented | No validated fresh pose contract for arrival confirmation. |
+| Manual drive / held directions | Not implemented | No enabled manual-control profile for this target. |
+| Absolute heading command | Not implemented | `setheadingblock` refuses dispatch. |
+| Cold boot / original hardware | Implemented not verified | Physical cold boot with this software has not been established here. |
 
 ## 2. Identity and provenance
 

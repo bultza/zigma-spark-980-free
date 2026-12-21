@@ -9,20 +9,30 @@ Firmware **4.5.58**, Linux **4.14.14 #33**, six-partition **overlay** layout wit
 reviewed Issue04 / firmware 4.5.56 family (`russian` in the source registry).
 This identifies executable contracts, not the owner's language or hardware revision.
 
-| Capability | Implementation status | Validation / limitation |
+| Capability | Implementation status | Comments |
 | --- | --- | --- |
-| SSH / Tools / Full | Catalogued | Owner reported SSH success; backup contains completed SSH transaction. Tools/Full acceptance tested offline; installation pending. |
-| Basic controls | Implemented for exact native pair | Physical execution on Issue34 pending. |
-| Status / settings / statistics | Implemented for exact app profile | Runtime cache, values and freshness on this robot unverified. |
-| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical Y-pattern on this case pending. |
-| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented in source (2026-12-10) | Exact app hash: command and cache fields verified offline; physical DND behavior on this case pending. |
-| Active map | Implemented for exact native pair | No live Issue34 map observation. |
-| Saved preview / restore / delete | Existing format/profile adapters | Preview, native completion and persistence on Issue34 pending. |
-| No-go / walls / restriction classes | Existing classified-zone adapter | Wall writing must follow the actual adapter; readback does not establish physical avoidance. |
-| Pose / heading / LiDAR | Existing exact-hash reader | Russian pose offset +0x112c; runtime validation pending. |
-| Spatial commands / arrival | Existing dispatch; measured arrival pending | Queue delivery is not completion. |
-| Manual drive | Not enabled for this target | No independently enabled Issue34 manual-drive adapter. |
-| Cold boot / original hardware | Pending | No Full installation or physical test performed in this review. |
+| SSH / Tools / Full | Implemented not verified | Exact firmware recognition exists; physical Full activation is not established for this case. |
+| Basic clean / pause / dock / fan | Implemented not verified |  |
+| Status / battery / settings | Implemented not verified |  |
+| [Y-pattern mopping](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
+| Area / cleaning time | Implemented not verified |  |
+| Multiple cleaning areas | Implemented not verified |  |
+| Active map | Implemented not verified |  |
+| Saved-map preview | Implemented not verified |  |
+| Map restore | Implemented not verified |  |
+| Native individual map deletion | Implemented not verified |  |
+| No-go polygons | Implemented not verified |  |
+| Separate no-vacuum / no-mop | Implemented not verified |  |
+| Virtual-wall editing | Implemented not verified | Exact native pair supported; physical wall enforcement on this case is unverified. |
+| Room query / split / merge | Implemented not verified | Exact app/navigation pair supported; a changed room snapshot and physical edit/save remain unverified. |
+| Live LiDAR | Implemented not verified |  |
+| Active pose / heading | Implemented not verified |  |
+| Go-to / rectangle cleaning | Implemented not verified | Dispatch is supported; command completion on this hardware is separate. |
+| Arrival at destination confirmed | Implemented not verified | The feedback path requires a post-command live pose; physical arrival remains unverified. |
+| Manual drive / held directions | Not implemented | No enabled manual-control profile for this target. |
+| Absolute heading command | Not implemented | `setheadingblock` refuses dispatch. |
+| Cold boot / original hardware | Implemented not verified | Physical cold boot with this software has not been established here. |
 
 ## 2. Identity and provenance
 
