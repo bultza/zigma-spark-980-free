@@ -3268,18 +3268,8 @@ static cJSON *maps_catalog(void) {
         cJSON_AddNullToObject(o, "last_observed_active_id");
     cJSON_Delete(map);
     cJSON *native = native_map_id();
-    /* A restarted Puron server may have no cached map ID. Request current-map metadata on
-       catalog demand, at most once per 30 seconds. Puron can save its current
-       snapshot when answering; no map selection or clear is sent. */
-    static time_t last_identity_query = 0;
-    if (!legacy_spatial && !saved_id(str(native, "id", "")) && maps_bin && maps_app_pid &&
-        time(NULL) - last_identity_query >= 30) {
-        last_identity_query = time(NULL);
-        char *args[] = {(char *)maps_bin, "refresh-active", (char *)maps_app_pid, NULL};
-        cJSON *refreshed = maps_helper_json(args, 2048);
-        cJSON_Delete(native);
-        native = refreshed;
-    }
+    /* Catalog reads must not request native map metadata. Puron can save its
+       current snapshot while answering req_local_map. */
     const char *active = str(native, "id", "");
     if (legacy_spatial) {
         setstr(o, "native_reference_id", active);
