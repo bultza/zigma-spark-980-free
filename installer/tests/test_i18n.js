@@ -27,6 +27,17 @@ for(const name of ['app.js','nor.js']){
 for(const [source,key] of Object.entries(sources))assert.equal(english[key],source);
 assert.deepEqual(Object.keys(spanish).sort(),Object.keys(english).sort());
 assert.deepEqual(Object.keys(russian).sort(),Object.keys(english).sort());
+const html=fs.readFileSync(path.join(web,'index.html'),'utf8');
+assert.match(html,/<button id="pause-command" data-i18n="html\.pause\.6d78e4"/);
+const pauseNode={nodeValue:'Pause',parentElement:{closest:()=>null,getAttribute:name=>name==='data-i18n'?'html.pause.6d78e4':null}};
+const iconNode={nodeValue:'',parentElement:{closest:()=>null,getAttribute:()=>null}};
+const nodes=[iconNode,pauseNode];let nextNode;
+context.document={body:{},documentElement:{},createTreeWalker:()=>({nextNode(){nextNode=nodes.shift();return !!nextNode;},get currentNode(){return nextNode;}}),querySelectorAll:()=>[]};
+context.NodeFilter={SHOW_TEXT:4};
+vm.runInContext(fs.readFileSync(path.join(web,'i18n.js'),'utf8').match(/function translateStatic\(\)\{[\s\S]*?\n\}/)[0],context);
+vm.runInContext(`zigmaI18n.language='ru';zigmaI18n.english=${JSON.stringify(english)};zigmaI18n.current=${JSON.stringify(russian)};zigmaI18n.sources=${JSON.stringify(sources)};translateStatic()`,context);
+assert.equal(pauseNode.nodeValue,'Пауза');
+assert.equal(iconNode.nodeValue,'');
 for(const dictionary of [german,spanish,russian])for(const [key,value] of Object.entries(dictionary)){
  assert.equal(typeof english[key],'string',key);
  const markers=s=>[...new Set([...s.matchAll(/\{\d+\}/g)].map(x=>x[0]))].sort();

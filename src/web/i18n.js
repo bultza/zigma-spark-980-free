@@ -16,7 +16,7 @@ function translateStatic(){
  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
  for(const node of nodes){
   if(node.parentElement?.closest('script,style,textarea,[contenteditable]'))continue;
-  const raw=node.nodeValue,source=raw.trim(),key=zigmaI18n.sources[source];
+  const raw=node.nodeValue,source=raw.trim(),key=node.parentElement?.getAttribute('data-i18n')||zigmaI18n.sources[source];
   if(key)node.nodeValue=raw.slice(0,raw.indexOf(source))+t(key)+raw.slice(raw.indexOf(source)+source.length);
  }
  for(const element of document.querySelectorAll('[title],[aria-label],[placeholder]')){
