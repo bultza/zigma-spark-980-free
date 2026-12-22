@@ -706,6 +706,7 @@ function renderExperiments(s){
 }
 async function loadSettings(){
  const s=await api('/api/settings');app.settings=s;$('settings-name').value=s.robot_name;$('settings-timezone').replaceChildren();renderTimezones();$('settings-timezone').value=s.timezone;$('settings-ntp-server').value=s.ntp_server||'';$('settings-area-unit').value=s.area_unit||'m2';
+ $('proxy-host').value=s.https_proxy_host||'';$('proxy-warning-ack').checked=false;
  $('settings-mode').textContent=s.simulated?t("app.simulated.f4207b"):t("app.local.93c147");$('settings-current-time').textContent=`${s.local_datetime.replace('T',' ')} · ${s.timezone}`;
  $('general-save').disabled=!s.editable||!s.options_editable||typeof s.over_ridge!=='boolean'||typeof s.continue_clean!=='boolean';
  $('ssh-submit').disabled=!s.ssh_available;renderExperiments(s);renderOptionValues(s);renderNtp(s);await Promise.all([loadVoices(),loadTelegram()]);
@@ -789,6 +790,13 @@ $('voice-search').addEventListener('input',renderVoices);
 $('ssh-form').addEventListener('submit',async e=>{e.preventDefault();const file=$('ssh-public-key').files[0];if(!file)return;if(file.size>8192){$('ssh-result').textContent=t("app.choose_a_public_key_file_up_to_8_kb.3633c4");return;}e.submitter.disabled=true;try{const result=await api('/api/ssh-keys',{method:'POST',body:JSON.stringify({public_key:await file.text()})});$('ssh-result').textContent=result.added?t("app.public_key_added_existing_keys_kept.73dcc9"):t("app.this_key_is_already_installed.ecf098");$('ssh-form').reset();}catch(error){$('ssh-result').textContent=error.message;}finally{e.submitter.disabled=false;}});
 
 $('password-form').addEventListener('submit',async event=>{event.preventDefault();const next=$('password-new').value;if(next!==$('password-repeat').value){toast(t("app.new_passwords_do_not_match.872123"));return;}const button=event.submitter;button.disabled=true;try{await api('/api/access-key',{method:'PUT',body:JSON.stringify({current_key:$('password-current').value,new_key:next})});app.key=next;sessionStorage.setItem('zigma-key',next);$('password-form').reset();toast(t("app.access_password_changed_other_tabs_must_.d6e526"));await loadEvents();}catch(error){showError(error);}finally{button.disabled=false;}});
+$('proxy-host-form').addEventListener('submit',async event=>{
+ event.preventDefault();const value=$('proxy-host').value.trim(),result=$('proxy-host-result');
+ if(value&&!$('proxy-warning-ack').checked){result.textContent='Read the warning and check the acknowledgement before enabling remote access.';return;}
+ const button=event.submitter;button.disabled=true;result.textContent='';
+ try{const settings=await api('/api/settings',{method:'PUT',body:JSON.stringify({action:'https_proxy_host',value})});app.settings=settings;$('proxy-host').value=settings.https_proxy_host||'';$('proxy-warning-ack').checked=false;result.textContent=value?'HTTPS proxy domain saved.':'HTTPS proxy domain disabled.';}
+ catch(error){result.textContent=error.message;}finally{button.disabled=false;}
+});
 
 // Saved maps and master copies never replace the live control canvas.
 const savedPreviewCache=new Map();

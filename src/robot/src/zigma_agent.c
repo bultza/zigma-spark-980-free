@@ -1993,7 +1993,56 @@ static bool header_value(const char *req, const char *name, char *out, size_t ca
     return found;
 }
 
+/* Only a single, explicitly configured HTTPS proxy name may bypass the local
+ * Host restriction. No schemes, ports, IP literals or wildcard names. */
+static bool valid_proxy_host(const char *name) {
+    size_t len = strlen(name), label = 0;
+    bool dot = false;
+    struct in_addr ip;
+    if (len < 3 || len > 125 || name[0] == '.' || name[len - 1] == '.')
+        return false;
+    if (inet_pton(AF_INET, name, &ip) == 1)
+        return false;
+    for (size_t i = 0; i < len; i++) {
+        unsigned char c = (unsigned char)name[i];
+        if (c == '.') {
+            if (!label || label > 63 || name[i - 1] == '-')
+                return false;
+            label = 0;
+            dot = true;
+        } else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+            label++;
+        } else if (c == '-' && label && i + 1 < len && name[i + 1] != '.') {
+            label++;
+        } else {
+            return false;
+        }
+    }
+    return dot && label && label <= 63 && name[len - 1] != '-';
+}
+
+static bool proxy_host(const char *host) {
+    const char *configured = str(state, "https_proxy_host", "");
+    if (!*configured || !valid_proxy_host(configured))
+        return false;
+    size_t n = strlen(configured);
+    return (!strncasecmp(host, configured, n) &&
+            (!host[n] || !strcmp(host + n, ":443")));
+}
+
+static bool allowed_origin(const char *host, const char *origin) {
+    char expected[180];
+    if (proxy_host(host))
+        snprintf(expected, sizeof(expected), "https://%s",
+                 str(state, "https_proxy_host", ""));
+    else
+        snprintf(expected, sizeof(expected), "http://%s", host);
+    return !strcmp(origin, expected);
+}
+
 static bool allowed_host(const char *host) {
+    if (proxy_host(host))
+        return true;
     char hostname[128];
     snprintf(hostname, sizeof(hostname), "%s", host);
     char *c = strrchr(hostname, ':');
@@ -2210,6 +2259,7 @@ static cJSON *settings_json(void) {
     }
     setstr(o, "robot_name", str(state, "robot_name", robot));
     setstr(o, "language", str(state, "language", "en"));
+    setstr(o, "https_proxy_host", str(state, "https_proxy_host", ""));
     setbool(o, "editable", !strcmp(mode, "demo") || settings_bin);
     setbool(o, "simulated", !strcmp(mode, "demo"));
     experimental_view(o, true);
@@ -2280,6 +2330,19 @@ static bool settings_apply(cJSON *input, char *error, size_t cap) {
     const char *action = str(input, "action", ""), *value = str(input, "value", "");
     char host[64] = {0};
     const char *arg = value;
+    if (!strcmp(action, "https_proxy_host")) {
+        if (*value && !valid_proxy_host(value)) {
+            snprintf(error, cap, "Enter one lowercase DNS name without a scheme, port or wildcard");
+            return false;
+        }
+        setstr(state, "https_proxy_host", value);
+        event("settings", *value ? "HTTPS proxy host allowed" : "HTTPS proxy host removed");
+        if (!save_state()) {
+            snprintf(error, cap, "Proxy host could not be saved; refresh before retrying");
+            return false;
+        }
+        return true;
+    }
     if (!strcmp(action, "y_mop") || !strcmp(action, "dnd")) {
         if (strcmp(value, "true") && strcmp(value, "false")) {
             snprintf(error, cap, "Invalid setting value");
@@ -3795,9 +3858,7 @@ static void handle(int fd) {
         return;
     }
     if (header_value(req, "Origin", origin, sizeof(origin))) {
-        char expected[180];
-        snprintf(expected, sizeof(expected), "http://%s", host);
-        if (strcmp(origin, expected)) {
+        if (!allowed_origin(host, origin)) {
             error_response(fd, 403, "Origin not allowed");
             return;
         }

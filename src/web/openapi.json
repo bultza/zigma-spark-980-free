@@ -1896,6 +1896,9 @@
                     "$ref": "#/components/schemas/SettingNtpSync"
                   },
                   {
+                    "$ref": "#/components/schemas/SettingHttpsProxyHost"
+                  },
+                  {
                     "$ref": "#/components/schemas/SettingVolume"
                   },
                   {
@@ -4118,6 +4121,29 @@
         "example": {
           "action": "ntp_sync",
           "value": ""
+        }
+      },
+      "SettingHttpsProxyHost": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "https_proxy_host"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "One lowercase DNS name for a trusted HTTPS reverse proxy. Empty disables it. No scheme, port or wildcard."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Allow one explicitly configured HTTPS reverse proxy domain. The robot still serves plain HTTP on port 8765.",
+        "example": {
+          "action": "https_proxy_host",
+          "value": "robot.example.com"
         }
       },
       "SettingVolume": {

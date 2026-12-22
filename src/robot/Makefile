@@ -187,6 +187,12 @@ test-telegram-language:
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) -DNOR_EMBED tests/test_telegram_language.c src/zigma_nor_backup.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-telegram-language
 	build/tests/test-telegram-language
 
+.PHONY: test-https-proxy-host
+test-https-proxy-host:
+	mkdir -p build/tests
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) -DNOR_EMBED tests/test_https_proxy_host.c src/zigma_nor_backup.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-https-proxy-host
+	build/tests/test-https-proxy-host
+
 .PHONY: test-web-goto
 test-web-goto:
 	mkdir -p build/tests
