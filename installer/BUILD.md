@@ -424,7 +424,9 @@ both match the reviewed Issue01b hashes. The original-pair result establishes
 the app/navigation hashes even though they are not printed separately.
 
 The `zigma-spark-980-issue20-kernel20` component profile selects the exact native
-pair and `S70yg`, then checks all 17 files strictly, including `ygclient`.
+pair and `S70yg`, then checks the component files. As with every profile,
+a different readable `ygclient` hash produces a warning instead of blocking
+Tools or Full; a missing or unreadable client still blocks installation.
 The original startup script is preserved; its only difference from Ciccio is
 omission of the 100 ms delay and neutral `oom_score_adj=0` assignment after
 starting ygclient. No vendor file replacement is needed for recognition.
@@ -442,7 +444,9 @@ pair already has Puron adapters. `S60wifi` loads `8189fs.ko`, and the active
 The later reporter's 23 hashes agree on 22 raw hashes; `S51hoslam` has the
 same reviewed template after only device-specific numeric calibration is
 normalized. The installer retains each robot's own script and calibration.
-`strict: false` warns about a different readable `ygclient` SHA-256 while the
-other file checks still gate Tools and Full. See the
+A different readable `ygclient` SHA-256 produces a warning on every profile,
+including strict bases and component profiles. Other file checks still gate
+Tools and Full, and a missing or unreadable `ygclient` still blocks them. This
+compatibility exception does not change release archive integrity checks. See the
 [variant dossier](../robot-variants/redmond-rv-r670s-issue50.md) for the
 software and physical validation boundaries.

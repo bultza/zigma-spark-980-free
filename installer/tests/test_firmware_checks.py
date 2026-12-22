@@ -54,7 +54,7 @@ class FirmwareChecks(unittest.TestCase):
             self.assertEqual(result, 'RESULT:' + requested + ':0:/root/bin:/root/lib:/lib:/usr/lib')
             self.assertIn('Firmware recognized: zigma-uart-20261212', output)
         for path in component['files']:
-            for value in (None, 'a' * 64):
+            for value in ((None,) if path == "/root/yg/ygclient" else (None, 'a' * 64)):
                 changed = dict(component['files'])
                 changed[path] = value
                 with self.subTest(path=path, value=value):
@@ -73,14 +73,14 @@ class FirmwareChecks(unittest.TestCase):
             self.assertEqual(result, 'RESULT:' + requested + ':0:/usr/bin:/usr/lib:/lib')
             self.assertIn('Firmware recognized: ' + cp['name'], output)
         for path in cp['files']:
-            for value in (None, 'a'*64):
+            for value in ((None,) if path == "/root/yg/ygclient" else (None, 'a'*64)):
                 changed = dict(cp['files']); changed[path] = value
                 with self.subTest(path=path, value=value):
                     self.assertTrue(self.run_checks(base, changed=changed)[0].startswith('RESULT:ssh:1:'))
-        # The Puron pair with the old vendor client is not this exact profile.
+        # A different readable vendor client is advisory even on this component profile.
         changed = dict(cp['files'])
         changed['/root/yg/ygclient'] = CATALOG['variants'][base]['files']['/root/yg/ygclient']
-        self.assertTrue(self.run_checks(base, changed=changed)[0].startswith('RESULT:ssh:1:'))
+        self.assertTrue(self.run_checks(base, changed=changed)[0].startswith('RESULT:full:0:'))
 
     def test_issue20_full_and_strict_components(self):
         # Hash differences reported in diagnostic-20261201-204110-144463.json.
@@ -93,7 +93,7 @@ class FirmwareChecks(unittest.TestCase):
             self.assertEqual(result, 'RESULT:' + requested + ':0:/root/bin:/root/lib:/lib:/usr/lib')
             self.assertIn('Firmware recognized: zigma-spark-980-issue20-kernel20', output)
         for path in CATALOG['variants'][BASE]['files']:
-            for value in (None, 'a'*64):
+            for value in ((None,) if path == "/root/yg/ygclient" else (None, 'a'*64)):
                 changed = dict(observed); changed[path] = value
                 with self.subTest(path=path, value=value):
                     self.assertTrue(self.run_checks(changed=changed)[0].startswith('RESULT:ssh:1:'))
@@ -125,7 +125,7 @@ class FirmwareChecks(unittest.TestCase):
         self.assertEqual(result, "RESULT:full:0:/root/bin:/root/lib:/lib:/usr/lib")
         self.assertIn("Firmware recognized: " + name, output)
         for path in component['files']:
-            for value in (None, "a"*64):
+            for value in ((None,) if path == "/root/yg/ygclient" else (None, "a"*64)):
                 with self.subTest(path=path, value=value):
                     hashes = dict(component['files']); hashes[path] = value
                     result, _ = self.run_checks(name=OVERLAY, changed=hashes)
@@ -140,7 +140,7 @@ class FirmwareChecks(unittest.TestCase):
         self.assertEqual(result, 'RESULT:full:0:/root/bin:/root/lib:/lib:/usr/lib')
         self.assertIn('exact reviewed hardware adaptation', output)
         for path in hashes:
-            for value in (None, 'a'*64):
+            for value in ((None,) if path == "/root/yg/ygclient" else (None, 'a'*64)):
                 with self.subTest(path=path, value=value):
                     bad = dict(hashes); bad[path] = value
                     result, _ = self.run_checks(name=OVERLAY, changed=bad)
@@ -166,9 +166,9 @@ class FirmwareChecks(unittest.TestCase):
         result, output = self.run_checks(name=name)
         self.assertEqual(result, 'RESULT:full:0:/usr/bin:/usr/lib:/lib')
         self.assertIn('Firmware recognized: ' + name, output)
-        for path in (APP, NAV, '/root/yg/ygclient', '/dev/mtd2', '/dev/mtd3'):
+        for path in (APP, NAV, '/dev/mtd2', '/dev/mtd3'):
             with self.subTest(path=path):
-                result, _ = self.run_checks(name=name, changed={path: 'a'*64})
+                result, _ = self.run_checks(name=name, changed={path: None if path == '/root/yg/ygclient' else 'a'*64})
                 self.assertTrue(result.startswith('RESULT:ssh:1:'))
         catalog = copy.deepcopy(CATALOG)
         catalog['variants'][name]['strict'] = 'yes'
@@ -182,7 +182,7 @@ class FirmwareChecks(unittest.TestCase):
         self.assertIn('Firmware recognized: ' + name, output)
         for path in CATALOG['variants'][name]['files']:
             with self.subTest(path=path):
-                result, _ = self.run_checks(name=name, changed={path: 'a'*64})
+                result, _ = self.run_checks(name=name, changed={path: None if path == '/root/yg/ygclient' else 'a'*64})
                 self.assertTrue(result.startswith('RESULT:ssh:1:'))
         for path in ('/dev/mtd1', '/dev/mtd2', '/root/modules/8189fs.ko'):
             old = CATALOG['variants']['okami-u100-plus-issue15-kernel11']['files'][path]
@@ -197,7 +197,7 @@ class FirmwareChecks(unittest.TestCase):
             self.assertEqual(result, 'RESULT:' + requested + ':0:/root/bin:/root/lib:/lib:/usr/lib')
             self.assertIn('Firmware recognized: abir-x8-issue12-kernel20', output)
         for path in cp['files']:
-            for value in (None, 'a'*64):
+            for value in ((None,) if path == "/root/yg/ygclient" else (None, 'a'*64)):
                 changed = dict(cp['files']); changed[path] = value
                 with self.subTest(path=path, value=value):
                     self.assertTrue(self.run_checks(changed=changed)[0].startswith('RESULT:ssh:1:'))
@@ -223,13 +223,18 @@ class FirmwareChecks(unittest.TestCase):
             self.assertEqual(result, 'RESULT:' + requested + ':0:/usr/bin:/usr/lib:/lib')
             self.assertIn('Firmware recognized: ciccio-issue10-kernel16', output)
         for path in cp['files']:
-            for value in (None, 'a'*64):
+            for value in ((None,) if path == "/root/yg/ygclient" else (None, 'a'*64)):
                 changed = dict(cp['files']); changed[path] = value
                 with self.subTest(path=path, value=value):
                     self.assertTrue(self.run_checks(base, changed=changed)[0].startswith('RESULT:ssh:1:'))
-        # A known alternate startup script does not authorize a Puron pair.
+        # This complete Puron combination matches the reviewed Issue40 profile;
+        # its different readable ygclient no longer prevents recognition.
         changed = dict(cp['files'])
         changed.update(CATALOG['variants'][BASE]['native_pairs'][0]['files'])
+        result, output = self.run_checks(base, changed=changed)
+        self.assertTrue(result.startswith('RESULT:full:0:'))
+        self.assertIn('Firmware recognized: abir-x8-argentina-puron-kernel16', output)
+        changed[APP] = 'a' * 64
         self.assertTrue(self.run_checks(base, changed=changed)[0].startswith('RESULT:ssh:1:'))
 
     def test_issue10_extension_preserves_other_decisions(self):
@@ -267,7 +272,7 @@ class FirmwareChecks(unittest.TestCase):
             self.assertEqual(result, 'RESULT:' + requested + ':0:/usr/bin:/usr/lib:/lib')
             self.assertIn('Firmware recognized: ciccia-issue10-kernel23', output)
         for path in cp['files']:
-            for value in (None, 'a'*64):
+            for value in ((None,) if path == "/root/yg/ygclient" else (None, 'a'*64)):
                 changed = dict(cp['files']); changed[path] = value
                 with self.subTest(path=path, value=value):
                     self.assertTrue(self.run_checks(base, changed=changed)[0].startswith('RESULT:ssh:1:'))
@@ -314,7 +319,7 @@ class FirmwareChecks(unittest.TestCase):
             self.assertEqual(result, 'RESULT:' + requested + ':0:/usr/bin:/usr/lib:/lib')
             self.assertIn('Firmware recognized: robojet-issue08-kernel16', output)
         for path in cp['files']:
-            for value in (None, 'a'*64):
+            for value in ((None,) if path == "/root/yg/ygclient" else (None, 'a'*64)):
                 changed = dict(cp['files']); changed[path] = value
                 with self.subTest(path=path, value=value):
                     self.assertTrue(self.run_checks(base, changed=changed)[0].startswith('RESULT:ssh:1:'))
@@ -349,7 +354,7 @@ class FirmwareChecks(unittest.TestCase):
         self.assertIn('ciccia-robojet-issue08-kernel23',output)
         for path in files:
             with self.subTest(path=path):
-                changed=dict(files);changed[path]='a'*64
+                changed=dict(files);changed[path]=None if path == '/root/yg/ygclient' else 'a'*64
                 self.assertTrue(self.run_checks(base,changed=changed)[0].startswith('RESULT:ssh:1:'))
         for path in (APP,NAV):
             changed=dict(files);changed[path]=CATALOG['variants'][base]['files'][path]
@@ -363,7 +368,7 @@ class FirmwareChecks(unittest.TestCase):
         self.assertEqual(result, 'RESULT:full:0:/root/bin:/root/lib:/lib:/usr/lib')
         self.assertIn(component['name'], output)
         for path in files:
-            for bad in (None, 'a'*64):
+            for bad in ((None,) if path == '/root/yg/ygclient' else (None, 'a'*64)):
                 with self.subTest(path=path, bad=bad):
                     changed = dict(files); changed[path] = bad
                     self.assertTrue(self.run_checks(OVERLAY, changed=changed)[0].startswith('RESULT:ssh:1:'))
@@ -474,6 +479,26 @@ class FirmwareChecks(unittest.TestCase):
                     result, _ = self.run_checks(name, pair='puron', changed={path:'a'*64})
                     self.assertTrue(result.startswith('RESULT:ssh:1:'))
 
+    def test_ygclient_advisory_for_every_base_and_component_profile(self):
+        path = '/root/yg/ygclient'
+        for name, variant in CATALOG['variants'].items():
+            cases = [('base', {})]
+            cases += [(p['name'], p['files']) for p in variant.get('component_profiles', [])]
+            for label, files in cases:
+                for value in ('6f9a7e1aa2ef30e7c277bdc4ae47ff9f7e04546dbd1c1210afe5cc224aef26cd',
+                              'a' * 64, None, 'invalid'):
+                    with self.subTest(base=name, component=label, value=value):
+                        changed = dict(files)
+                        changed[path] = value
+                        result, output = self.run_checks(name, changed=changed)
+                        if value is None or value == 'invalid':
+                            self.assertTrue(result.startswith('RESULT:ssh:1:'))
+                        else:
+                            self.assertTrue(result.startswith('RESULT:full:0:'))
+                            expected = files.get(path, variant['files'][path])
+                            if value != expected:
+                                self.assertIn('Firmware WARNING: ' + path, output)
+
     def test_ygclient_warning_policy_unchanged(self):
         result, output = self.run_checks(pair='puron', changed={'/root/yg/ygclient':'a'*64})
         self.assertTrue(result.startswith('RESULT:full:0:'))
@@ -501,7 +526,7 @@ class FirmwareChecks(unittest.TestCase):
             self.assertEqual(result, 'RESULT:' + requested + ':0:/root/bin:/root/lib:/lib:/usr/lib')
             self.assertIn('Firmware recognized: ciccia-issue04-original-navigation', output)
         for path in cp['files']:
-            for value in ('a'*64, None):
+            for value in ((None,) if path == "/root/yg/ygclient" else ('a'*64, None)):
                 altered = dict(cp['files']); altered[path] = value
                 with self.subTest(path=path, value=value):
                     result, _ = self.run_checks(OVERLAY, changed=altered)
@@ -531,7 +556,7 @@ class FirmwareChecks(unittest.TestCase):
             self.assertTrue(result.startswith('RESULT:' + requested + ':0:'))
             self.assertIn('Firmware recognized: issue04-russian-original', output)
         for path in cp['files']:
-            for value in (None, 'b'*64):
+            for value in ((None,) if path == "/root/yg/ygclient" else (None, 'b'*64)):
                 changed = dict(original); changed[path] = value
                 with self.subTest(path=path, value=value):
                     self.assertTrue(self.run_checks(OVERLAY, changed=changed)[0].startswith('RESULT:ssh:1:'))
@@ -625,7 +650,7 @@ class FirmwareChecks(unittest.TestCase):
             self.assertEqual(result, 'RESULT:' + requested + ':0:/root/bin:/root/lib:/lib:/usr/lib')
             self.assertIn('Firmware recognized: ' + name, output)
         for path in variant['files']:
-            for value in (None, 'a'*64):
+            for value in ((None,) if path == "/root/yg/ygclient" else (None, 'a'*64)):
                 with self.subTest(path=path, value=value):
                     result, _ = self.run_checks(name, changed={path: value})
                     self.assertTrue(result.startswith('RESULT:ssh:1:'))

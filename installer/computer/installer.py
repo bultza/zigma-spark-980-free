@@ -158,7 +158,7 @@ verify_firmware_files() {
   elif test "$path" = /root/etc/init.d/S70yg && test -n "${firmware_s70yg_alternatives:-}" &&
        printf '%s\n' "$firmware_s70yg_alternatives" | grep -Fqx "$actual"; then
    echo "Firmware PASS: $path reviewed alternative SHA256=$actual"
-  elif test "${firmware_strict:-0}" = 0 && test "$path" = /root/yg/ygclient && test "${#actual}" -eq 64 &&
+  elif test "$path" = /root/yg/ygclient && test "${#actual}" -eq 64 &&
        case "$actual" in *[!0-9a-f]*) false;; *) true;; esac; then
    echo "Firmware WARNING: $path has unknown SHA-256 $actual (expected $expected)" >&2
   else
