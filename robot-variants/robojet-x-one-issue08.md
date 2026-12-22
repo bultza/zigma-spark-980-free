@@ -1,6 +1,6 @@
 # robojet-x-one — Issue 08
 
-[All robot variants](README.md) · Original firmware inventory: 2026-11-29 · Capability review: 2026-12-21 · Firmware identity: `robojet-issue08-kernel16`
+[All robot variants](README.md) · Original firmware inventory: 2026-11-29 · Capability review: 2026-12-22 · Firmware identity: `robojet-issue08-kernel16`
 
 ## 1. Summary and compatibility
 
@@ -17,8 +17,8 @@ Linux 4.14.14 **#16**, **direct** flash layout, **robojet** native protocol fami
 | [Do not disturb](../docs/notes/WET_CLEANING.md#y-pattern-mopping-and-do-not-disturb-issue-36) | Implemented not verified |  |
 | Area / cleaning time | Implemented not verified |  |
 | Multiple cleaning areas | Implemented not verified |  |
-| Active map | Implemented not verified |  |
-| Saved-map preview | Implemented not verified |  |
+| Active map | Implemented | Issue #52 shows a map in the web UI on the owner's RoboJet; the live map can remain incomplete after a cleaning cycle. |
+| Saved-map preview | Implemented | Issue #52 shows the saved robot-map preview loaded in the web UI. |
 | Map restore | Implemented not verified |  |
 | Native individual map deletion | Implemented not verified |  |
 | No-go polygons | Implemented not verified |  |
@@ -47,6 +47,12 @@ Linux 4.14.14 **#16**, **direct** flash layout, **robojet** native protocol fami
 | `app.afw` (recorded MCU firmware version) | `4.00.26` |
 
 Read from `/root/app_server/version` in the received firmware. The `app.afw` entry is recorded metadata, not a direct measurement of the currently installed MCU firmware.
+
+### Owner field report (Issue #52, 2026-12-22)
+
+The [owner's follow-up](https://github.com/bultza/zigma-spark-980-free/issues/52#issuecomment-7937791175) reports an update to `v1.1-rc46b`, with the component inventory marked verified (agent V1.72, observer V1.44, maps V1.27, zones V1.21 and `zigmactl` V1.47). The owner reports `app_server 3.0.9` and `app.afw 4.00.26` in About; these agree with the archived version file above and do not establish a direct MCU reading.
+
+In the [earlier screenshots and API reply](https://github.com/bultza/zigma-spark-980-free/issues/52#issuecomment-7925725163), the web UI displays a robot map and its saved-map preview. `/api/maps` reports `restore_available: true`, `restore_context.id: "12"`, `idle: true` and `profile: "robojet-issue08"`. The screen shows zero protected master copies; the robot map named “Master” is not a protected copy, so there is no master-restore button beside it. The owner also reports that `zigmactl reboot` brings back the complete persistent map after an incomplete live map. This is one reported recovery, not a verified repeatable reload or a native master-copy restoration. No successful restore, map deletion, zone edit, room edit or cleaning completion was shown by this report.
 
 | Property | Value |
 | --- | --- |
@@ -266,7 +272,7 @@ Timezone audit must inspect `/etc/profile`, login/startup scripts, `TZ`, `/etc/l
 
 ## 9. Known limitations
 
-Live LiDAR and passive navigation-memory pose/heading are unavailable. Separate mop/vacuum restriction classes and virtual-wall editing are unsupported. Reliable map reload after reboot or standby, native deletion/reset outcomes and physical localization remain unconfirmed on this variant.
+Live LiDAR and passive navigation-memory pose/heading are unavailable. Separate mop/vacuum restriction classes and virtual-wall editing are unsupported. The owner reports one map recovery after reboot, but reliable reload after reboot or standby, native deletion/reset outcomes and physical localization remain unconfirmed on this variant. The incomplete live-map report in Issue #52 remains open.
 
 ## 10. Technical references
 
