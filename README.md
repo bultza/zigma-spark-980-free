@@ -25,9 +25,9 @@ SSH access and Zigma Free feature support depend on the exact firmware variant, 
 - **OKAMI U100 Plus** - Working in one software variant (See Issue 09)
 - **RoboJet X-Style** - Support is implemented for the Issue 16 firmware, but active position/heading and saved-map restoration are still unavailable. Beta testers welcome; see the [variant dossier](robot-variants/robojet-x-style-issue16.md).
 - **ABIR X8 / iHub X8** - The ABIR X8 is sold as **iHub X8 in Argentina**. The Issue 40 owner reports successful installation, cold boot, cleaning and docking; see the [Argentina variant dossier](robot-variants/abir-x8-issue40.md). The [Issue 12 variant](robot-variants/abir-x8-issue12.md) uses different firmware.
+- **Redmond RV-R670S** - The exact Issue 50 firmware is catalogued after a verified NOR backup; SSH was reported by the owner. Full installation on Redmond hardware still needs a tester. See the [firmware dossier](robot-variants/redmond-rv-r670s-issue50.md).
 
 ### Potentially compatible models
-- **Redmond RV-R670S** - The exact Issue 50 firmware is catalogued after a verified NOR backup; SSH was reported by the owner. Full installation on Redmond hardware still needs a tester. See the [firmware dossier](robot-variants/redmond-rv-r670s-issue50.md).
 - **Redmond RV-R650S** - It has no LiDAR; SSH access remains a possibility to investigate.
 
 ## Features
