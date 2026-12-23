@@ -792,7 +792,7 @@ $('ssh-form').addEventListener('submit',async e=>{e.preventDefault();const file=
 $('password-form').addEventListener('submit',async event=>{event.preventDefault();const next=$('password-new').value;if(next!==$('password-repeat').value){toast(t("app.new_passwords_do_not_match.872123"));return;}const button=event.submitter;button.disabled=true;try{await api('/api/access-key',{method:'PUT',body:JSON.stringify({current_key:$('password-current').value,new_key:next})});app.key=next;sessionStorage.setItem('zigma-key',next);$('password-form').reset();toast(t("app.access_password_changed_other_tabs_must_.d6e526"));await loadEvents();}catch(error){showError(error);}finally{button.disabled=false;}});
 $('proxy-host-form').addEventListener('submit',async event=>{
  event.preventDefault();const value=$('proxy-host').value.trim(),result=$('proxy-host-result');
- if(value&&!$('proxy-warning-ack').checked){result.textContent='Read the warning and check the acknowledgement before enabling remote access.';return;}
+ if(value&&!$('proxy-warning-ack').checked){result.textContent='Read the reverse proxy information and check the acknowledgement before enabling remote access.';return;}
  const button=event.submitter;button.disabled=true;result.textContent='';
  try{const settings=await api('/api/settings',{method:'PUT',body:JSON.stringify({action:'https_proxy_host',value})});app.settings=settings;$('proxy-host').value=settings.https_proxy_host||'';$('proxy-warning-ack').checked=false;result.textContent=value?'HTTPS proxy domain saved.':'HTTPS proxy domain disabled.';}
  catch(error){result.textContent=error.message;}finally{button.disabled=false;}

@@ -90,7 +90,7 @@ The pages are labelled in the interface. Here's what you'll find on each one.
 - **Schedules** lets you set weekly cleaning routines. [Desktop screenshot](images/zigma-free-schedules-desktop.png) · [Mobile screenshot](images/zigma-free-schedules-mobile.png)
 - **Activity** shows recent events and cleaning reports. [Desktop screenshot](images/zigma-free-activity-desktop.png) · [Mobile screenshot](images/zigma-free-activity-mobile.png)
 - **Settings** covers the robot's name, time, audio, SSH keys, web password, and Telegram. [Desktop screenshot](images/zigma-free-settings-desktop.png) · [Mobile screenshot](images/zigma-free-settings-mobile.png)
-- **About** lists installed components and their versions, plus the factory-recorded `app_server` and `app.afw` values below the Zigma Free installer/updater version. `app.afw` is not a direct reading from the MCU. [Desktop screenshot](images/zigma-free-about-desktop.png) · [Mobile screenshot](images/zigma-free-about-mobile.png)
+- **About** shows a Software versions table with the Zigma Free version and the `app_server` and `app.afw` values recorded in `/root/app_server/version`. It also links to the API documentation on the robot and lists installed components.
 
 ## Telegram
 

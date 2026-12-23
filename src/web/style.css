@@ -62,8 +62,15 @@
 .cleaning-report .report-content{width:100%;min-width:0}.cleaning-report strong{display:block;margin-bottom:5px}.cleaning-report p{color:var(--muted);font-size:12px;margin-bottom:12px}.cleaning-report-map{display:block;width:100%;max-width:420px;max-height:260px;object-fit:contain;image-rendering:pixelated;border:1px solid var(--line);border-radius:8px;margin-top:12px}.cleaning-report .secondary-button{padding:8px 12px;border:1px solid var(--line);border-radius:7px;background:var(--soft-green);color:var(--green);font-size:12px}
 
 #page-about .settings-card{min-width:0;margin-bottom:20px}
-#page-about .settings-card>a{max-width:100%;overflow-wrap:anywhere}
-.factory-versions{display:grid;gap:6px;width:100%;padding-top:12px;border-top:1px solid #e1e4db}.factory-versions p{display:flex;gap:16px;justify-content:space-between;width:100%;overflow-wrap:anywhere}.factory-versions strong{color:#344b3b;font-weight:600}.factory-versions span{text-align:right}
+#page-about .settings-card a{color:var(--green);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.version-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+.version-table th,.version-table td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.version-table tr:last-child th,.version-table tr:last-child td{border-bottom:0}
+.version-table th{width:120px;color:#344b3b;font-weight:600}
+.version-source{display:inline-block;position:relative;margin-left:8px;vertical-align:middle}
+.version-source summary{display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid #9cad9d;border-radius:50%;color:var(--green);font-size:11px;font-weight:700;line-height:1;list-style:none;cursor:pointer}
+.version-source summary::-webkit-details-marker{display:none}
+.version-source p{position:absolute;z-index:2;top:24px;left:0;width:max-content;max-width:min(280px,70vw);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--white);box-shadow:var(--shadow);color:var(--ink)}
 .software-scroll{width:100%;min-width:0}
 .software-table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left;font-size:.85rem}
 .software-table th,.software-table td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
@@ -131,7 +138,7 @@
 
 /* Access settings share a card, with independent forms and save actions. */
 .access-fields{display:grid;grid-template-columns:1fr;gap:20px;width:100%}.access-fields #ssh-form{border-top:1px solid #e1e4db;padding-top:20px}.access-form{display:flex;flex-direction:column;align-items:flex-start;gap:14px;min-width:0;width:100%}.access-form h3{margin:0;font-size:15px;font-weight:600}.access-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}.field-help{position:relative}.field-help summary{display:flex;align-items:center;justify-content:center;list-style:none;width:28px;height:28px;border:1px solid #cbd2c4;border-radius:50%;color:#304f43;font-size:13px;font-weight:600;cursor:pointer}.field-help summary::-webkit-details-marker{display:none}.field-help summary:focus-visible{outline:3px solid #85aa90;outline-offset:3px}.field-help[open]{flex-basis:100%}.field-help[open] summary{margin-bottom:8px}.field-help p{padding:10px 12px;border-radius:8px;background:#edf1e6}#telegram-form .setting-row{flex-wrap:wrap}
-.access-fields #proxy-host-form{border-top:1px solid #e1e4db;padding-top:20px}.access-fields .proxy-warning{width:100%;padding:16px;border:2px solid #b56156;border-radius:10px;background:#fff0ed;color:#6b211d;font-size:13px;line-height:1.55}.proxy-warning strong{font-size:15px}
+.access-fields #proxy-host-form{border-top:1px solid #e1e4db;padding-top:20px}
 @media(max-width:600px){.access-fields{grid-template-columns:1fr;gap:20px}.access-fields #ssh-form{border-top:1px solid #e1e4db;padding-top:20px}}
 
 #mopping-options{margin:0 0 16px;text-align:left}#mopping-options .option-row{margin:8px 0}#mopping-options-result{font-size:11px;min-height:1em;margin:8px 0;color:var(--muted)}
