@@ -1,6 +1,7 @@
 """Regression: an earlier SSH fallback must not hide a verified Full retry."""
 import ast
 from pathlib import Path
+import subprocess
 import unittest
 from unittest.mock import Mock
 
@@ -45,4 +46,19 @@ class CompletedProfile(unittest.TestCase):
         robot.command = Mock(side_effect=RuntimeError('pending'))
         robot.installed = Mock()
         self.assertFalse(robot.completed_profile('target'))
+        self.assertEqual(robot.completion_probe, {'status': 'ssh_check_failed', 'error_type': 'RuntimeError'})
         robot.installed.assert_not_called()
+
+    def test_completion_snapshot_only_exposes_marker_states(self):
+        robot = Robot('192.0.2.1', None, Path('/tmp'))
+        robot.command = Mock(return_value='pending=no\nrecords=2\nmatches=1\nmarker=yes')
+        self.assertEqual(robot.completion_diagnostics('a' * 64), {
+            'status': 'read', 'pending': False, 'result_files': 2,
+            'matching_ssh_results': 1, 'matching_completed_profile': True})
+        command = robot.command.call_args.args[0]
+        self.assertIn('test ! -e /root/.zigma-install/pending', command)
+        self.assertIn('transaction-*/session-result', command)
+        subprocess.run(['sh', '-n', '-c', command], check=True)
+        robot.command = Mock(side_effect=RuntimeError('secret=PRIVATE'))
+        self.assertEqual(robot.completion_diagnostics('a' * 64),
+                         {'status': 'unavailable', 'error_type': 'RuntimeError'})

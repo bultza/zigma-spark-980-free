@@ -97,7 +97,10 @@ def continue_session(session, network, port):
         raise ValueError('Robot payload differs from saved session; this resume is not an updater')
     _,_,ssh_plan=installer.build('ssh',public,base,name,False)
     if robot.completed_profile(ssh_plan['bundle_sha256'])!='ssh':
-        raise ValueError('A completed SSH-only stage without pending transaction is required')
+        error=ValueError('A completed SSH-only stage without pending transaction is required')
+        error.completion={'last_probe':robot.completion_probe,
+                          'remote_snapshot':robot.completion_diagnostics(ssh_plan['bundle_sha256'])}
+        raise error
     # No change has happened to the robot above this point.
     run=session/('resume-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))
     wizard.private_directory(run)

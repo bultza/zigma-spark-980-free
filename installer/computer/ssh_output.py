@@ -47,6 +47,36 @@ def firmware_context(info):
     return result
 
 
+def completion_context(info):
+    """Allow only fixed probe states, counts and booleans in shareable errors."""
+    if not isinstance(info, dict):
+        return None
+    result = {}
+    for section in ('last_probe', 'remote_snapshot'):
+        source = info.get(section)
+        if not isinstance(source, dict):
+            continue
+        safe = {}
+        allowed = ({'checking', 'matching_result', 'no_matching_result',
+                    'full_verified', 'full_marker_unverified', 'ssh_check_failed'}
+                   if section == 'last_probe' else {'read', 'unavailable', 'invalid_response'})
+        if source.get('status') in allowed:
+            safe['status'] = source['status']
+        if source.get('error_type') in ('OSError', 'EOFError', 'RuntimeError', 'ValueError', 'SSHException'):
+            safe['error_type'] = source['error_type']
+        if section == 'remote_snapshot' and safe.get('status') == 'read':
+            for key in ('pending', 'matching_completed_profile'):
+                if type(source.get(key)) is bool:
+                    safe[key] = source[key]
+            for key in ('result_files', 'matching_ssh_results'):
+                value = source.get(key)
+                if type(value) is int and 0 <= value <= 99:
+                    safe[key] = value
+        if safe:
+            result[section] = safe
+    return result or None
+
+
 def report(directory, command, out, error, code, timed_out, counts, phase=None, *, robot_firmware=None):
     now = datetime.datetime.now().astimezone()
     record = dict(at=now.isoformat(), phase=phase or 'ssh-command', command=redact(command),
@@ -64,7 +94,7 @@ def report(directory, command, out, error, code, timed_out, counts, phase=None, 
     return name, record
 
 
-def report_exception(exc, directory=None, *, robot_firmware=None):
+def report_exception(exc, directory=None, *, robot_firmware=None, completion=None):
     """Always show the exception type; retain stack locations without secrets/locals."""
     from pathlib import Path
     import sys
@@ -86,6 +116,9 @@ def report_exception(exc, directory=None, *, robot_firmware=None):
         record = {'at': now.isoformat(), 'type': kind, 'message': detail, 'stack': frames}
         if robot_firmware is not None:
             record['robot_firmware'] = firmware_context(robot_firmware)
+        safe_completion = completion_context(completion)
+        if safe_completion is not None:
+            record['completion'] = safe_completion
         with name.open('x', encoding='utf-8') as output:
             name.chmod(0o600)
             json.dump(record, output, indent=2)

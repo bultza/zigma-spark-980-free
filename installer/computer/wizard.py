@@ -630,6 +630,7 @@ class Robot:
 
     def completed_profile(self, bundle_sha):
         import paramiko
+        self.completion_probe = {'status': 'checking'}
         try:
             result = self.command('test ! -e /root/.zigma-install/pending && cat /root/.zigma-install/transaction-*/session-result')
             lines = result.splitlines()
@@ -638,14 +639,50 @@ class Robot:
                 sha, requested, effective = lines[index:index+3]
                 if sha == bundle_sha and requested in ('ssh', 'tools', 'full') and effective in ('ssh', 'tools', 'full'):
                     matches.append(effective)
+            self.completion_probe = {'status': 'matching_result' if matches else 'no_matching_result'}
             # A previous firmware fallback may share this bundle's hash.
             # Inspect all records before deciding, and verify the installed marker.
             if 'full' in matches:
-                return 'full' if self.installed(bundle_sha) else False
+                verified = self.installed(bundle_sha)
+                self.completion_probe = {'status': 'full_verified' if verified else 'full_marker_unverified'}
+                return 'full' if verified else False
             return matches[-1] if matches else False
-        except (OSError, EOFError, RuntimeError, paramiko.SSHException):
-            pass
+        except (OSError, EOFError, RuntimeError, paramiko.SSHException) as exc:
+            self.completion_probe = {'status': 'ssh_check_failed', 'error_type': type(exc).__name__}
         return False
+
+    def completion_diagnostics(self, bundle_sha):
+        """One read-only, bounded marker check; return no robot file contents."""
+        import paramiko
+        import re
+        if not re.fullmatch(r'[0-9a-f]{64}', bundle_sha):
+            return {'status': 'unavailable'}
+        script = (
+            'pending=no; test ! -e /root/.zigma-install/pending || pending=yes; '
+            'records=0; matches=0; marker=no; '
+            'for f in /root/.zigma-install/transaction-*/session-result; do '
+            'test -f "$f" || continue; records=$((records+1)); '
+            'sha=; requested=; effective=; '
+            '{ IFS= read -r sha || :; IFS= read -r requested || :; IFS= read -r effective || :; } < "$f"; '
+            f'if test "$sha" = {bundle_sha} && test "$requested" = ssh && test "$effective" = ssh; then '
+            'matches=$((matches+1)); '
+            'if test -f "${f%/session-result}/completed-profile" && '
+            'grep -qx ssh "${f%/session-result}/completed-profile"; then marker=yes; fi; '
+            'fi; done; '
+            'printf "pending=%s\\nrecords=%s\\nmatches=%s\\nmarker=%s\\n" '
+            '"$pending" "$records" "$matches" "$marker"')
+        try:
+            lines = dict(line.split('=', 1) for line in self.command(script, timeout=10).splitlines())
+            if lines.get('pending') not in ('yes', 'no') or lines.get('marker') not in ('yes', 'no'):
+                return {'status': 'invalid_response'}
+            if not all(lines.get(key, '').isdigit() for key in ('records', 'matches')):
+                return {'status': 'invalid_response'}
+            return {'status': 'read', 'pending': lines['pending'] == 'yes',
+                    'result_files': min(int(lines['records']), 99),
+                    'matching_ssh_results': min(int(lines['matches']), 99),
+                    'matching_completed_profile': lines['marker'] == 'yes'}
+        except (OSError, EOFError, RuntimeError, ValueError, paramiko.SSHException) as exc:
+            return {'status': 'unavailable', 'error_type': type(exc).__name__}
 
     def installed(self, bundle_sha):
         import paramiko
@@ -1111,8 +1148,13 @@ def main():
             print('Robot downloaded the entry script from IP ' + host + '. Waiting for SSH and the actual installation result ...')
             robot = Robot(host, key, directory)
             robot.firmware_identification = FIRMWARE_IDENTIFICATION
-            effective = wait_until(lambda: robot.completed_profile(ssh_plan['bundle_sha256']), 240,
-                       'Installation completion not verified. Local mode was NOT activated; retain session for diagnosis.', label='Session installation completion', quiet=True)
+            try:
+                effective = wait_until(lambda: robot.completed_profile(ssh_plan['bundle_sha256']), 240,
+                           'Installation completion not verified. Local mode was NOT activated; retain session for diagnosis.', label='Session installation completion', quiet=True)
+            except TimeoutError as exc:
+                exc.completion = {'last_probe': robot.completion_probe,
+                                  'remote_snapshot': robot.completion_diagnostics(ssh_plan['bundle_sha256'])}
+                raise
             fingerprint = base64.b64encode(hashlib.sha256(robot.host_key.asbytes()).digest()).decode().rstrip('=')
             print('Pinned robot SSH fingerprint: SHA256:' + fingerprint)
             (directory/'connection.txt').write_text('SSH: root@' + host + '\nPrivate key: ' + str(directory/'zigma_key') + '\n', encoding='utf-8')
@@ -1164,5 +1206,6 @@ if __name__ == '__main__':
         raise SystemExit(130)
     except Exception as exc:
         from ssh_output import report_exception
-        report_exception(exc, robot_firmware=FIRMWARE_IDENTIFICATION)
+        report_exception(exc, robot_firmware=FIRMWARE_IDENTIFICATION,
+                         completion=getattr(exc, 'completion', None))
         raise SystemExit(1)

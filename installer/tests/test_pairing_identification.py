@@ -124,6 +124,18 @@ class PairingIdentification(unittest.TestCase):
             self.assertEqual(record['robot_firmware']['firmware_version'], '2.2.1')
             self.assertNotIn('PRIVATE', path.read_text())
 
+    def test_completion_timeout_report_excludes_remote_contents(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):
+            path = ssh_output.report_exception(TimeoutError('Installation completion not verified'), tmp,
+                completion={'last_probe': {'status': 'ssh_check_failed', 'error_type': 'RuntimeError',
+                                           'stderr': 'password=PRIVATE'},
+                            'remote_snapshot': {'status': 'read', 'pending': False, 'result_files': 2,
+                                                'matching_ssh_results': 1, 'matching_completed_profile': True,
+                                                'raw': 'secret=PRIVATE'}})
+            record = json.loads(path.read_text())
+            self.assertEqual(record['completion']['remote_snapshot']['matching_ssh_results'], 1)
+            self.assertNotIn('PRIVATE', path.read_text())
+
 
 if __name__ == '__main__':
     unittest.main()
