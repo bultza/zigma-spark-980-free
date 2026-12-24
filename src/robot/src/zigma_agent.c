@@ -2046,13 +2046,21 @@ static bool allowed_host(const char *host) {
     char hostname[128];
     snprintf(hostname, sizeof(hostname), "%s", host);
     char *c = strrchr(hostname, ':');
-    if (!c)
-        return false;
-    *c++ = 0;
-    char expected[16];
-    snprintf(expected, sizeof(expected), "%d", port);
-    if (strcmp(c, expected))
-        return false;
+    if (c) {
+        *c++ = 0;
+        unsigned value = 0;
+        if (!*c)
+            return false;
+        for (; *c; c++) {
+            if (*c < '0' || *c > '9')
+                return false;
+            value = value * 10 + (unsigned)(*c - '0');
+            if (value > 65535)
+                return false;
+        }
+        if (!value)
+            return false;
+    }
     struct in_addr ip;
     char local[128] = {0};
     gethostname(local, sizeof(local) - 1);

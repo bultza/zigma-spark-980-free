@@ -81,7 +81,7 @@ return 1, and another control operation holding the lock returns 6.
 
 ## Web interface
 
-Open `http://ROBOT_IP:8765` in your browser. Replace `ROBOT_IP` with the robot's local IP address and keep the port number. For example, `http://192.168.1.28:8765`.
+Open `http://ROBOT_IP:8765` in your browser. Replace `ROBOT_IP` with the robot's local IP address and keep the port number.
 
 The pages are labelled in the interface. Here's what you'll find on each one.
 
