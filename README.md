@@ -1,5 +1,14 @@
 # Zigma Free
 
+<p>
+  <a href="https://github.com/bultza/zigma-spark-980-free/releases/latest">
+    <img src="https://img.shields.io/github/v/release/bultza/zigma-spark-980-free?style=flat-square&amp;color=success" alt="Latest release">
+  </a>
+  <a href="https://github.com/bultza/zigma-spark-980-free/releases">
+    <img src="https://img.shields.io/github/downloads/bultza/zigma-spark-980-free/total?style=flat-square&amp;color=blue" alt="Release downloads">
+  </a>
+</p>
+
 In August 2026, Zigma Spark-980 owners around the world reported losing Wi-Fi connectivity. During the investigation, we captured a command delivered through the cloud service that disables the Wi-Fi on the robot (an auto destruct command!). A similar loss of app control affected the Redmond RV-R670S in October, when we found expired TLS certificates on the service's HTTPS endpoints. To regain control of our robots, we investigated the firmware and found a way to get shell access. [Skip to how we got access](hack/HISTORY.md) if you’re here for the hack.
 
 If you just want to install it on your Zigma (or a supported Redmond, Puron, RoboJet, ABIR/iHub or OKAMI model), go directly to the [Installation Manual](installer/README.md).
