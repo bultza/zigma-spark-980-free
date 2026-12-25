@@ -122,7 +122,7 @@ The plan is to replace components in stages and test cleaning, mapping, docking,
 
 ## Community projects
 
-[Zigma Spark Free Android app](https://github.com/zugr09/zigma-spark-free-app) by [zugr09](https://github.com/zugr09) is a community-developed Android client for controlling robots running Zigma Free. [Download the latest APK](https://github.com/zugr09/zigma-spark-free-app/releases/latest/download/zigma-spark-free-app.apk), or see its repository for features and setup instructions. The app is optional; you can also use the web interface directly.
+- [Zigma Spark Free Android app](https://github.com/zugr09/zigma-spark-free-app) by [zugr09](https://github.com/zugr09) is a community-developed Android client for controlling robots running Zigma Free. [Download the latest APK](https://github.com/zugr09/zigma-spark-free-app/releases/latest/download/zigma-spark-free-app.apk), or see its repository for features and setup instructions. The app is optional; you can also use the web interface directly.
 
 ## License
 

@@ -792,7 +792,7 @@
   "app.proxy_domain_ack_required": "Read the reverse proxy information and check the acknowledgement before enabling remote access.",
   "app.proxy_domain_saved": "HTTPS proxy domain saved.",
   "app.proxy_domain_disabled": "HTTPS proxy domain disabled.",
-  "html.community_android_title": "Community projects",
+  "html.community_android_title": "Community Projects",
   "html.community_android_description": "Android app by",
   "html.community_android_optional": "The app is optional; you can continue using the web interface directly.",
   "html.community_android_download": "Download APK",
