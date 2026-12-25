@@ -783,5 +783,13 @@
   "app.rooms_clean_n": "{0} Räume reinigen",
   "app.rooms_split_apply": "Entlang der Linie teilen",
   "app.rooms_instruction": "Räume anklicken zum Auswählen · Ziehen zum Erkunden",
-  "app.rooms_sent": "Der Roboter hat auf die Raumänderung geantwortet. Die aktualisierte Karte steht noch aus."
+  "app.rooms_sent": "Der Roboter hat auf die Raumänderung geantwortet. Die aktualisierte Karte steht noch aus.",
+  "html.proxy_domain_title": "Domain des HTTPS-Reverse-Proxys",
+  "html.proxy_domain_warning": "Erlaube nur eine Domain, die du kontrollierst und die über einen vertrauenswürdigen HTTPS-Reverse-Proxy erreichbar ist. Diese Einstellung fügt dem Roboter kein HTTPS hinzu. Gib Port 8765 niemals direkt im Internet frei. Der Proxy muss den ursprünglichen Host-Header weiterleiten.",
+  "html.proxy_domain_label": "Zugelassene Domain",
+  "html.proxy_domain_help": "Eine Domain in Kleinbuchstaben, ohne https:// oder Port. Leer lassen und speichern, um die Einstellung zu deaktivieren.",
+  "html.proxy_domain_ack": "Ich verstehe die Anforderungen an den Reverse-Proxy.",
+  "app.proxy_domain_ack_required": "Lies die Hinweise zum Reverse-Proxy und bestätige sie, bevor du den Fernzugriff aktivierst.",
+  "app.proxy_domain_saved": "HTTPS-Proxy-Domain gespeichert.",
+  "app.proxy_domain_disabled": "HTTPS-Proxy-Domain deaktiviert."
 }

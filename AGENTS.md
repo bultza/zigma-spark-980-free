@@ -1,0 +1,3 @@
+# Repository instructions
+
+Before preparing each new RC, audit all user-visible text in the shipped interfaces. Check static and dynamic text, labels, placeholders, tooltips, validation errors, and status messages in every language each interface supports; fix missing or untranslated text before packaging. For the web UI, check `src/web/index.html`, `app.js`, and `nor.js` against `lang-sources.json` and all four built-in dictionaries (`lang-en/es/de/ru.json`), run `node installer/tests/test_i18n.js`, and review the rendered interface in each language. Record the result in the RC verification evidence. Dictionary key parity alone is insufficient.

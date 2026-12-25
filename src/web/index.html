@@ -129,11 +129,11 @@
           <button type="submit" id="ssh-submit" class="primary-button fit">Save</button><p id="ssh-result" role="status"></p>
         </form>
         <form class="access-form" id="proxy-host-form">
-          <h3>HTTPS reverse proxy domain</h3>
-          <p class="settings-hint" role="note">Only allow a domain you control behind a trusted HTTPS reverse proxy. This setting does not add HTTPS to the robot. Never expose port 8765 directly to the Internet. The proxy must forward the original Host header.</p>
-          <label class="field">Allowed domain<input id="proxy-host" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="125" placeholder="robot.example.com"></label>
-          <p class="settings-hint">One lowercase domain, without https:// or a port. Leave blank and save to disable.</p>
-          <label class="option-row"><input type="checkbox" id="proxy-warning-ack"><span>I understand the reverse proxy requirements.</span></label>
+          <h3 data-i18n="html.proxy_domain_title">HTTPS reverse proxy domain</h3>
+          <p class="settings-hint" role="note" data-i18n="html.proxy_domain_warning">Only allow a domain you control behind a trusted HTTPS reverse proxy. This setting does not add HTTPS to the robot. Never expose port 8765 directly to the Internet. The proxy must forward the original Host header.</p>
+          <label class="field" data-i18n="html.proxy_domain_label">Allowed domain<input id="proxy-host" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="125" placeholder="robot.example.com"></label>
+          <p class="settings-hint" data-i18n="html.proxy_domain_help">One lowercase domain, without https:// or a port. Leave blank and save to disable.</p>
+          <label class="option-row"><input type="checkbox" id="proxy-warning-ack"><span data-i18n="html.proxy_domain_ack">I understand the reverse proxy requirements.</span></label>
           <button class="primary-button fit" type="submit">Save</button><p id="proxy-host-result" role="status"></p>
         </form>
           </div>

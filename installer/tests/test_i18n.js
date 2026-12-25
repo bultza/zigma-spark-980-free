@@ -22,22 +22,32 @@ vm.runInContext('zigmaI18n.english={template:"Hello {0}"};zigmaI18n.current={}',
 assert.equal(lookup('tf("template","Ada")'),'Hello Ada');
 for(const name of ['app.js','nor.js']){
  const source=fs.readFileSync(path.join(web,name),'utf8');
- for(const [,key] of source.matchAll(/\btf?\("([^"]+)"/g))assert.equal(typeof english[key],'string',`${name}: ${key}`);
+ for(const [,quote,key] of source.matchAll(/\btf?\((['"])([^'"\n]+)\1\s*[,)]/g))assert.equal(typeof english[key],'string',`${name}: ${key}`);
 }
 for(const [source,key] of Object.entries(sources))assert.equal(english[key],source);
+assert.deepEqual(Object.keys(german).sort(),Object.keys(english).sort());
 assert.deepEqual(Object.keys(spanish).sort(),Object.keys(english).sort());
 assert.deepEqual(Object.keys(russian).sort(),Object.keys(english).sort());
 const html=fs.readFileSync(path.join(web,'index.html'),'utf8');
+for(const [,key] of html.matchAll(/data-i18n="([^"]+)"/g))assert.equal(typeof english[key],'string',`index.html: ${key}`);
 assert.match(html,/<button id="pause-command" data-i18n="html\.pause\.6d78e4"/);
+const proxyHtml=html.match(/<form class="access-form" id="proxy-host-form">[\s\S]*?<\/form>/)?.[0];
+assert.ok(proxyHtml);
+for(const key of ['html.proxy_domain_title','html.proxy_domain_warning','html.proxy_domain_label','html.proxy_domain_help','html.proxy_domain_ack']){
+ assert.ok(proxyHtml.includes(`data-i18n="${key}"`),key);
+ assert.notEqual(russian[key],english[key],key);
+}
 const pauseNode={nodeValue:'Pause',parentElement:{closest:()=>null,getAttribute:name=>name==='data-i18n'?'html.pause.6d78e4':null}};
 const iconNode={nodeValue:'',parentElement:{closest:()=>null,getAttribute:()=>null}};
-const nodes=[iconNode,pauseNode];let nextNode;
+const proxyNode={nodeValue:english['html.proxy_domain_warning'],parentElement:{closest:()=>null,getAttribute:name=>name==='data-i18n'?'html.proxy_domain_warning':null}};
+const nodes=[iconNode,pauseNode,proxyNode];let nextNode;
 context.document={body:{},documentElement:{},createTreeWalker:()=>({nextNode(){nextNode=nodes.shift();return !!nextNode;},get currentNode(){return nextNode;}}),querySelectorAll:()=>[]};
 context.NodeFilter={SHOW_TEXT:4};
 vm.runInContext(fs.readFileSync(path.join(web,'i18n.js'),'utf8').match(/function translateStatic\(\)\{[\s\S]*?\n\}/)[0],context);
 vm.runInContext(`zigmaI18n.language='ru';zigmaI18n.english=${JSON.stringify(english)};zigmaI18n.current=${JSON.stringify(russian)};zigmaI18n.sources=${JSON.stringify(sources)};translateStatic()`,context);
 assert.equal(pauseNode.nodeValue,'Пауза');
 assert.equal(iconNode.nodeValue,'');
+assert.equal(proxyNode.nodeValue,russian['html.proxy_domain_warning']);
 for(const dictionary of [german,spanish,russian])for(const [key,value] of Object.entries(dictionary)){
  assert.equal(typeof english[key],'string',key);
  const markers=s=>[...new Set([...s.matchAll(/\{\d+\}/g)].map(x=>x[0]))].sort();

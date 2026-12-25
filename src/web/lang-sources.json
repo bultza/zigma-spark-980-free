@@ -238,5 +238,10 @@
   "Split room": "html.rooms_split",
   "Clean selected rooms": "html.rooms_clean_selected",
   "Join the two selected rooms. They must touch.": "html.rooms_merge_help",
-  "Draw a line across the selected room, from wall to wall.": "html.rooms_split_help"
+  "Draw a line across the selected room, from wall to wall.": "html.rooms_split_help",
+  "HTTPS reverse proxy domain": "html.proxy_domain_title",
+  "Only allow a domain you control behind a trusted HTTPS reverse proxy. This setting does not add HTTPS to the robot. Never expose port 8765 directly to the Internet. The proxy must forward the original Host header.": "html.proxy_domain_warning",
+  "Allowed domain": "html.proxy_domain_label",
+  "One lowercase domain, without https:// or a port. Leave blank and save to disable.": "html.proxy_domain_help",
+  "I understand the reverse proxy requirements.": "html.proxy_domain_ack"
 }

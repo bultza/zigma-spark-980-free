@@ -783,5 +783,13 @@
   "app.rooms_clean_n": "Clean {0} rooms",
   "app.rooms_split_apply": "Split along the line",
   "app.rooms_instruction": "Click rooms to select them · Drag to explore",
-  "app.rooms_sent": "The robot responded to the room change. Waiting for the updated map."
+  "app.rooms_sent": "The robot responded to the room change. Waiting for the updated map.",
+  "html.proxy_domain_title": "HTTPS reverse proxy domain",
+  "html.proxy_domain_warning": "Only allow a domain you control behind a trusted HTTPS reverse proxy. This setting does not add HTTPS to the robot. Never expose port 8765 directly to the Internet. The proxy must forward the original Host header.",
+  "html.proxy_domain_label": "Allowed domain",
+  "html.proxy_domain_help": "One lowercase domain, without https:// or a port. Leave blank and save to disable.",
+  "html.proxy_domain_ack": "I understand the reverse proxy requirements.",
+  "app.proxy_domain_ack_required": "Read the reverse proxy information and check the acknowledgement before enabling remote access.",
+  "app.proxy_domain_saved": "HTTPS proxy domain saved.",
+  "app.proxy_domain_disabled": "HTTPS proxy domain disabled."
 }

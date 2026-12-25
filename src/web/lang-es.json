@@ -783,5 +783,13 @@
   "app.rooms_clean_n": "Limpiar {0} habitaciones",
   "app.rooms_split_apply": "Dividir por la línea",
   "app.rooms_instruction": "Haz clic en las habitaciones para seleccionarlas · Arrastra para explorar",
-  "app.rooms_sent": "El robot ha respondido al cambio de habitaciones. Esperando el mapa actualizado."
+  "app.rooms_sent": "El robot ha respondido al cambio de habitaciones. Esperando el mapa actualizado.",
+  "html.proxy_domain_title": "Dominio del proxy inverso HTTPS",
+  "html.proxy_domain_warning": "Permite solo un dominio que controles detrás de un proxy inverso HTTPS de confianza. Este ajuste no añade HTTPS al robot. No expongas nunca el puerto 8765 directamente a Internet. El proxy debe reenviar la cabecera Host original.",
+  "html.proxy_domain_label": "Dominio permitido",
+  "html.proxy_domain_help": "Un dominio en minúsculas, sin https:// ni puerto. Déjalo vacío y guarda para desactivarlo.",
+  "html.proxy_domain_ack": "Entiendo los requisitos del proxy inverso.",
+  "app.proxy_domain_ack_required": "Lee la información del proxy inverso y marca la casilla de confirmación antes de activar el acceso remoto.",
+  "app.proxy_domain_saved": "Dominio del proxy HTTPS guardado.",
+  "app.proxy_domain_disabled": "Dominio del proxy HTTPS desactivado."
 }
