@@ -111,7 +111,9 @@ before trusting a host without a saved pin. An existing working SSH installation
 and accepted local mode are required. SSH-only sessions use the install launcher
 to finish installation first.
 
-Upgrade needs network access to SSH port 22 and the dashboard on 8765; Ethernet
+The upgrader asks for `SSH port [22]` after the robot IP. Press Enter to use 22, or enter a port from 1 to 65535. Upgrade sessions remember the selected port and offer it on reuse; older sessions default to 22. For a local forward, enter `127.0.0.1` and the forwarded SSH port separately. The HTTP API must also be reachable at `http://127.0.0.1:8765` (forward port 8765 to the robot as needed).
+
+Upgrade needs network access to the selected SSH port and the dashboard on 8765; Ethernet
 is fine. It needs neither pairing nor a download server. Keep the robot idle and
 powered throughout. The assistant checks firmware, saves and verifies copies of
 replaced files in a new private `~/Zigma/upgrade-*` session, and updates compiled

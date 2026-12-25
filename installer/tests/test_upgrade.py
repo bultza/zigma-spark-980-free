@@ -34,8 +34,8 @@ class Connections(unittest.TestCase):
         (self.session/'connection.txt').write_text('SSH: root@192.0.2.1\n')
 
     def test_changed_ip_retains_pin(self):
-        with patch('builtins.input', return_value='192.0.2.2'):
-            host, key, pin = upgrade.select_connection(self.session)
+        with patch('builtins.input', side_effect=['192.0.2.2', '']):
+            host, key, pin, port = upgrade.select_connection(self.session)
         self.assertEqual(host, '192.0.2.2')
         self.assertEqual(pin, self.pin)
         self.assertEqual(upgrade.load_key(key), self.key)
@@ -44,7 +44,8 @@ class Connections(unittest.TestCase):
     def test_default_ip_is_shown(self):
         with patch('builtins.input', return_value='') as prompt:
             self.assertEqual(upgrade.select_connection(self.session)[0], '192.0.2.1')
-        self.assertIn('192.0.2.1', prompt.call_args.args[0])
+        self.assertIn('192.0.2.1', prompt.call_args_list[0].args[0])
+        self.assertIn('[22]', prompt.call_args_list[1].args[0])
 
     def test_missing_pin_refused(self):
         (self.session/'known_hosts').unlink()
@@ -58,10 +59,51 @@ class Connections(unittest.TestCase):
         self.assertEqual(upgrade.saved_connection(self.session)[1], key)
 
     def test_without_session(self):
-        with patch.object(Path, 'home', return_value=self.home), patch('builtins.input', side_effect=['0', '192.0.2.7', str(self.session/'zigma_key')]):
-            host, key, pin = upgrade.select_connection(None)
+        with patch.object(Path, 'home', return_value=self.home), patch('builtins.input', side_effect=['0', '192.0.2.7', '', str(self.session/'zigma_key')]):
+            host, key, pin, port = upgrade.select_connection(None)
         self.assertEqual(host, '192.0.2.7')
         self.assertIsNone(pin)
+        self.assertEqual(port, 22)
+
+    def test_custom_port_is_saved_and_reused_with_pin(self):
+        with (self.session/'connection.txt').open('a') as out:
+            out.write('SSH port: 2222\n')
+        with patch('builtins.input', side_effect=['127.0.0.1', '']) as prompt:
+            host, key, pin, port = upgrade.select_connection(self.session)
+        self.assertEqual((host, port, pin), ('127.0.0.1', 2222, self.pin))
+        self.assertIn('[2222]', prompt.call_args_list[1].args[0])
+
+    def test_port_override_and_boundaries(self):
+        for value in ('1', '2222', '65535'):
+            with self.subTest(port=value), patch('builtins.input', side_effect=['', value]):
+                self.assertEqual(upgrade.select_connection(self.session)[3], int(value))
+
+    def test_invalid_saved_port_is_refused(self):
+        with (self.session/'connection.txt').open('a') as out:
+            out.write('SSH port: 65536\n')
+        with self.assertRaisesRegex(ValueError, 'SSH port'):
+            upgrade.saved_connection(self.session)
+
+    def test_invalid_ports_are_refused(self):
+        for port in ('0', '65536', '-1', 'abc', '22; echo bad'):
+            with self.subTest(port=port), patch('builtins.input', side_effect=['', port]):
+                with self.assertRaisesRegex(ValueError, 'SSH port'):
+                    upgrade.select_connection(self.session)
+
+    def test_first_connection_and_session_use_selected_port(self):
+        robot = Mock()
+        with patch.object(Path, 'home', return_value=self.home), \
+             patch.object(upgrade, 'select_connection', return_value=('127.0.0.1', self.session/'zigma_key', None, 2222)), \
+             patch.object(upgrade, 'load_key', return_value=self.key), \
+             patch('wizard.Robot', return_value=robot) as constructor, \
+             patch('paramiko.SSHClient') as client, \
+             patch.object(upgrade, 'timezone_payload', side_effect=RuntimeError('stop after session save')):
+            with self.assertRaisesRegex(RuntimeError, 'stop after session save'):
+                upgrade.upgrade()
+        self.assertEqual(constructor.call_args.kwargs['port'], 2222)
+        self.assertEqual(client.return_value.__enter__.return_value.connect.call_args.kwargs['port'], 2222)
+        session = next((self.home/'Zigma').glob('upgrade-*'))
+        self.assertIn('SSH port: 2222\n', (session/'connection.txt').read_text())
 
     def test_invalid_ip_refused(self):
         with patch('builtins.input', return_value='127.0.0.1; touch /tmp/bad'), self.assertRaises(ValueError):
@@ -80,6 +122,17 @@ class Connections(unittest.TestCase):
             client.return_value.get_host_keys.return_value = paramiko.HostKeys()
             connect(fake)
             self.assertEqual(client.return_value.get_host_keys()['192.0.2.2'][self.pin.get_name()], self.pin)
+            client.return_value.set_missing_host_key_policy.assert_not_called()
+
+
+    def test_forwarded_port_upload_connection_keeps_pinned_identity(self):
+        from nor_backup import connect
+        robot = type('Robot', (), dict(host='127.0.0.1', port=2222, host_key=self.pin, key=self.key))()
+        with patch('paramiko.SSHClient') as client:
+            client.return_value.get_host_keys.return_value = paramiko.HostKeys()
+            connect(robot)
+            self.assertEqual(client.return_value.connect.call_args.kwargs['port'], 2222)
+            self.assertEqual(client.return_value.get_host_keys()['[127.0.0.1]:2222'][self.pin.get_name()], self.pin)
             client.return_value.set_missing_host_key_policy.assert_not_called()
 
 
@@ -250,7 +303,7 @@ class UpgradeFlow(unittest.TestCase):
             robot.command.side_effect = command
             inventory = {'items': [{'name': 'fixture', 'kind': 'binary', 'sha256': 'newsha'}]}
             for target, value in [
-                ('select_connection', ('192.0.2.1', home/'key', Mock())),
+                ('select_connection', ('192.0.2.1', home/'key', Mock(), 22)),
                 ('load_key', Mock()), ('connect', MagicMock()), ('upload', None),
                 ('idle', None), ('firmware_gate', 'true'), ('timezone_payload', ({}, {})),
                 ('read_file', (b'old', '600')),

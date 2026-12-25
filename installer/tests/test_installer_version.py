@@ -43,7 +43,7 @@ class InstallerVersion(unittest.TestCase):
         from contextlib import ExitStack
         with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
             robot=Mock(); robot.command.return_value='boot'
-            for name,value in [('select_connection',('192.0.2.1',Path(tmp)/'key',Mock())),('load_key',Mock()),
+            for name,value in [('select_connection',('192.0.2.1',Path(tmp)/'key',Mock(),22)),('load_key',Mock()),
                                ('timezone_payload',({},{})),('firmware_gate','true'),('idle',None),
                                ('read_bytes',b'{"items":[]}'),('payload',{})]:
                 stack.enter_context(patch.object(upgrade,name,return_value=value))

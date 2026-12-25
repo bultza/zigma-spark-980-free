@@ -70,12 +70,22 @@ def timezone_payload(robot):
             NAV_INIT: (navigation_timezone(data), int(mode, 8))}, {NAV_INIT: data}
 
 
+def ssh_port(value):
+    if not re.fullmatch(r'[0-9]+', value) or not 1 <= int(value) <= 65535:
+        raise ValueError('SSH port must be a number between 1 and 65535')
+    return int(value)
+
+
 def saved_connection(session):
     text = (session/'connection.txt').read_text()
     match = re.search(r'^SSH: root@([0-9.]+)$', text, re.M)
     if not match:
         raise ValueError('Session has no saved IPv4 address')
     host = str(ipaddress.IPv4Address(match[1]))
+    ports = re.findall(r'^SSH port: (.*)$', text, re.M)
+    if len(ports) > 1:
+        raise ValueError('Session has multiple SSH ports')
+    port = ssh_port(ports[0]) if ports else 22
     key = session/'zigma_key'
     if not key.is_file():
         match = re.search(r'^Private key: (.+)$', text, re.M)
@@ -85,7 +95,7 @@ def saved_connection(session):
     known = paramiko.HostKeys(str(session/'known_hosts'))
     if host not in known or len(known[host]) != 1:
         raise ValueError('Session needs exactly one host key for its saved IP')
-    return host, key, next(iter(known[host].values()))
+    return host, key, next(iter(known[host].values())), port
 
 
 def load_key(path):
@@ -119,14 +129,15 @@ def select_connection(session):
             if not 0 <= choice <= len(sessions):
                 raise ValueError('Invalid session selection')
             session = sessions[choice-1] if choice else None
-    previous, pin = '', None
+    previous, pin, port = '', None, 22
     if session is not None:
-        previous, path, pin = saved_connection(Path(session).expanduser())
+        previous, path, pin, port = saved_connection(Path(session).expanduser())
     host = str(ipaddress.IPv4Address(input(f'Robot IP [{previous}]: ').strip() or previous))
+    port = ssh_port(input(f'SSH port [{port}]: ').strip() or str(port))
     if session is None:
         path = Path(input('Private key path: ').strip().strip('"')).expanduser()
     path = path.resolve(strict=True)
-    return host, path, pin
+    return host, path, pin, port
 
 
 # Only transport failures are retryable; authentication and host identity stay fatal.
@@ -276,11 +287,11 @@ def verify_inventory(about, expected):
 
 def upgrade(session=None):
     import wizard
-    host, key_path, pin = select_connection(session)
+    host, key_path, pin, port = select_connection(session)
     key = load_key(key_path)
     directory = Path.home()/'Zigma'/('upgrade-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6])
     wizard.private_directory(directory)
-    robot = wizard.Robot(host, key, directory)
+    robot = wizard.Robot(host, key, directory, port=port)
     if pin is None:
         # Verify first-use host identity before authenticating or executing commands.
         class Confirm(paramiko.MissingHostKeyPolicy):
@@ -292,13 +303,13 @@ def upgrade(session=None):
                 robot.host_key = received
         with paramiko.SSHClient() as client:
             client.set_missing_host_key_policy(Confirm())
-            client.connect(host, username='root', pkey=key, look_for_keys=False,
+            client.connect(host, port=port, username='root', pkey=key, look_for_keys=False,
                            allow_agent=False, timeout=40, auth_timeout=8, banner_timeout=30)
     else:
         robot.host_key = pin
     robot.command('test -f '+BASE+'/release.json && test -f '+BASE+'/local-mode.lock && '
                   'test ! -e /root/.zigma-install/pending && test ! -e '+BASE+'/activation/pending-boot')
-    (directory/'connection.txt').write_text(f'SSH: root@{host}\nPrivate key: {key_path}\nWeb: http://{host}:8765\n')
+    (directory/'connection.txt').write_text(f'SSH: root@{host}\nSSH port: {port}\nPrivate key: {key_path}\nWeb: http://{host}:8765\n')
     print('Upgrade session: '+str(directory)+'. Original session and private key are preserved.')
     timezone_files, timezone_originals = timezone_payload(robot)
     robot.command('sh -s', timeout=90, diagnostic='upgrade-firmware', script=firmware_gate())
