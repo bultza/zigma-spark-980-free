@@ -244,9 +244,18 @@
   "Allowed domain": "html.proxy_domain_label",
   "One lowercase domain, without https:// or a port. Leave blank and save to disable.": "html.proxy_domain_help",
   "I understand the reverse proxy requirements.": "html.proxy_domain_ack",
-  "Community Android app": "html.community_android_title",
-  "Control your robot from Android with this community-developed app.": "html.community_android_description",
+  "Community projects": "html.community_android_title",
+  "Android app by": "html.community_android_description",
   "The app is optional; you can continue using the web interface directly.": "html.community_android_optional",
   "Download APK": "html.community_android_download",
-  "Project and setup instructions (GitHub)": "html.community_android_project"
+  "Project and setup instructions (GitHub)": "html.community_android_project",
+  "2 · Normal": "html.normal_power",
+  "Applies only when mopping with the water tank.": "html.mopping_tank_hint",
+  "Audio": "html.audio",
+  "Version": "html.version",
+  "Status": "html.status",
+  "Name": "html.name",
+  "59.mp3 or /tmp/alert.wav": "html.song_path_example",
+  "Type": "html.type_confirmation",
+  "to confirm": "html.to_confirm"
 }

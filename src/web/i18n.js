@@ -24,6 +24,9 @@ function translateStatic(){
    const value=element.getAttribute(name),key=zigmaI18n.sources[value];if(key)element.setAttribute(name,t(key));
   }
  }
+ for(const element of document.querySelectorAll('textarea[readonly]')){
+  const key=zigmaI18n.sources[element.value.trim()];if(key)element.value=t(key);
+ }
  document.documentElement.lang=zigmaI18n.language;
 }
 async function loadJson(path){const result=await fetch(path);if(!result.ok)throw new Error(`Language file ${path}: ${result.status}`);return result.json();}

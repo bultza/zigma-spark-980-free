@@ -37,7 +37,7 @@ let timeFormat = new Intl.DateTimeFormat(t("app.en_gb.96f661"),{timeZone:'Europe
 const states = {charging:[t("app.at_the_dock.3f1ce0"),t("app.ready_for_the_next_clean.ff387b")],PileCharging:[t("app.at_the_dock.f9c340"),t("app.charging_for_the_next_clean.a65350")],
   cleaning:[t("app.cleaning.079d49"),t("app.cleaning_in_progress.788b92")],AutoClean:[t("app.cleaning.63066e"),t("app.cleaning_in_progress.5a4f7a")],PlanningRect:[t("app.cleaning_an_area.e98542"),t("app.selected_area_cleaning_in_progress.a8ad51")],
   paused:[t("app.paused.5d5835"),t("app.resume_when_you_are_ready.fa86c3")],Pause:[t("app.paused.5f1952"),t("app.resume_when_you_are_ready.6987e5")],returning:[t("app.returning_to_dock.0b8ea9"),t("app.looking_for_the_charging_dock.439cd0")],BackCharging:[t("app.returning_to_dock.d5aa93"),t("app.looking_for_the_charging_dock.578fbe")],
-  idle:[t("app.ready.af82b3"),t("app.ready_to_start.b466c7")],Standby:['Standby',t("app.waiting_for_a_command.74a9fc")],unknown:[t("app.unconfirmed_state.beecd4"),t("app.waiting_for_recent_robot_data.1759b3")]};
+  idle:[t("app.ready.af82b3"),t("app.ready_to_start.b466c7")],Standby:[t('app.standby_label'),t("app.waiting_for_a_command.74a9fc")],unknown:[t("app.unconfirmed_state.beecd4"),t("app.waiting_for_recent_robot_data.1759b3")]};
 function toast(message) { $('toast').textContent=message; $('toast').classList.remove('hidden'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>$('toast').classList.add('hidden'),4200); }
 const laserView={frame:null,received:0,error:'',timer:null,busy:false,generation:0,mode:'fixed',overlay:true,disconnected:false};
 function laserVisible(){return !manualHolding&&app.page==='control'&&app.mapView==='laser'&&!document.hidden&&Boolean(app.key);}
@@ -525,7 +525,7 @@ function updateZoneFeedback() {const p=app.pendingZones;if(!p||!app.map?.availab
 function renderZones() {
  document.querySelector('[data-tool=wall]').classList.toggle('hidden',!app.status?.capabilities.virtual_walls);
  const zones=app.map?.zones || [];const list=$('zone-list');list.classList.toggle('hidden',!zones.length);list.replaceChildren();
- zones.forEach((zone,index)=>{const chip=document.createElement('span');chip.className='zone-chip';const edit=document.createElement('button');edit.textContent=`${zone.kind==='virtual_wall'?t("app.wall.a53e1b"):'Zone'} ${index+1}`;edit.setAttribute('aria-label',tf("app.edit.15af7f", zone.kind==='virtual_wall'?t("app.wall.d1269e"):t("app.zone.3a7306"), index+1));edit.disabled=zone.read_only||!zoneEditingReady();edit.addEventListener('click',()=>editZone(index));chip.append(edit);const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label',tf("app.remove.93dd20", zone.kind==='virtual_wall'?t("app.wall.a2bbd7"):t("app.zone.73f92f"), index+1));remove.title=tf("app.delete.e00282", zone.kind==='virtual_wall'?t("app.wall.d3e5f6"):t("app.zone.522d2c"), index+1);remove.disabled=zone.read_only||!zoneEditingReady();remove.addEventListener('click',()=>changeZone('delete',index));chip.append(remove);chip.title=zone.read_only?(zone.kind==='virtual_wall'?t("app.virtual_wall_read_only.b910a7"):t("app.forbidden_polygon_restriction_classes_un.6dc3be")):zone.kind==='virtual_wall'?t("app.virtual_wall_to_delete.e7b84b"):zone.can_clean?t("app.no_mopping.835538"):zone.can_mop?t("app.no_vacuuming.a89c91"):t("app.no_cleaning_or_mopping.3a98bc");list.append(chip);});
+ zones.forEach((zone,index)=>{const chip=document.createElement('span');chip.className='zone-chip';const edit=document.createElement('button');edit.textContent=`${zone.kind==='virtual_wall'?t("app.wall.a53e1b"):t('app.zone_label')} ${index+1}`;edit.setAttribute('aria-label',tf("app.edit.15af7f", zone.kind==='virtual_wall'?t("app.wall.d1269e"):t("app.zone.3a7306"), index+1));edit.disabled=zone.read_only||!zoneEditingReady();edit.addEventListener('click',()=>editZone(index));chip.append(edit);const remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label',tf("app.remove.93dd20", zone.kind==='virtual_wall'?t("app.wall.a2bbd7"):t("app.zone.73f92f"), index+1));remove.title=tf("app.delete.e00282", zone.kind==='virtual_wall'?t("app.wall.d3e5f6"):t("app.zone.522d2c"), index+1);remove.disabled=zone.read_only||!zoneEditingReady();remove.addEventListener('click',()=>changeZone('delete',index));chip.append(remove);chip.title=zone.read_only?(zone.kind==='virtual_wall'?t("app.virtual_wall_read_only.b910a7"):t("app.forbidden_polygon_restriction_classes_un.6dc3be")):zone.kind==='virtual_wall'?t("app.virtual_wall_to_delete.e7b84b"):zone.can_clean?t("app.no_mopping.835538"):zone.can_mop?t("app.no_vacuuming.a89c91"):t("app.no_cleaning_or_mopping.3a98bc");list.append(chip);});
 }
 const roomPalette=['#6f9fd8','#e0a458','#7bb37b','#c97b9b','#8d82c9','#5fb3b0','#d1805f','#a3a35a'];
 function roomColor(id){return roomPalette[Math.abs(Number(id))%roomPalette.length];}
@@ -929,7 +929,7 @@ function renderTelegram(s, fields=false) {
  if(fields){for(const key of ['finished','errors','map','activity','battery','system','commands','docking'])$(`telegram-${key}`).checked=!!s[key];$('telegram-token').value='';}
  $('telegram-token').placeholder=s.token_configured?t("app.saved_token_leave_blank_to_keep.dd6139"):t("app.paste_token_from_botfather.eed567");
  $('telegram-receiver').textContent=s.commands?tf("app.commands.80f1e1", s.receiver):'';
- $('telegram-chat').textContent=s.linked?`Chat: ${s.chat}`:t("app.no_chat_linked.434ffd");
+ $('telegram-chat').textContent=s.linked?tf('app.telegram_chat',s.chat):t("app.no_chat_linked.434ffd");
  $('telegram-result').textContent=s.available?(s.status==='Ready'?t('app.telegram_ready'):s.status):t('app.telegram_transport_unavailable');
  $('telegram-save').disabled=!s.available;
  $('telegram-link').disabled=!s.available||!s.token_configured||s.busy;
@@ -961,13 +961,13 @@ async function loadCredits(){
  for(const id of ['credits-code','credits-firmware','credits-issues'])$(id).replaceChildren();
  try{
   const response=await fetch('/credits.json',{cache:'no-store'});
-  if(!response.ok)throw new Error('Credits JSON could not be loaded');
+  if(!response.ok)throw new Error(t('app.credits_load_failed'));
   const data=await response.json();
-  if(data.version!==1||!['code','firmware','issues'].every(key=>Array.isArray(data[key])))throw new Error('Credits JSON is invalid');
+  if(data.version!==1||!['code','firmware','issues'].every(key=>Array.isArray(data[key])))throw new Error(t('app.credits_invalid'));
   for(const [key,id] of [['code','credits-code'],['firmware','credits-firmware'],['issues','credits-issues']]){
    const names=data[key],links=[];
    for(const name of names){
-    if(typeof name!=='string'||!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(name))throw new Error('Credits JSON is invalid');
+    if(typeof name!=='string'||!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(name))throw new Error(t('app.credits_invalid'));
     const link=document.createElement('a');link.href=`https://github.com/${name}`;link.target='_blank';link.rel='noopener noreferrer';link.textContent=`@${name}`;links.push(link);
    }
    $(id).replaceChildren(...links.flatMap((link,index)=>index?[document.createTextNode(', '),link]:[link]));
@@ -981,7 +981,7 @@ async function loadSoftware(){
   for(const item of [...(data.items||[])].sort((a,b)=>a.name.localeCompare(b.name,t("app.en.8f379b"),{sensitivity:'base',numeric:true}))){const row=document.createElement('tr'),name=document.createElement('td');
    const label=document.createElement('strong');label.textContent=item.name;const path=document.createElement('code');path.textContent=item.path;name.append(label,path);row.append(name);
    const date=item.compiled_at?new Date(item.compiled_at).toLocaleString(t("app.en_gb.147cd1"),{timeZone:robotTimezone}):item.prepared_at?t("app.packaged.84fdbd")+new Date(item.prepared_at).toLocaleString(t("app.en_gb.991a21"),{timeZone:robotTimezone}):t("app.not_recorded_legacy_build.1ba268");
-   for(const [heading,value] of [['Version',item.version||t("app.unknown.dbd273")],[t("app.build_date.89493f"),date],['Status',item.status]]){const cell=document.createElement('td');cell.dataset.label=heading;cell.textContent=value;row.append(cell);}rows.push(row);
+   for(const [heading,value] of [[t('html.version'),item.version||t("app.unknown.dbd273")],[t("app.build_date.89493f"),date],[t('html.status'),({verified:t('app.software_verified'),modified:t('app.software_modified'),missing:t('app.software_missing')})[item.status]||item.status]]){const cell=document.createElement('td');cell.dataset.label=heading;cell.textContent=value;row.append(cell);}rows.push(row);
   }$('software-list').replaceChildren(...rows);status.textContent=data.available?t("app.installed_files_checked_against_the_rele.46f6b0")+robotTimezone+'.':t("app.no_release_manifest_installed.bd10d1");
  }catch(error){$('installer-version').textContent=t("app.unavailable.b765c9");$('app-server-version').textContent=t("app.unavailable.b765c9");$('app-afw-version').textContent=t("app.unavailable.b765c9");status.textContent=t("app.software_versions_could_not_be_checked.ef6110");throw error;}
 }
