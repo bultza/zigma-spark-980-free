@@ -791,5 +791,10 @@
   "html.proxy_domain_ack": "I understand the reverse proxy requirements.",
   "app.proxy_domain_ack_required": "Read the reverse proxy information and check the acknowledgement before enabling remote access.",
   "app.proxy_domain_saved": "HTTPS proxy domain saved.",
-  "app.proxy_domain_disabled": "HTTPS proxy domain disabled."
+  "app.proxy_domain_disabled": "HTTPS proxy domain disabled.",
+  "html.community_android_title": "Community Android app",
+  "html.community_android_description": "Control your robot from Android with this community-developed app.",
+  "html.community_android_optional": "The app is optional; you can continue using the web interface directly.",
+  "html.community_android_download": "Download APK",
+  "html.community_android_project": "Project and setup instructions (GitHub)"
 }

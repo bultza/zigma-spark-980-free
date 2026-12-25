@@ -791,5 +791,10 @@
   "html.proxy_domain_ack": "Ich verstehe die Anforderungen an den Reverse-Proxy.",
   "app.proxy_domain_ack_required": "Lies die Hinweise zum Reverse-Proxy und bestätige sie, bevor du den Fernzugriff aktivierst.",
   "app.proxy_domain_saved": "HTTPS-Proxy-Domain gespeichert.",
-  "app.proxy_domain_disabled": "HTTPS-Proxy-Domain deaktiviert."
+  "app.proxy_domain_disabled": "HTTPS-Proxy-Domain deaktiviert.",
+  "html.community_android_title": "Android-App aus der Community",
+  "html.community_android_description": "Steuere deinen Roboter unter Android mit dieser von der Community entwickelten App.",
+  "html.community_android_optional": "Die App ist optional; du kannst weiterhin direkt die Weboberfläche nutzen.",
+  "html.community_android_download": "APK herunterladen",
+  "html.community_android_project": "Projekt und Einrichtungsanleitung (GitHub)"
 }

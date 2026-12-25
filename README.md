@@ -120,6 +120,10 @@ The plan is to replace components in stages and test cleaning, mapping, docking,
 - [Hacking documentation](hack/README.md) provides a reading guide to the investigation, access tools and original boot capture.
 - [Manual hack](hack/MANUAL-HACK.md) explains how to enable and verify SSH access on your own robot.
 
+## Community projects
+
+[Zigma Spark Free Android app](https://github.com/zugr09/zigma-spark-free-app) by [zugr09](https://github.com/zugr09) is a community-developed Android client for controlling robots running Zigma Free. [Download the latest APK](https://github.com/zugr09/zigma-spark-free-app/releases/latest/download/zigma-spark-free-app.apk), or see its repository for features and setup instructions. The app is optional; you can also use the web interface directly.
+
 ## License
 
 Zigma Free's original software is available under the [MIT License](LICENSE). Third-party components retain their own licences. See the notices for [cJSON](src/robot/vendor/cjson/LICENSE) and [Mbed TLS](src/robot/vendor/mbedtls/LICENSE). New deployment archives also include the [third-party notices](src/robot/vendor/notices/README.md) for musl, the GCC runtime, and the Telegram transport and CA bundle.

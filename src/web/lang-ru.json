@@ -791,5 +791,10 @@
   "html.proxy_domain_ack": "Я понимаю требования к обратному прокси.",
   "app.proxy_domain_ack_required": "Прочитайте информацию об обратном прокси и подтвердите её перед включением удалённого доступа.",
   "app.proxy_domain_saved": "Домен HTTPS-прокси сохранён.",
-  "app.proxy_domain_disabled": "Домен HTTPS-прокси отключён."
+  "app.proxy_domain_disabled": "Домен HTTPS-прокси отключён.",
+  "html.community_android_title": "Android-приложение сообщества",
+  "html.community_android_description": "Управляйте роботом с Android с помощью приложения, разработанного сообществом.",
+  "html.community_android_optional": "Приложение необязательно; вы можете продолжать пользоваться веб-интерфейсом напрямую.",
+  "html.community_android_download": "Скачать APK",
+  "html.community_android_project": "Проект и инструкции по настройке (GitHub)"
 }

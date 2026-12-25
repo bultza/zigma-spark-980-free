@@ -791,5 +791,10 @@
   "html.proxy_domain_ack": "Entiendo los requisitos del proxy inverso.",
   "app.proxy_domain_ack_required": "Lee la información del proxy inverso y marca la casilla de confirmación antes de activar el acceso remoto.",
   "app.proxy_domain_saved": "Dominio del proxy HTTPS guardado.",
-  "app.proxy_domain_disabled": "Dominio del proxy HTTPS desactivado."
+  "app.proxy_domain_disabled": "Dominio del proxy HTTPS desactivado.",
+  "html.community_android_title": "App Android de la comunidad",
+  "html.community_android_description": "Controla tu robot desde Android con esta app creada por la comunidad.",
+  "html.community_android_optional": "La app es opcional; puedes seguir usando la interfaz web directamente.",
+  "html.community_android_download": "Descargar APK",
+  "html.community_android_project": "Proyecto e instrucciones de configuración (GitHub)"
 }
