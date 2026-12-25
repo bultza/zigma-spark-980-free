@@ -1,0 +1,53 @@
+// Hardware connections between the AM580, the AM380 and the peripherals.
+// Render: dot -Tsvg hardware-connections.dot -o hardware-connections.svg
+// Colours: GPIO orange (dashed), UART blue, SPI purple, other links grey.
+digraph hardware {
+  graph [rankdir=LR, fontname="DejaVu Sans", fontsize=20, labelloc=t, nodesep=0.45, ranksep=1.6,
+         label="Zigma Spark-980 · Hardware connections\nGPIO: orange   |   UART: blue   |   SPI: purple"];
+  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=17, penwidth=1.5,
+         color="#64748b", fillcolor="#f8fafc", margin="0.2,0.1"];
+  edge  [fontname="DejaVu Sans", fontsize=13, penwidth=2, color="#64748b", fontcolor="#64748b"];
+
+  lidar   [label="LiDAR", color="#ea580c", fillcolor="#ffedd5"];
+  nor     [label="NOR Flash\n32 MiB", color="#9333ea", fillcolor="#f3e8ff"];
+  debug   [label="Debug console"];
+  cpu     [label="AM580\nLinux processor", color="#2563eb", fillcolor="#dbeafe", penwidth=2.5];
+  mcu     [label="AM380\nMicrocontroller", color="#16a34a", fillcolor="#dcfce7", penwidth=2.5];
+  wifi    [label="Wi-Fi"];
+  audio   [label="Audio output stage"];
+  speaker [label="Speaker"];
+  buttons [label="Buttons"];
+  leds    [label="LEDs"];
+  motors  [label="Motors"];
+  fans    [label="Fans"];
+  sensors [label="Sensors"];
+
+  // LiDAR: the AM580 module has only a receive pin (RADAR_RX), so data flows one way.
+  lidar -> cpu [label="UART1 · /dev/ttyS1\nLiDAR data (receive only)", color="#2563eb", fontcolor="#2563eb"];
+  lidar -> cpu [label="GPIO34 · Laser enable", dir=back, style=dashed, color="#ea580c", fontcolor="#ea580c"];
+  nor   -> cpu [label="SPI0 · CS0\nspi0.0 · MTD", dir=both, color="#9333ea", fontcolor="#9333ea"];
+  debug -> cpu [label="UART2 · /dev/ttyS2", dir=both, color="#2563eb", fontcolor="#2563eb"];
+
+  cpu -> mcu [label="SPI0 · CS1\n/dev/spidev0.1", dir=both, color="#9333ea", fontcolor="#9333ea"];
+  cpu -> mcu [label="UART0 · /dev/ttyS0\nLogs / firmware update", dir=both, color="#2563eb", fontcolor="#2563eb"];
+  cpu -> mcu [label="GPIO35 · Startup pulse\nExact role unconfirmed", style=dashed, color="#ea580c", fontcolor="#ea580c"];
+  cpu -> mcu [label="GPIO148 · Reset sequence", style=dashed, color="#ea580c", fontcolor="#ea580c"];
+  cpu -> mcu [label="GPIO165 · Bootloader control\nExact pin role unconfirmed", style=dashed, color="#ea580c", fontcolor="#ea580c"];
+  // AM580 module pin 16 (AM380E_RESET_AM580): the AM380 can reset the AM580.
+  // The AM580-side pin or GPIO is not identified, so it is drawn grey.
+  cpu -> mcu [label="Reset of AM580 · module pin 16\nAM580-side pin unconfirmed", dir=back, style=dashed];
+
+  cpu -> wifi [label="SDIO · Data", dir=both];
+  cpu -> wifi [label="GPIO146 · Power enable", style=dashed, color="#ea580c", fontcolor="#ea580c"];
+  cpu -> wifi [label="GPIO132 · Wake-up input", dir=back, style=dashed, color="#ea580c", fontcolor="#ea580c"];
+
+  cpu -> audio [label="Audio signal"];
+  cpu -> audio [label="GPIO147 · Audio enable", style=dashed, color="#ea580c", fontcolor="#ea580c"];
+  audio -> speaker;
+
+  mcu -> buttons [dir=none];
+  mcu -> leds;
+  mcu -> motors;
+  mcu -> fans;
+  mcu -> sensors [dir=none];
+}
