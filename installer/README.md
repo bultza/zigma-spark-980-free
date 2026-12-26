@@ -194,3 +194,7 @@ See [Installer internals and build](BUILD.md) for details on the computer and ro
 ## Optional Android app
 
 After installing Zigma Free, you can also control your robot using the community-developed [Zigma Spark Free Android app](https://github.com/zugr09/zigma-spark-free-app) by [zugr09](https://github.com/zugr09). [Download the latest APK](https://github.com/zugr09/zigma-spark-free-app/releases/latest/download/zigma-spark-free-app.apk) and follow the setup instructions in its repository. The app is optional; you can continue using the web interface directly.
+
+## Using your robot
+
+See [Instructions and troubleshooting](../USAGE.md) for everyday use, SSH commands, and help with common problems.

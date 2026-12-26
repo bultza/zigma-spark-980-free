@@ -98,7 +98,31 @@ To set up Telegram notifications and remote control, follow [Telegram setup in t
 
 ## Custom schedule examples
 
-Here are two things Ciccio does at home. Both run from the robot's own schedule.
+Schedules run on the robot's own clock. Here is an area-cleaning example, followed by two things Ciccio does at home.
+
+### Clean a specific area at 08:00
+
+To schedule just part of your house, use **Custom command** with `zigmactl cleanzone`:
+
+1. Choose the rectangle in your current map. Use the native control-grid coordinates described in [Clean up to five rectangles](#clean-up-to-five-rectangles), rather than image pixels or metres. The example below uses `-20,10,40,30`; replace it with your own area.
+2. Test the command over SSH while you can watch the robot. First run `/root/bin/zigmactl cleanzone --dry-run --fan 2 -20,10,40,30` to check the arguments without starting cleaning, then run it without `--dry-run` to verify the actual area.
+3. Open **Schedules → New schedule**, enter a name such as **Kitchen at 08:00**, and set **Start time** to **08:00**. Check the robot's time zone shown beside the time.
+4. Choose the days, or click **Every day**.
+5. Select **Custom command** under **Action**, and enter:
+
+   ```sh
+   /root/bin/zigmactl cleanzone --fan 2 -20,10,40,30
+   ```
+
+6. Click **Save schedule** and leave the schedule enabled.
+
+This requests the rectangle at 08:00 on the selected days, with Normal suction (`--fan 2`). **Full clean** starts a whole-house clean; use the custom command for this area example. The coordinates refer to the current map: check them again if the map is rebuilt or its origin changes. A successful command confirms dispatch, so check the robot's activity to confirm that cleaning took place.
+
+This example answers the scheduling question in [Issue #28](https://github.com/bultza/zigma-spark-980-free/issues/28#issuecomment-8092426947).
+
+![Robot web interface shared by rootsradics in Issue #28](https://github.com/user-attachments/assets/45051aae-0b94-450d-9bc2-38ddb1e5ca7a)
+
+### More schedule examples
 
 ![Schedules showing daily cleaning, a weekday breakfast visit, and music during cleaning](images/zigma-free-custom-schedules.png)
 
@@ -210,14 +234,15 @@ Test the key by [connecting over SSH](#connect-over-ssh).
 
 ## Recover access after moving or changing computers
 
-If the robot still tries to join your old Wi-Fi and you no longer have your old SSH key, use the local pairing portal on the robot. You don't need to hack the robot again.
+Use the local pairing portal if the robot still tries to join your old Wi-Fi, you no longer have your old SSH key, or you have forgotten the web interface password. You don't need to hack the robot again. You can update just the access method you need.
 
 1. Hold the robot's Wi-Fi pairing button.
 2. On your phone or computer, join the `ROBOT-XXXXXX` (the suffix is a six-digit hexadecimal value derived from the robot’s Wi-Fi interface) network and stay connected even if it reports no internet access.
-3. Open `http://192.168.99.1`. Add the new computer's SSH public key under **Manual access (SSH)** and click **Add public key**. The portal shows whether SSH is listening. Adding a key leaves the existing keys in place and does not start SSH if its server is down.
-4. Select your new 2.4 GHz Wi-Fi network, or enter its name manually, and submit its password. The setup network disappears while the robot tries to connect. If the attempt fails, reconnect to the setup network and reload the portal.
-5. Rejoin your home Wi-Fi, find the robot's new IP address in your router's DHCP leases, and test SSH with the new key. The dashboard is at `http://ROBOT_IP:8765`.
+3. Open `http://192.168.99.1`. If you have lost the web password, enter a new one in **Web password → New password** and **Repeat password**, then click **Set web password**. Use 12–128 printable ASCII characters without spaces. You do not need the old password. Save the new password before changing Wi-Fi; previous passwords and web sessions immediately lose access.
+4. If you need SSH access from a new computer, add its SSH public key under **Manual access (SSH)** and click **Add public key**. The portal shows whether SSH is listening. Adding a key leaves the existing keys in place and does not start SSH if its server is down.
+5. If you are changing networks, select your new 2.4 GHz Wi-Fi network, or enter its name manually, and submit its password. The setup network disappears while the robot tries to connect. If the attempt fails, reconnect to the setup network and reload the portal. If you only changed the web password or added an SSH key, click **Cancel and restore previous Wi-Fi** to return to the existing network; your saved password and key remain in place.
+6. Rejoin your home Wi-Fi and find the robot's IP address in your router's DHCP leases. Open `http://ROBOT_IP:8765` and sign in with your new web password, or test SSH with the new key, depending on what you changed.
 
-![Example of the Zigma Free Wi-Fi pairing portal with empty Wi-Fi and SSH key fields](images/zigma-free-pairing-portal.png)
+<img src="images/zigma-free-pairing-password.png" alt="Current pairing portal showing the new web password and repeat password fields and Set web password button" width="360">
 
 The pairing portal requires Zigma Free local mode. If the robot opens the factory pairing network instead (ROBOT#####), you will need to go to the [Manual hack](hack/MANUAL-HACK.md) for the factory pairing procedure. If factory pairing is unavailable, the [UART recovery method](hack/HISTORY.md#getting-the-uart-console-back) and the [original SPI flash method](hack/HISTORY.md#we-read-the-flash-and-added-ssh) are documented in the history.
