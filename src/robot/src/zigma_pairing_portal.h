@@ -159,12 +159,13 @@ static int portal_step(void) {
                        "to your home Wi-Fi.</p>");
         else {
             char page[22000];
-            snprintf(page, sizeof page, pairing_page, pair_error, csrf, scan_options, csrf, ap_name,
+            snprintf(page, sizeof page, pairing_page, pair_error, pairing_password_intro, csrf, csrf,
+                     scan_options, csrf, ap_name,
                      ssh_listening() ? "SSH is listening on port 22 and is available while "
                                        "connected to this setup network."
                                      : "SSH is not currently listening on the setup address. "
                                        "Adding a key does not start an SSH server.",
-                     ap_ip, csrf, csrf, csrf, pairing_scan_js);
+                     ap_ip, csrf, csrf, pairing_scan_js);
             http_reply(fd, 200, page);
         }
     } else if (valid && canonical && !strcmp(method, "POST") && length_seen && type_ok &&
