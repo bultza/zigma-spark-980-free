@@ -814,7 +814,7 @@
   "app.software_verified": "verified",
   "app.software_modified": "modified",
   "app.software_missing": "missing",
-  "html.update_settings_heading": "Firmware updates",
+  "html.update_settings_heading": "Zigma updates",
   "html.update_check_label": "Check for new versions on GitHub",
   "html.update_check_hint": "The robot checks GitHub Releases at most once a day. Updates are never downloaded or installed automatically.",
   "html.update_check_disabled_note": "When enabled, an update notice appears in the sidebar and on the About page. When disabled, automatic checks stop and older notices are hidden. Check now runs a one-time check.",
@@ -833,5 +833,7 @@
   "app.update_up_to_date": "Up to date.",
   "app.update_not_checked": "Not checked yet.",
   "app.update_release_title": "New version available — open the release on GitHub",
-  "app.update_release_aria": "New version available. Open the Zigma Free release on GitHub"
+  "app.update_release_aria": "New version available. Open the Zigma Free release on GitHub",
+  "app.update_last_success": "Last successful check {0}",
+  "app.update_last_success_today": "Last successful check today at {0}"
 }

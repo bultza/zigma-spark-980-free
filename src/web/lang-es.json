@@ -814,7 +814,7 @@
   "app.software_verified": "verificado",
   "app.software_modified": "modificado",
   "app.software_missing": "ausente",
-  "html.update_settings_heading": "Actualizaciones de firmware",
+  "html.update_settings_heading": "Actualizaciones de Zigma",
   "html.update_check_label": "Buscar nuevas versiones en GitHub",
   "html.update_check_hint": "El robot comprueba GitHub Releases como máximo una vez al día. Las actualizaciones nunca se descargan ni se instalan automáticamente.",
   "html.update_check_disabled_note": "Si está activado, aparece un aviso de actualización en la barra lateral y en la página Acerca de. Si está desactivado, las comprobaciones automáticas se detienen y los avisos anteriores se ocultan. «Comprobar ahora» realiza una comprobación puntual.",
@@ -833,5 +833,7 @@
   "app.update_up_to_date": "Al día.",
   "app.update_not_checked": "Aún no se ha comprobado.",
   "app.update_release_title": "Nueva versión disponible — abrir la versión en GitHub",
-  "app.update_release_aria": "Nueva versión disponible. Abrir la versión de Zigma Free en GitHub"
+  "app.update_release_aria": "Nueva versión disponible. Abrir la versión de Zigma Free en GitHub",
+  "app.update_last_success": "Última comprobación correcta: {0}",
+  "app.update_last_success_today": "Última comprobación correcta hoy a las {0}"
 }

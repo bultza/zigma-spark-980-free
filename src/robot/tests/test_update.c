@@ -202,6 +202,19 @@ int main(void) {
     assert(!strcmp(str(view, "latest_version", ""), "v1.1-rc54"));
     cJSON_Delete(view);
 
+    /* Saving disabled during a manual request must also clear its pending notice. */
+    view = update_manual_check();
+    assert(cJSON_IsTrue(get(view, "checking")));
+    cJSON_Delete(view);
+    assert(settings_apply(request, error, sizeof error));
+    wait_update();
+    view = update_view();
+    assert(!cJSON_IsTrue(get(view, "enabled")));
+    assert(!cJSON_IsTrue(get(view, "manual")));
+    assert(!cJSON_IsTrue(get(view, "notice")));
+    assert(cJSON_IsTrue(get(view, "update_available")));
+    cJSON_Delete(view);
+
     /* Re-enabling shows the cached notice again without another request. */
     setstr(request, "value", "true");
     assert(settings_apply(request, error, sizeof error));
@@ -216,6 +229,11 @@ int main(void) {
     cJSON_Delete(request);
 
     /* A network failure records its error but keeps the last known release. */
+    cache = update_cache_read();
+    double success_at = (double)time(NULL) - 3600;
+    setnum(cache, "last_success", success_at);
+    assert(update_cache_write(cache));
+    cJSON_Delete(cache);
     assert(!setenv("ZIGMA_TEST_CURL_EXIT", "22", 1));
     view = update_manual_check();
     cJSON_Delete(view);
@@ -227,6 +245,8 @@ int main(void) {
     assert(cJSON_IsTrue(get(view, "notice")));
     double failed_at = num(view, "last_checked", 0);
     assert(failed_at >= checked);
+    assert(num(view, "last_success", 0) == success_at);
+    assert(failed_at > success_at);
     cJSON_Delete(view);
     assert(access(response_file, F_OK));
 

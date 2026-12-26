@@ -4449,6 +4449,10 @@
           "error": {
             "type": "string",
             "description": "Empty, or unavailable, network, invalid_response, or start_failed for the last attempt."
+          },
+          "last_success": {
+            "type": "number",
+            "description": "Unix timestamp of the last successful GitHub check, or 0 before the first success. Retained after failed attempts."
           }
         }
       },

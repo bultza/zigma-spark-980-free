@@ -814,7 +814,7 @@
   "app.software_verified": "проверен",
   "app.software_modified": "изменён",
   "app.software_missing": "отсутствует",
-  "html.update_settings_heading": "Обновления прошивки",
+  "html.update_settings_heading": "Обновления Zigma",
   "html.update_check_label": "Проверять новые версии на GitHub",
   "html.update_check_hint": "Робот проверяет GitHub Releases не чаще одного раза в сутки. Обновления никогда не загружаются и не устанавливаются автоматически.",
   "html.update_check_disabled_note": "Если включено, уведомление об обновлении появляется в боковой панели и на странице «О программе». Если выключено, автоматические проверки прекращаются, а прежние уведомления скрываются. «Проверить сейчас» выполняет разовую проверку.",
@@ -833,5 +833,7 @@
   "app.update_up_to_date": "Установлена последняя версия.",
   "app.update_not_checked": "Ещё не проверялось.",
   "app.update_release_title": "Доступна новая версия — открыть релиз на GitHub",
-  "app.update_release_aria": "Доступна новая версия. Открыть релиз Zigma Free на GitHub"
+  "app.update_release_aria": "Доступна новая версия. Открыть релиз Zigma Free на GitHub",
+  "app.update_last_success": "Последняя успешная проверка: {0}",
+  "app.update_last_success_today": "Последняя успешная проверка сегодня в {0}"
 }

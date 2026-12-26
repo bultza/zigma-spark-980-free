@@ -2382,6 +2382,7 @@ static bool settings_apply(cJSON *input, char *error, size_t cap) {
         bool enabled = !strcmp(value, "true"), changed = update_enabled() != enabled;
         setbool(state, "update_check", enabled);
         if (!enabled) {
+            update_active_manual = false;
             /* Automatic checks stop and their notice is hidden. A manual check
              * may still show its own result, which saving this again clears. */
             cJSON *cache = update_cache_read();

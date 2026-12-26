@@ -275,6 +275,7 @@ static cJSON *update_view(void) {
     bool has_tag = update_tag_valid(tag);
     bool update = has_tag && has_installed && update_version_newer(tag, installed);
     setnum(out, "last_checked", checked > 0 ? checked : 0);
+    setnum(out, "last_success", cache ? num(cache, "last_success", 0) : 0);
     setbool(out, "manual", manual);
     if (has_tag) {
         setstr(out, "latest_version", tag);

@@ -681,20 +681,20 @@ $('access-button').addEventListener('click',()=>$('access-dialog').showModal());
 $('clear-access').addEventListener('click',()=>{app.key='';laserSchedule();sessionStorage.removeItem('zigma-key');$('access-key').value='';$('access-dialog').close();refresh();});
 $('access-form').addEventListener('submit',async event=>{event.preventDefault();app.key=$('access-key').value.trim();try{await api('/api/status');sessionStorage.setItem('zigma-key',app.key);laserSchedule();$('access-error').classList.add('hidden');$('access-dialog').close();await refresh();await loadSchedules();await loadEvents();}catch(error){$('access-error').textContent=error.message;$('access-error').classList.remove('hidden');}});
 async function poll() {const started=Date.now();if(!document.hidden&&!manualHolding&&!app.busy){await refresh();if(!manualHolding&&!app.busy&&Date.now()-app.lastEvents>7000)await loadEvents().catch(()=>{});}setTimeout(poll,Math.max(250,2500-(Date.now()-started)));}
-document.addEventListener('visibilitychange',()=>{laserSchedule();if(!document.hidden)refresh();});
+document.addEventListener('visibilitychange',()=>{laserSchedule();if(!document.hidden){refresh();loadUpdate().catch(()=>{});}});
 $('laser-overlay').addEventListener('click',()=>{laserView.overlay=!laserView.overlay;drawMap();if(laserView.overlay)refresh();});
 $('laser-rotate').addEventListener('click',()=>{laserView.mode=laserView.mode==='fixed'?'robot':'fixed';drawMap();});
 (async()=>{await refresh();await loadSchedules().catch(()=>{});await loadEvents().catch(()=>{});await loadUpdate().catch(()=>{});setTimeout(poll,2500);})();
 
 const updateState={data:null,polling:false,timer:null};
-function updateCheckedText(value){
+function updateCheckedText(value,success=false){
  const format=new Intl.DateTimeFormat(t("app.en_gb.55bcb0"),{timeZone:robotTimezone,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
  const at=format.format(new Date(value*1000));
  const now=new Date(),today=new Intl.DateTimeFormat(t("app.en.8f379b"),{timeZone:robotTimezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
  const day=new Intl.DateTimeFormat(t("app.en.8f379b"),{timeZone:robotTimezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value*1000));
  const time=new Intl.DateTimeFormat(t("app.en_gb.96f661"),{timeZone:robotTimezone,hour:'2-digit',minute:'2-digit'}).format(new Date(value*1000));
- if(today===day)return tf('app.update_last_checked_today',time);
- return tf('app.update_last_checked',at);
+ if(today===day)return tf(success?'app.update_last_success_today':'app.update_last_checked_today',time);
+ return tf(success?'app.update_last_success':'app.update_last_checked',at);
 }
 function updateReleaseLink(data){
  if(!data?.latest_version)return null;
@@ -702,6 +702,7 @@ function updateReleaseLink(data){
  return 'https://github.com/bultza/zigma-spark-980-free/releases/latest';
 }
 function renderUpdate(data){
+ const previous=updateState.data;
  updateState.data=data;const row=document.querySelector('.brand-version-row'),version=document.querySelector('.brand-version');
  const arrowLinks=document.querySelectorAll('.brand-update,.installer-update-link'),installerUpdate=document.querySelector('.installer-update');
  const checkbox=$('settings-update-check'),now=$('update-check-now'),result=$('update-check-result');
@@ -711,20 +712,21 @@ function renderUpdate(data){
  const notice=data.notice===true&&data.update_available===true,link=notice?updateReleaseLink(data):null;
  if(arrowLinks.length)arrowLinks.forEach(el=>{el.classList.toggle('hidden',!notice);if(link){el.href=link;el.title=t('app.update_release_title');el.setAttribute('aria-label',t('app.update_release_aria'));}});
  if(installerUpdate)installerUpdate.classList.toggle('hidden',!notice);
- if(checkbox&&document.activeElement!==checkbox)checkbox.checked=data.enabled!==false;
+ if(checkbox&&(!previous||previous.enabled!==data.enabled))checkbox.checked=data.enabled!==false;
  if(now){now.disabled=data.checking===true||data.available===false;now.textContent=data.checking===true?t('app.update_checking'):t('app.update_check_now');}
  if(result){
   result.replaceChildren();
   const add=(text,linkUrl)=>{if(result.childNodes.length)result.append(document.createTextNode(' · '));if(linkUrl){const a=document.createElement('a');a.className='update-result-link';a.href=linkUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent=text;result.append(a);}else result.append(document.createTextNode(text));};
   if(data.checking===true)add(t('app.update_checking'));
   else{
-   if(data.last_checked>0&&Number.isFinite(data.last_checked))add(updateCheckedText(data.last_checked));
-   if(data.notice===true&&data.update_available===true&&data.latest_version)add(tf('app.update_version_available',data.latest_version),updateReleaseLink(data));
-   else if(data.error==='unavailable')add(t('app.update_transport_unavailable'));
+   if(data.last_success>0&&Number.isFinite(data.last_success))add(updateCheckedText(data.last_success,true));
+   else if(data.last_checked>0&&Number.isFinite(data.last_checked))add(updateCheckedText(data.last_checked));
+   if(data.error==='unavailable')add(t('app.update_transport_unavailable'));
    else if(data.error)add(t('app.update_error'));
+   if(data.notice===true&&data.update_available===true&&data.latest_version)add(tf('app.update_version_available',data.latest_version),updateReleaseLink(data));
    else if(data.enabled===false)add(t('app.update_checks_off'));
-   else if(data.last_checked>0&&data.latest_version)add(t('app.update_up_to_date'));
-   else if(data.last_checked<=0)add(t('app.update_not_checked'));
+   else if(!data.error&&data.last_checked>0&&data.latest_version)add(t('app.update_up_to_date'));
+   else if(!data.error&&data.last_checked<=0)add(t('app.update_not_checked'));
   }
  }
 }
@@ -741,6 +743,8 @@ async function loadUpdate(){
  }
  return data;
 }
+// Refresh the local cached state only; GitHub checks remain controlled by the agent.
+setInterval(()=>{if(!document.hidden&&!updateState.polling)loadUpdate().catch(()=>{});},60000);
 $('update-check-form').addEventListener('submit',async e=>{
  e.preventDefault();await saveSettingsGroup('update-check-form','update-check-result',[['update_check',String($('settings-update-check').checked)]]);await loadUpdate().catch(()=>{});
 });
