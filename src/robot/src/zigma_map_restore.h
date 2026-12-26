@@ -113,7 +113,7 @@ static bool restore_raw_map(const struct map *m, const char *dest) {
 }
 
 static bool puron_restore_send(const char *pid, uint32_t expected, uint32_t target,
-                               const char *path) {
+                               uint32_t map_version, const char *path) {
     unsigned char text[4096];
     if (!puron_restore_message(target, path, text))
         return false;
@@ -129,7 +129,11 @@ static bool puron_restore_send(const char *pid, uint32_t expected, uint32_t targ
         !zigma_native_process(before.msg_lrpid, "/root/hoslam/demo_rplidar"))
         return false;
     snprintf(exe, sizeof exe, "/proc/%d/exe", before.msg_lrpid);
-    if (!map_image_hash(exe, puron_map_pair.navigation_sha256) ||
+    char nav_hash[65];
+    if (!zones_process_hash(before.msg_lrpid, "/root/hoslam/demo_rplidar", nav_hash) ||
+        !puron_restore_navigation_hash(nav_hash) ||
+        (map_version == 7 &&
+         strcmp(nav_hash, "b10fc7b48d1bdb990a2c37b82f7d45fa4fd7358f428f42d58ae885aca2970255")) ||
         !zigma_same_file(exe, "/root/hoslam/demo_rplidar"))
         return false;
     uint32_t current;
@@ -145,16 +149,22 @@ static bool puron_restore_send(const char *pid, uint32_t expected, uint32_t targ
     return msgsnd(q, &message, sizeof message.text, IPC_NOWAIT) == 0;
 }
 
-static bool restore_format_supported(const struct map_native_profile *p, const struct map *m) {
+static bool restore_format_supported(const struct map_native_profile *p, const struct map *m,
+                                     bool original_navigation) {
     if (p == &issue15_map_profile)
         return m->size >= 156 && u32(m->data + 4) == 1 && u32(m->data + 20) > 0 &&
                u32(m->data + 20) <= INT32_MAX;
+    /* X-Style's app accepts the tar import and forwards its extracted raw map
+     * as navigation type 24. Keep all six validated relo4 blocks byte-exact. */
+    if (p == &xstyle_map_profile)
+        return !m->protobuf && u32(m->data + 4) == 4 && m->grid >= 156;
     if (!p || !p->restore_supported)
         return false;
     if (p == &robojet_map_profile)
         return m->protobuf && u32(m->data + 4) == 2;
     if (puron_map_profile(p))
-        return !m->protobuf && u32(m->data + 4) == 6;
+        return !m->protobuf && (u32(m->data + 4) == 6 ||
+                                (u32(m->data + 4) == 7 && original_navigation));
     return !m->protobuf && (u32(m->data + 4) == 6 || u32(m->data + 4) == 7);
 }
 
@@ -388,7 +398,8 @@ static int native_restore_command(const char *pid, const char *json, bool dry) {
         int profile_fd = native_map_fd(pid);
         const struct map_native_profile *profile =
             profile_fd >= 0 ? map_profile_fd(profile_fd) : NULL;
-        bool format_ok = restore_format_supported(profile, &m);
+        bool format_ok = restore_format_supported(
+            profile, &m, puron_map_profile(profile) && puron_original_navigation_available());
         direct_puron = puron_map_profile(profile);
         if (profile_fd >= 0)
             close(profile_fd);
@@ -508,7 +519,7 @@ static int native_restore_command(const char *pid, const char *json, bool dry) {
     free(wire);
     bool dispatched = false;
     if (direct_puron) {
-        dispatched = puron_restore_send(pid, expected, target, archive);
+        dispatched = puron_restore_send(pid, expected, target, u32(m.data + 4), archive);
     } else {
         key_t key = ftok("/", 1);
         int q = key == (key_t)-1 ? -1 : msgget(key, 0);

@@ -24,6 +24,56 @@ static const struct map_native_profile robojet_map_profile = {
     "robojet-issue08", 0x1c67c, 0, 0x43e08, 0x4395c, 92, true, true};
 static const struct map_native_profile issue15_map_profile = {
     "okami-issue15", 0x15fe8, 0, 0x3c7c0, 0x3c7c4, 88, true, false};
+/* X-Style has no Zigma get_map_id cache. The exact app get_system_info
+ * copies 92 bytes at 0x45964; navigation MultipleMap owns the selected ID. */
+static const struct map_native_profile xstyle_map_profile = {
+    "robojet-x-style-issue16", 0x17644, 0, 0x45e24, 0x45964, 92, true, false};
+static const unsigned char xstyle_info_prefix[] = {
+    0x18, 0xb1, 0x5c, 0x22, 0x01, 0x49, 0xfd, 0xf7, 0x63, 0xb9, 0x70, 0x47};
+
+static bool xstyle_navigation_identity_fd(int fd, uint32_t *id) {
+    const unsigned char singleton[] = {0x49, 0xf6, 0xe8, 0x10, 0x08, 0xb5,
+                                       0xc0, 0xf2, 0x62, 0x00};
+    unsigned char code[sizeof singleton], guard, again, a[4], b[4];
+    if (pread(fd, code, sizeof code, 0x9a970) != sizeof code ||
+        memcmp(code, singleton, sizeof code) ||
+        pread(fd, &guard, 1, 0x6299e8) != 1 || guard != 1 ||
+        pread(fd, a, 4, 0x629a30) != 4 || pread(fd, b, 4, 0x629a30) != 4 ||
+        memcmp(a, b, 4) || u32(a) > INT32_MAX ||
+        pread(fd, &again, 1, 0x6299e8) != 1 || again != guard)
+        return false;
+    *id = u32(a);
+    return true;
+}
+
+static bool xstyle_navigation_identity(uint32_t *id) {
+    DIR *dir = opendir("/proc");
+    if (!dir)
+        return false;
+    struct dirent *entry;
+    uint32_t pid = 0, candidate;
+    bool duplicate = false;
+    while ((entry = readdir(dir)))
+        if (map_id(entry->d_name, &candidate) && candidate > 1 &&
+            zigma_native_process((int)candidate, "/root/hoslam/demo_rplidar")) {
+            if (pid) {
+                duplicate = true;
+                break;
+            }
+            pid = candidate;
+        }
+    closedir(dir);
+    char hash[65], path[80];
+    if (!pid || duplicate || !zones_process_hash((int)pid, "/root/hoslam/demo_rplidar", hash) ||
+        strcmp(hash, "dc9fb51d8858cdd83856faf0ab889edb588c0ded3a39f6b70b27aafbe4fcfade"))
+        return false;
+    snprintf(path, sizeof path, "/proc/%u/mem", pid);
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    bool ok = fd >= 0 && xstyle_navigation_identity_fd(fd, id);
+    if (fd >= 0)
+        close(fd);
+    return ok;
+}
 static const unsigned char issue15_map_prefix[] = {0x18, 0xb1, 0x58, 0x22, 0x01, 0x49, 0xfd, 0xf7,
                                                    0x35, 0xbd, 0x70, 0x47, 0xc4, 0xc7, 0x03, 0x00};
 
@@ -132,6 +182,11 @@ static bool robojet_navigation_identity(uint32_t *id) {
 }
 
 static const struct map_native_profile *map_profile_fd(int fd) {
+    unsigned char xstyle_code[sizeof xstyle_info_prefix];
+    if (pread(fd, xstyle_code, sizeof xstyle_code, xstyle_map_profile.getter) ==
+            sizeof xstyle_code &&
+        !memcmp(xstyle_code, xstyle_info_prefix, sizeof xstyle_code))
+        return &xstyle_map_profile;
     unsigned char issue15_code[sizeof issue15_map_prefix];
     if (pread(fd, issue15_code, sizeof issue15_code, issue15_map_profile.getter) ==
             sizeof issue15_code &&
@@ -183,7 +238,7 @@ static bool map_initialized(int fd, const struct map_native_profile *p) {
 static bool map_identity_fd(int fd, uint32_t *id) {
     const struct map_native_profile *p = map_profile_fd(fd);
     unsigned char a[4], b[4];
-    if (p == &robojet_map_profile || p == &issue15_map_profile)
+    if (p == &robojet_map_profile || p == &issue15_map_profile || p == &xstyle_map_profile)
         return false;
     if (!map_initialized(fd, p) || pread(fd, a, 4, p->base + 0x48) != 4 ||
         pread(fd, b, 4, p->base + 0x48) != 4 || memcmp(a, b, 4) || !map_initialized(fd, p) ||
@@ -230,6 +285,39 @@ static bool puron_navigation_identity_fd(int fd, uint32_t *id) {
     return true;
 }
 
+static bool original_navigation_identity_fd(int fd, uint32_t *id) {
+    /* Original Zigma MultipleMap::Instance 0x5f958 returns object 0x4669c4;
+     * employer() 0x167db8 reads object+0x44. */
+    const unsigned char singleton[] = {0x70, 0xb5, 0x14, 0x4c, 0x14, 0x4b, 0x7c, 0x44,
+                                       0xe5, 0x58, 0x2b, 0x78, 0xbf, 0xf3, 0x5b, 0x8f};
+    unsigned char code[sizeof singleton], guard, again, a[4], b[4];
+    if (pread(fd, code, sizeof code, 0x5f958) != sizeof code ||
+        memcmp(code, singleton, sizeof code) ||
+        pread(fd, &guard, 1, 0x4669c0) != 1 || guard != 1 ||
+        pread(fd, a, 4, 0x466a08) != 4 || pread(fd, b, 4, 0x466a08) != 4 ||
+        memcmp(a, b, 4) || u32(a) > INT32_MAX ||
+        pread(fd, &again, 1, 0x4669c0) != 1 || again != guard)
+        return false;
+    *id = u32(a);
+    return true;
+}
+
+static bool puron_restore_navigation_hash(const char *hash) {
+    return !strcmp(hash, "6b7b11091132e75d9787abd59a8ac4f758da3732cccf86dc5702e99bd772a5d8") ||
+           !strcmp(hash, "b10fc7b48d1bdb990a2c37b82f7d45fa4fd7358f428f42d58ae885aca2970255");
+}
+
+static bool puron_original_navigation_available(void) {
+    key_t key = ftok("/", 14);
+    int q = key == (key_t)-1 ? -1 : msgget(key, 0);
+    struct msqid_ds info;
+    char hash[65];
+    return q >= 0 && !msgctl(q, IPC_STAT, &info) && info.msg_lrpid > 0 &&
+           zigma_native_process(info.msg_lrpid, "/root/hoslam/demo_rplidar") &&
+           zones_process_hash(info.msg_lrpid, "/root/hoslam/demo_rplidar", hash) &&
+           !strcmp(hash, "b10fc7b48d1bdb990a2c37b82f7d45fa4fd7358f428f42d58ae885aca2970255");
+}
+
 static bool puron_navigation_identity(uint32_t *id) {
     key_t key = ftok("/", 14);
     int q = key == (key_t)-1 ? -1 : msgget(key, 0);
@@ -237,12 +325,18 @@ static bool puron_navigation_identity(uint32_t *id) {
     if (q < 0 || msgctl(q, IPC_STAT, &info) ||
         !zigma_native_process(info.msg_lrpid, "/root/hoslam/demo_rplidar"))
         return false;
+    char hash[65];
+    if (!zones_process_hash(info.msg_lrpid, "/root/hoslam/demo_rplidar", hash) ||
+        !puron_restore_navigation_hash(hash))
+        return false;
     char path[80];
     snprintf(path, sizeof path, "/proc/%d/mem", info.msg_lrpid);
     int fd = open(path, O_RDONLY | O_CLOEXEC);
     if (fd < 0)
         return false;
-    bool ok = puron_navigation_identity_fd(fd, id);
+    bool ok = !strcmp(hash, "b10fc7b48d1bdb990a2c37b82f7d45fa4fd7358f428f42d58ae885aca2970255")
+                  ? original_navigation_identity_fd(fd, id)
+                  : puron_navigation_identity_fd(fd, id);
     close(fd);
     return ok;
 }
@@ -254,10 +348,12 @@ static bool native_identity(const char *pid, uint32_t *id) {
     const struct map_native_profile *p = map_profile_fd(fd);
     bool puron = p && !strcmp(p->name, "puron");
     bool issue15 = p == &issue15_map_profile;
+    bool xstyle = p == &xstyle_map_profile;
     bool robojet = p == &robojet_map_profile;
-    bool ok = (robojet || issue15) ? map_initialized(fd, p) : map_identity_fd(fd, id);
+    bool ok = (robojet || issue15 || xstyle) ? map_initialized(fd, p) : map_identity_fd(fd, id);
     close(fd);
-    return ok && (issue15   ? issue15_map_identity(id)
+    return ok && (xstyle    ? xstyle_navigation_identity(id)
+                  : issue15 ? issue15_map_identity(id)
                   : robojet ? robojet_navigation_identity(id)
                   : puron   ? puron_navigation_identity(id)
                             : true);
@@ -277,22 +373,8 @@ static bool native_idle(const char *pid) {
 }
 
 static bool puron_restore_pair_supported(void) {
-    /* Roll out this import route on the reviewed issue-50 installation first.
-     * The same native pair also occurs in other catalogued Puron bases. */
-    const char *record = "/root/firmware/arobot/zigma-free/installer-firmware";
-    const char *variant = "redmond-r670s-ywls-167-overlay";
-    int file = open(record, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
-    char line[256];
-    struct stat st;
-    bool scoped = file >= 0 && !fstat(file, &st) && S_ISREG(st.st_mode) && st.st_size > 0 &&
-                  st.st_size < (off_t)sizeof line;
-    ssize_t n = scoped ? read(file, line, sizeof line) : -1;
-    if (file >= 0)
-        close(file);
-    if (!scoped || n != st.st_size || n <= (ssize_t)strlen(variant) ||
-        strncmp(line, variant, strlen(variant)) ||
-        line[strlen(variant)] != ' ')
-        return false;
+    /* The raw type-24 import exists in both reviewed navigation binaries.
+     * native_map_fd already checks the exact Puron app hash. */
     key_t key = ftok("/", 14);
     int q = key == (key_t)-1 ? -1 : msgget(key, 0);
     struct msqid_ds info;
@@ -300,8 +382,7 @@ static bool puron_restore_pair_supported(void) {
     return q >= 0 && !msgctl(q, IPC_STAT, &info) && info.msg_lrpid > 0 &&
            zigma_native_process(info.msg_lrpid, "/root/hoslam/demo_rplidar") &&
            zones_process_hash(info.msg_lrpid, "/root/hoslam/demo_rplidar", hash) &&
-           !strcmp(hash,
-                   "6b7b11091132e75d9787abd59a8ac4f758da3732cccf86dc5702e99bd772a5d8");
+           puron_restore_navigation_hash(hash);
 }
 
 static bool native_restore_supported(const char *pid) {
@@ -316,6 +397,8 @@ static bool native_restore_supported(const char *pid) {
         return false;
     if (p == &issue15_map_profile)
         return issue15_map_identity(&id);
+    if (p == &xstyle_map_profile)
+        return xstyle_navigation_identity(&id);
     if (puron_map_profile(p))
         return puron_restore_pair_supported() && puron_navigation_identity(&id);
     return !robojet || robojet_navigation_identity(&id);

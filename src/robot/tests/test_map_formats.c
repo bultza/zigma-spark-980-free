@@ -102,8 +102,8 @@ static void test_v2(int dir) {
         assert(read_map(dir, 1, &m));
         assert(m.protobuf);
         assert(restore_checksum(&m));
-        assert(restore_format_supported(&robojet_map_profile, &m));
-        assert(!restore_format_supported(&map_profiles[0], &m));
+        assert(restore_format_supported(&robojet_map_profile, &m, false));
+        assert(!restore_format_supported(&map_profiles[0], &m, false));
         cJSON *p = preview(&m);
         assert(p);
         assert(!strcmp(string(p, "pixels"), "000180ff"));
@@ -192,11 +192,11 @@ static void test_legacy(int dir) {
         assert(!read_map(dir, 1, &m));
         legacy_preview_only = true;
         assert(read_map(dir, 1, &m));
-        assert(!restore_format_supported(&robojet_map_profile, &m));
+        assert(!restore_format_supported(&robojet_map_profile, &m, false));
         cJSON *p = preview(&m);
         assert(p && !strcmp(string(p, "pixels"), "000180ff"));
         assert(!strcmp(string(p, "identity_source"), "filename_slot"));
-        assert(restore_format_supported(&issue15_map_profile, &m) == (version == 1));
+        assert(restore_format_supported(&issue15_map_profile, &m, false) == (version == 1));
         if (version) {
             assert(!strcmp(string(p, "native_reference_id"), "12"));
             assert(restore_checksum(&m));
@@ -225,7 +225,7 @@ static void test_legacy(int dir) {
         struct map copied;
         assert(read_named_map(lib, "0123456789abcdef0123456789abcdef.map", 1, &copied));
         assert(copied.size == m.size && !memcmp(copied.data, m.data, m.size));
-        assert(!restore_format_supported(&robojet_map_profile, &copied));
+        assert(!restore_format_supported(&robojet_map_profile, &copied, false));
         free(copied.data);
         if (version) {
             int zero = openat(dir, "MAP_0", O_WRONLY | O_CREAT | O_EXCL, 0600);
@@ -368,8 +368,10 @@ static void test_v4(int dir) {
     assert(cJSON_IsTrue(item(p, "read_only")));
     assert(!strcmp(string(p, "identity_source"), "filename_and_header"));
     for (size_t i = 0; i < sizeof(map_profiles) / sizeof(*map_profiles); i++)
-        assert(!restore_format_supported(&map_profiles[i], &m));
-    assert(!restore_format_supported(&robojet_map_profile, &m));
+        assert(!restore_format_supported(&map_profiles[i], &m, false));
+    assert(!restore_format_supported(&robojet_map_profile, &m, false));
+    assert(restore_checksum(&m));
+    assert(restore_format_supported(&xstyle_map_profile, &m, false));
     cJSON_Delete(p);
     free(m.data);
     for (size_t len = 180; len < n; len++) {
@@ -431,7 +433,8 @@ int main(void) {
         fixture(b, v);
         write_fixture(dir, b, sizeof b);
         assert(read_map(dir, 1, &m));
-        assert(restore_format_supported(&map_profiles[1], &m) == (v == 6));
+        assert(restore_format_supported(&map_profiles[1], &m, false) == (v == 6));
+        assert(restore_format_supported(&map_profiles[1], &m, true));
         cJSON *p = preview(&m);
         assert(p);
         assert(!strcmp(string(p, "pixels"), "000180ff"));
@@ -468,6 +471,6 @@ int main(void) {
     unlinkat(dir, "MAP_1", 0);
     close(dir);
     rmdir(path);
-    puts("Map formats 0/1/4 preview-only and 2/6/7, previews and malformed input: PASS");
+    puts("Map formats 0/1 preview-only, 4 X-Style and 2/6/7: PASS");
     return 0;
 }

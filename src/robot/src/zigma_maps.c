@@ -339,7 +339,7 @@ int main(int argc, char **argv) {
         return restore_probe(argv[2], argv[3]);
     if (argc == 4 && (!strcmp(argv[1], "restore-native") || !strcmp(argv[1], "restore-dry-run")))
         return native_restore_command(argv[2], argv[3], !strcmp(argv[1], "restore-dry-run"));
-    /* Library copies preserve bytes; decoding legacy files does not enable native import. */
+    /* Library copies preserve bytes; native import still checks exact profile and format. */
     if (argc == 5 && !strcmp(argv[1], "library")) {
         legacy_preview_only = true;
         return library_command(argv[2], argv[3], argv[4]);

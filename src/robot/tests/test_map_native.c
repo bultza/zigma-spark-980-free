@@ -89,6 +89,61 @@ int main(void) {
     word(lf, 0x718ad8, 0);
     assert(!issue15_map_identity_fd(lf, &logical));
     close(lf);
+    char xstyle_file[] = "/tmp/xstyle-map-native-XXXXXX";
+    int xf = mkstemp(xstyle_file);
+    assert(xf >= 0);
+    unlink(xstyle_file);
+    assert(pwrite(xf, xstyle_info_prefix, sizeof xstyle_info_prefix,
+                  xstyle_map_profile.getter) == sizeof xstyle_info_prefix);
+    word(xf, xstyle_map_profile.initialized, 1);
+    unsigned char xs[92] = {0};
+    put32(xs, 4);
+    assert(pwrite(xf, xs, sizeof xs, xstyle_map_profile.status) == sizeof xs);
+    assert(map_profile_fd(xf) == &xstyle_map_profile && map_idle_fd(xf));
+    word(xf, xstyle_map_profile.status + 44, 1);
+    assert(!map_idle_fd(xf));
+    word(xf, xstyle_map_profile.status + 44, 0);
+    word(xf, xstyle_map_profile.initialized, 0);
+    assert(!map_idle_fd(xf));
+    close(xf);
+    char xnav_file[] = "/tmp/xstyle-nav-native-XXXXXX";
+    int xn = mkstemp(xnav_file);
+    assert(xn >= 0);
+    unlink(xnav_file);
+    const unsigned char xnav_code[] = {0x49, 0xf6, 0xe8, 0x10, 0x08, 0xb5,
+                                       0xc0, 0xf2, 0x62, 0x00};
+    assert(pwrite(xn, xnav_code, sizeof xnav_code, 0x9a970) == sizeof xnav_code);
+    word(xn, 0x6299e8, 1);
+    word(xn, 0x629a30, 20);
+    assert(xstyle_navigation_identity_fd(xn, &logical) && logical == 20);
+    word(xn, 0x6299e8, 0);
+    assert(!xstyle_navigation_identity_fd(xn, &logical));
+    word(xn, 0x6299e8, 1);
+    word(xn, 0x629a30, UINT32_MAX);
+    assert(!xstyle_navigation_identity_fd(xn, &logical));
+    close(xn);
+    char original_file[] = "/tmp/original-nav-native-XXXXXX";
+    int of = mkstemp(original_file);
+    assert(of >= 0);
+    unlink(original_file);
+    const unsigned char original_code[] = {0x70, 0xb5, 0x14, 0x4c, 0x14, 0x4b, 0x7c, 0x44,
+                                           0xe5, 0x58, 0x2b, 0x78, 0xbf, 0xf3, 0x5b, 0x8f};
+    assert(pwrite(of, original_code, sizeof original_code, 0x5f958) == sizeof original_code);
+    word(of, 0x4669c0, 1);
+    word(of, 0x466a08, 12);
+    assert(original_navigation_identity_fd(of, &logical) && logical == 12);
+    word(of, 0x4669c0, 0);
+    assert(!original_navigation_identity_fd(of, &logical));
+    word(of, 0x4669c0, 1);
+    word(of, 0x466a08, UINT32_MAX);
+    assert(!original_navigation_identity_fd(of, &logical));
+    close(of);
+    assert(puron_restore_navigation_hash(
+        "b10fc7b48d1bdb990a2c37b82f7d45fa4fd7358f428f42d58ae885aca2970255"));
+    assert(puron_restore_navigation_hash(
+        "6b7b11091132e75d9787abd59a8ac4f758da3732cccf86dc5702e99bd772a5d8"));
+    assert(!puron_restore_navigation_hash(
+        "dc9fb51d8858cdd83856faf0ab889edb588c0ded3a39f6b70b27aafbe4fcfade"));
     setenv("TZ", "UTC", 1);
     tzset();
     assert(restore_log_time("[2026-11-24 03:22:25 I] result", "CST-8") == 1795461745);
@@ -291,6 +346,6 @@ int main(void) {
     memcpy(wire + 4, rj, sizeof rj);
     assert(u32(wire) == 27 && u32(wire + 8) == 11);
     assert(robojet_delete_message(22, 0, false, rj));
-    puts("Zigma/Puron map identity, state, errors and unsupported memory: PASS");
+    puts("Native map identity, state, import gates and unsupported memory: PASS");
     return 0;
 }

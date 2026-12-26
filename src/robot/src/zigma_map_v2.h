@@ -230,8 +230,9 @@ static bool map_legacy(struct map *m) {
 }
 
 /* X-Style writer 0x9b598: relo4, 156-byte header and six length-prefixed
- * blocks (zones, metadata, GRID, three relocation payloads). Preview only;
- * opaque relocation blocks confer no pose, active-map or restore capability. */
+ * blocks (zones, metadata, GRID, three relocation payloads). The exact
+ * X-Style app/navigation pair can import the intact file. Opaque relocation
+ * blocks confer no pose or active-map alignment capability. */
 static bool map_v4_preview(struct map *m) {
     if (m->size < 156 + 24)
         return false;
