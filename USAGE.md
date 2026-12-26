@@ -120,7 +120,7 @@ This requests the rectangle at 08:00 on the selected days, with Normal suction (
 
 This example answers the scheduling question in [Issue #28](https://github.com/bultza/zigma-spark-980-free/issues/28#issuecomment-8092426947).
 
-![Robot web interface shared by rootsradics in Issue #28](https://github.com/user-attachments/assets/45051aae-0b94-450d-9bc2-38ddb1e5ca7a)
+![Custom command schedule example shared by bultza in Issue #28](https://github.com/user-attachments/assets/e8beda7c-e37e-4f3f-b17d-9f20fb96f925)
 
 ### More schedule examples
 
