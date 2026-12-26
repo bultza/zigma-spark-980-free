@@ -793,7 +793,7 @@
   "app.proxy_domain_saved": "HTTPS-Proxy-Domain gespeichert.",
   "app.proxy_domain_disabled": "HTTPS-Proxy-Domain deaktiviert.",
   "html.community_android_title": "Projekte aus der Community",
-  "html.community_android_description": "Android-App von",
+  "html.community_android_description": "Android-App für einen einfacheren Zugriff auf deinen Roboter von",
   "html.community_android_optional": "Die App ist optional; du kannst weiterhin direkt die Weboberfläche nutzen.",
   "html.community_android_download": "APK herunterladen",
   "html.community_android_project": "Projekt und Einrichtungsanleitung (GitHub)",

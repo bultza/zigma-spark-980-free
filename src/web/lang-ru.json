@@ -793,7 +793,7 @@
   "app.proxy_domain_saved": "Домен HTTPS-прокси сохранён.",
   "app.proxy_domain_disabled": "Домен HTTPS-прокси отключён.",
   "html.community_android_title": "Проекты сообщества",
-  "html.community_android_description": "Android-приложение от",
+  "html.community_android_description": "Приложение Android для более удобного доступа к роботу от",
   "html.community_android_optional": "Приложение необязательно; вы можете продолжать пользоваться веб-интерфейсом напрямую.",
   "html.community_android_download": "Скачать APK",
   "html.community_android_project": "Проект и инструкции по настройке (GitHub)",

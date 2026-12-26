@@ -245,7 +245,7 @@
   "One lowercase domain, without https:// or a port. Leave blank and save to disable.": "html.proxy_domain_help",
   "I understand the reverse proxy requirements.": "html.proxy_domain_ack",
   "Community Projects": "html.community_android_title",
-  "Android app by": "html.community_android_description",
+  "Android app to make easier your access to your robot by": "html.community_android_description",
   "The app is optional; you can continue using the web interface directly.": "html.community_android_optional",
   "Download APK": "html.community_android_download",
   "Project and setup instructions (GitHub)": "html.community_android_project",
