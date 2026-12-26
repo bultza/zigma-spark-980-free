@@ -243,6 +243,8 @@ If you have forgotten the web interface password, lost your SSH keys, or changed
 5. If you are changing networks, select your new 2.4 GHz Wi-Fi network, or enter its name manually, and submit its password. The setup network disappears while the robot tries to connect. If the attempt fails, reconnect to the setup network and reload the portal. If you only changed the web password or added an SSH key, click **Cancel and restore previous Wi-Fi** to return to the existing network; your saved password and key remain in place.
 6. Rejoin your home Wi-Fi and find the robot's IP address in your router's DHCP leases. Open `http://ROBOT_IP:8765` and sign in with your new web password, or test SSH with the new key, depending on what you changed.
 
-<img src="images/zigma-free-pairing-password.png" alt="Current pairing portal showing the new web password and repeat password fields and Set web password button" width="360">
+<p align="center">
+  <img src="images/zigma-free-pairing-password.png" alt="Pairing portal showing web password recovery and Wi-Fi network setup, including the option to restore the previous Wi-Fi" width="360">
+</p>
 
 The pairing portal requires Zigma Free local mode. If the robot opens the factory pairing network instead (ROBOT#####), you will need to go to the [Manual hack](hack/MANUAL-HACK.md) for the factory pairing procedure. If factory pairing is unavailable, the [UART recovery method](hack/HISTORY.md#getting-the-uart-console-back) and the [original SPI flash method](hack/HISTORY.md#we-read-the-flash-and-added-ssh) are documented in the history.
