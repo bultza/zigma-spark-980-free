@@ -339,3 +339,11 @@ test-rooms-command:
 	mkdir -p build/tests
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) tests/test_rooms_command.c -o build/tests/test-rooms-command
 	build/tests/test-rooms-command
+
+.PHONY: test-pairing-password
+test-pairing-password:
+	mkdir -p build/tests
+	$(HOST_CC) $(CFLAGS) tests/test_pairing_password.c -o build/tests/test-pairing-password
+	build/tests/test-pairing-password
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) -DNOR_EMBED tests/test_pairing_password_auth.c src/zigma_nor_backup.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-pairing-password-auth
+	build/tests/test-pairing-password-auth

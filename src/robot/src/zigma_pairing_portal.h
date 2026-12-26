@@ -164,12 +164,12 @@ static int portal_step(void) {
                                        "connected to this setup network."
                                      : "SSH is not currently listening on the setup address. "
                                        "Adding a key does not start an SSH server.",
-                     ap_ip, csrf, csrf, pairing_scan_js);
+                     ap_ip, csrf, csrf, csrf, pairing_scan_js);
             http_reply(fd, 200, page);
         }
     } else if (valid && canonical && !strcmp(method, "POST") && length_seen && type_ok &&
                (!strcmp(path, "/connect") || !strcmp(path, "/cancel") || !strcmp(path, "/ssh") ||
-                !strcmp(path, "/scan"))) {
+                !strcmp(path, "/scan") || !strcmp(path, "/web-password"))) {
         size_t offset = (size_t)(body - req);
         while (used - offset < content_length && mono_ms() < end) {
             ssize_t n = recv(fd, req + used, content_length - (used - offset), 0);
@@ -180,11 +180,12 @@ static int portal_step(void) {
             used += (size_t)n;
         }
         char ssid[33] = "", password[64] = "", token[65] = "", key[8193] = "";
+        char web_password[129] = "", web_repeat[129] = "";
         valid = used - offset == content_length && memchr(body, 0, content_length) == NULL;
         req[used] = 0;
         bool already_pending = pending_action != 0;
         if (valid)
-            valid = form_fields(body, ssid, password, token, key);
+            valid = form_fields(body, ssid, password, token, key, web_password, web_repeat);
         if (!valid)
             portal_error(fd,
                          "The form is incomplete or invalid. Reload setup and check the fields.");
@@ -207,6 +208,16 @@ static int portal_step(void) {
             else
                 portal_error(fd, "Could not add the key. Use one valid OpenSSH public key and "
                                  "check available storage over SSH.");
+        } else if (!strcmp(path, "/web-password")) {
+            if (pairing_web_password(web_password, web_repeat))
+                http_reply(fd, 200,
+                           "<h1>Web password changed</h1><p>Use your new password to sign in. "
+                           "Previous web sessions no longer have access.</p><p><a href='/'>Return "
+                           "to setup</a></p>");
+            else
+                portal_error(fd, "Could not save the web password. Enter matching passwords of "
+                                 "12-128 printable ASCII characters without spaces. The web "
+                                 "service must already be installed with writable storage.");
         } else if (!strcmp(path, "/cancel")) {
             if (http_reply(fd, 200,
                            "<h1>Setup cancelled</h1><p>Reconnecting to the previous Wi-Fi.</p>"))
@@ -223,6 +234,8 @@ static int portal_step(void) {
                              "bytes), password (8-63 bytes), and available storage.");
         if (pending_action && !already_pending)
             action_at = mono_ms() + 2000;
+        memset(web_password, 0, sizeof web_password);
+        memset(web_repeat, 0, sizeof web_repeat);
         memset(password, 0, sizeof password);
         memset(key, 0, sizeof key);
     } else

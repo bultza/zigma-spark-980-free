@@ -230,7 +230,8 @@ static bool decode_form(const char *in, size_t len, char *out, size_t cap, bool 
     return true;
 }
 
-static bool form_fields(char *body, char *ssid, char *password, char *token, char *key) {
+static bool form_fields(char *body, char *ssid, char *password, char *token, char *key,
+                        char *web_password, char *web_repeat) {
     unsigned seen = 0;
     char *save = NULL;
     for (char *p = strtok_r(body, "&", &save); p; p = strtok_r(NULL, "&", &save)) {
@@ -257,6 +258,14 @@ static bool form_fields(char *body, char *ssid, char *password, char *token, cha
             bit = 8;
             out = key;
             cap = 8193;
+        } else if (!strcmp(p, "web_password")) {
+            bit = 16;
+            out = web_password;
+            cap = 129;
+        } else if (!strcmp(p, "web_repeat")) {
+            bit = 32;
+            out = web_repeat;
+            cap = 129;
         } else
             return false;
         if (seen & bit || !decode_form(eq, strlen(eq), out, cap, bit == 8))

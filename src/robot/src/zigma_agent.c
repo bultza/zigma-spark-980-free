@@ -25,6 +25,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "cJSON.h"
+#include "zigma_access_key.h"
 #include "zigma_grid_units.h"
 #include "zigma_spatial_profiles.h"
 #include "zigma_experimental.h"
@@ -2072,6 +2073,10 @@ static bool allowed_host(const char *host) {
 static bool authorized(const char *req) {
     if (!strcmp(mode, "demo") && !strcmp(bind_ip, "127.0.0.1"))
         return true;
+    char credential[1024];
+    path(credential, sizeof credential, "access.token");
+    if (!access_key_read(credential, token))
+        return false;
     char auth[180], want[180];
     snprintf(want, sizeof(want), "Bearer %s", token);
     if (!header_value(req, "Authorization", auth, sizeof(auth)))
@@ -2652,16 +2657,6 @@ static void migrate_event_language(void) {
             continue;
         }
     }
-}
-
-static bool access_key_valid(const char *key) {
-    size_t n = strlen(key);
-    if (n < 12 || n > 128)
-        return false;
-    for (const unsigned char *p = (const unsigned char *)key; *p; p++)
-        if (*p < 33 || *p > 126)
-            return false;
-    return true;
 }
 
 static cJSON *native_map_id(void);

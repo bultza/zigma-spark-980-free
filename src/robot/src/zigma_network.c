@@ -429,6 +429,8 @@ int main(int argc, char **argv) {
             hook = v;
         else if (!strcmp(a, "--proc-root"))
             procroot = v;
+        else if (!strcmp(a, "--web-access-key"))
+            web_access_key = v;
         else if (!strcmp(a, "--hostapd"))
             ap_bin = v;
         else if (!strcmp(a, "--udhcpd"))

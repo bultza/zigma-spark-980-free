@@ -1,6 +1,8 @@
 /* Bounded services available only during physically requested setup. */
 #include <ctype.h>
 #include "zigma_ssh_key.h"
+#include "zigma_access_key.h"
+static const char *web_access_key = "/root/zigma-free/data/access.token";
 static int dns_fd = -1;
 static unsigned dns_port = 53;
 static const char *ssh_keys = "/root/.ssh/authorized_keys";
@@ -212,6 +214,36 @@ static bool ssh_upload(char *key) {
     if (!ok)
         unlink(next);
     free(old);
+    close(dir);
+    return ok;
+}
+
+/* Only called by the active physical-pairing portal after CSRF validation. */
+static bool pairing_web_password(const char *next, const char *repeat) {
+    if (!access_key_valid(next) || strcmp(next, repeat))
+        return false;
+    char temporary[1024], parent[1024];
+    if (snprintf(temporary, sizeof temporary, "%s.pairing-new", web_access_key) >= (int)sizeof temporary ||
+        strlen(web_access_key) >= sizeof parent)
+        return false;
+    strcpy(parent, web_access_key);
+    char *slash = strrchr(parent, '/');
+    if (!slash)
+        return false;
+    *slash = 0;
+    int dir = open(parent, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (dir < 0)
+        return false;
+    /* Do not create credentials for an absent/uninstalled web service. */
+    char previous[129];
+    bool ok = access_key_read(web_access_key, previous);
+    memset(previous, 0, sizeof previous);
+    if (ok)
+        ok = private_write(temporary, next) && rename(temporary, web_access_key) == 0;
+    if (!ok)
+        unlink(temporary);
+    else
+        fsync(dir);
     close(dir);
     return ok;
 }

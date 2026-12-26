@@ -33,3 +33,15 @@ installation has only the built-in packs.
 Dynamic messages in `app.js` and `nor.js` use `t(key)` or `tf(key, ...values)`.
 The initial German values came from the text changes in PR #44; its application
 logic was not incorporated. The Spanish pack is maintained separately.
+
+Web password recovery is also available in the physically activated pairing portal.
+Open the robot setup network and use **Web password** to enter and repeat a new
+password (12–128 printable ASCII characters without spaces); the old password is
+not required there. Save it before changing Wi-Fi. The running web agent reloads
+the credential for each authenticated request, so previous passwords and web
+sessions immediately lose access. Cancelling Wi-Fi setup does not undo a saved
+password. Existing SSH keys remain unchanged. The network service uses
+`/root/zigma-free/data/access.token` by default; `--web-access-key` overrides this
+path for installations using a different data directory.
+
+Local regression tests: `make -C src/robot test-pairing-password`.
