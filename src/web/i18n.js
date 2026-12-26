@@ -21,7 +21,7 @@ function translateStatic(){
  }
  for(const element of document.querySelectorAll('[title],[aria-label],[placeholder]')){
   for(const name of ['title','aria-label','placeholder']){
-   const value=element.getAttribute(name),key=zigmaI18n.sources[value];if(key)element.setAttribute(name,t(key));
+   const value=element.getAttribute(name),key=zigmaI18n.sources[value]||element.getAttribute(`data-i18n-${name==='aria-label'?'aria':name}`);if(key)element.setAttribute(name,t(key));
   }
  }
  for(const element of document.querySelectorAll('textarea[readonly]')){

@@ -11,7 +11,19 @@
 </head>
 <body>
   <aside class="sidebar">
-    <a class="brand" href="/" aria-label="Zigma Free, home"><span class="brand-mark" data-icon="robot"></span><span><span id="brand-name">Zigma</span><span class="brand-local">FREE</span></span></a>
+    <div class="brand-area">
+      <a class="brand-mark" href="/" aria-label="Zigma Free, home" data-icon="robot"></a>
+      <div class="brand-text">
+        <a class="brand-line" href="/" aria-label="Zigma Free, home"><span id="brand-name">Zigma</span></a>
+        <div class="brand-sub">
+          <a class="brand-local" href="/" aria-label="Zigma Free, home">FREE</a>
+          <span class="brand-version-row hidden">
+            <span class="brand-version"></span>
+            <a class="version-update brand-update hidden" href="https://github.com/bultza/zigma-spark-980-free/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n-title="html.update_release_title" data-i18n-aria="html.update_release_aria"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a>
+          </span>
+        </div>
+      </div>
+    </div>
     <div class="sidebar-caption">No fate but what we make</div>
     <nav aria-label="Main navigation">
       <button class="nav-item active" data-page="control"><span data-icon="home"></span>My robot</button>
@@ -178,13 +190,25 @@ reboot - Restart the robot</textarea></label><button type="button" id="telegram-
           <p id="nor-status" role="status"></p><div id="nor-files"></div>
         </section>
         </section>
+        <section class="settings-card update-settings" aria-labelledby="update-settings-heading">
+          <h2 id="update-settings-heading" data-i18n="html.update_settings_heading">Firmware updates</h2>
+          <form id="update-check-form">
+            <label class="option-row"><input type="checkbox" id="settings-update-check" checked><span><span data-i18n="html.update_check_label">Check for new versions on GitHub</span><small data-i18n="html.update_check_hint">The robot checks GitHub Releases at most once a day. Updates are never downloaded or installed automatically.</small></span></label>
+            <p class="settings-hint" data-i18n="html.update_check_disabled_note">When enabled, an update notice appears in the sidebar and on the About page. When disabled, automatic checks stop and the notice is hidden; Check now still runs a one-time check.</p>
+            <div class="setting-row update-actions-row">
+              <button type="submit" class="primary-button fit" id="update-check-save" data-i18n="html.save.703f8b">Save</button>
+              <button type="button" class="sync-button" id="update-check-now" data-i18n="html.update_check_now">Check now</button>
+            </div>
+            <p id="update-check-result" class="settings-hint" role="status"></p>
+          </form>
+        </section>
       </div><div class="notice hidden" id="settings-result" role="status"></div>
     </section>
     <section class="page hidden" id="page-about">
       <div class="page-heading"><h1>About</h1></div>
       <div class="settings-card"><h2>Software versions</h2>
         <table class="version-table"><tbody>
-          <tr><th scope="row">Zigma Free</th><td id="installer-version">Not recorded</td></tr>
+          <tr><th scope="row">Zigma Free</th><td><div class="installer-version-row"><span id="installer-version">Not recorded</span><span class="installer-update hidden"><span class="installer-update-label" data-i18n="html.new_version_available">New version available</span><a class="version-update installer-update-link" href="https://github.com/bultza/zigma-spark-980-free/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n-title="html.update_release_title" data-i18n-aria="html.update_release_aria"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a></span></div></td></tr>
           <tr><th scope="row">app_server</th><td><span id="app-server-version">Not recorded</span><details class="version-source"><summary aria-label="Source of app_server version" title="Source of app_server version">i</summary><p>Read from /root/app_server/version on this robot.</p></details></td></tr>
           <tr><th scope="row">app.afw</th><td><span id="app-afw-version">Not recorded</span><details class="version-source"><summary aria-label="Source of app.afw version" title="Source of app.afw version">i</summary><p>Read from /root/app_server/version on this robot.</p></details></td></tr>
         </tbody></table>

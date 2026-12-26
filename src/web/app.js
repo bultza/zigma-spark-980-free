@@ -136,7 +136,8 @@ function changePage(page) {
  if(page==='schedules') loadSchedules().catch(showError);
  if(page==='activity') loadEvents().catch(showError);
  if(page==='settings') loadSettings().catch(showError);
- if(page==='about'){loadSoftware().catch(showError);loadCredits().catch(showError);}
+ if(page==='about'){loadSoftware().catch(showError);loadCredits().catch(showError);loadUpdate().catch(()=>{});}
+ if(page==='settings') loadUpdate().catch(()=>{});
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function showError(error) { toast(error.name==='AbortError'?t("app.the_connection_is_taking_too_long_no_com.3d5d7b"):error.message); }
@@ -683,7 +684,71 @@ async function poll() {const started=Date.now();if(!document.hidden&&!manualHold
 document.addEventListener('visibilitychange',()=>{laserSchedule();if(!document.hidden)refresh();});
 $('laser-overlay').addEventListener('click',()=>{laserView.overlay=!laserView.overlay;drawMap();if(laserView.overlay)refresh();});
 $('laser-rotate').addEventListener('click',()=>{laserView.mode=laserView.mode==='fixed'?'robot':'fixed';drawMap();});
-(async()=>{await refresh();await loadSchedules().catch(()=>{});await loadEvents().catch(()=>{});setTimeout(poll,2500);})();
+(async()=>{await refresh();await loadSchedules().catch(()=>{});await loadEvents().catch(()=>{});await loadUpdate().catch(()=>{});setTimeout(poll,2500);})();
+
+const updateState={data:null,polling:false,timer:null};
+function updateCheckedText(value){
+ const format=new Intl.DateTimeFormat(t("app.en_gb.55bcb0"),{timeZone:robotTimezone,weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ const at=format.format(new Date(value*1000));
+ const now=new Date(),today=new Intl.DateTimeFormat(t("app.en.8f379b"),{timeZone:robotTimezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+ const day=new Intl.DateTimeFormat(t("app.en.8f379b"),{timeZone:robotTimezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value*1000));
+ const time=new Intl.DateTimeFormat(t("app.en_gb.96f661"),{timeZone:robotTimezone,hour:'2-digit',minute:'2-digit'}).format(new Date(value*1000));
+ if(today===day)return tf('app.update_last_checked_today',time);
+ return tf('app.update_last_checked',at);
+}
+function updateReleaseLink(data){
+ if(!data?.latest_version)return null;
+ if(typeof data.release_url==='string'&&data.release_url.startsWith('https://github.com/bultza/zigma-spark-980-free/releases/'))return data.release_url;
+ return 'https://github.com/bultza/zigma-spark-980-free/releases/latest';
+}
+function renderUpdate(data){
+ updateState.data=data;const row=document.querySelector('.brand-version-row'),version=document.querySelector('.brand-version');
+ const arrowLinks=document.querySelectorAll('.brand-update,.installer-update-link'),installerUpdate=document.querySelector('.installer-update');
+ const checkbox=$('settings-update-check'),now=$('update-check-now'),result=$('update-check-result');
+ if(!data)return;
+ if(version)version.textContent=typeof data.installed_version==='string'?data.installed_version:'';
+ if(row)row.classList.toggle('hidden',!data.installed_version);
+ const notice=data.notice===true&&data.update_available===true,link=notice?updateReleaseLink(data):null;
+ if(arrowLinks.length)arrowLinks.forEach(el=>{el.classList.toggle('hidden',!notice);if(link){el.href=link;el.title=t('app.update_release_title');el.setAttribute('aria-label',t('app.update_release_aria'));}});
+ if(installerUpdate)installerUpdate.classList.toggle('hidden',!notice);
+ if(checkbox&&document.activeElement!==checkbox)checkbox.checked=data.enabled!==false;
+ if(now){now.disabled=data.checking===true||data.available===false;now.textContent=data.checking===true?t('app.update_checking'):t('app.update_check_now');}
+ if(result){
+  result.replaceChildren();
+  const add=(text,linkUrl)=>{if(result.childNodes.length)result.append(document.createTextNode(' · '));if(linkUrl){const a=document.createElement('a');a.className='update-result-link';a.href=linkUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent=text;result.append(a);}else result.append(document.createTextNode(text));};
+  if(data.checking===true)add(t('app.update_checking'));
+  else{
+   if(data.last_checked>0&&Number.isFinite(data.last_checked))add(updateCheckedText(data.last_checked));
+   if(data.notice===true&&data.update_available===true&&data.latest_version)add(tf('app.update_version_available',data.latest_version),updateReleaseLink(data));
+   else if(data.error==='unavailable')add(t('app.update_transport_unavailable'));
+   else if(data.error)add(t('app.update_error'));
+   else if(data.enabled===false)add(t('app.update_checks_off'));
+   else if(data.last_checked>0&&data.latest_version)add(t('app.update_up_to_date'));
+   else if(data.last_checked<=0)add(t('app.update_not_checked'));
+  }
+ }
+}
+async function loadUpdate(){
+ const data=await api('/api/update');renderUpdate(data);
+ if(data.checking===true&&!updateState.polling){
+  updateState.polling=true;clearTimeout(updateState.timer);
+  const started=Date.now();
+  const poll=async()=>{
+   try{const next=await api('/api/update');renderUpdate(next);if(next.checking===true&&Date.now()-started<45000){updateState.timer=setTimeout(poll,1500);return;}}catch{}
+   updateState.polling=false;
+  };
+  updateState.timer=setTimeout(poll,1200);
+ }
+ return data;
+}
+$('update-check-form').addEventListener('submit',async e=>{
+ e.preventDefault();await saveSettingsGroup('update-check-form','update-check-result',[['update_check',String($('settings-update-check').checked)]]);await loadUpdate().catch(()=>{});
+});
+$('update-check-now').addEventListener('click',async()=>{
+ $('update-check-now').disabled=true;
+ try{renderUpdate(await api('/api/update/check',{method:'POST',body:'{}'}));await loadUpdate();}
+ catch(error){$('update-check-result').textContent=error.message;}
+});
 
 function renderTimezones(){
  const select=$('settings-timezone'),selected=select.value||app.settings?.timezone;select.replaceChildren();
