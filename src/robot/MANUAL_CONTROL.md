@@ -307,6 +307,12 @@ and atomically replace the file. They take effect without a restart for new
 commands. A change does not cancel an already running automatic wake. Invalid
 configuration disables both features and is not silently overwritten.
 
+Automatic wakeup can be enabled manually on every installed commands profile.
+Wake confirmation accepts the reviewed separate work-state cache or the
+validated app-server cache used by variants without a separate work-state word.
+It still requires recent observer data, a recent local link and a supported
+idle transition; enabling the switch does not imply physical validation.
+
 Tools and Full installations create the file only if absent: both true for the
 reviewed native Zigma app hashes (original/Issue01b/Issue04/4.5.56), both false
 for Puron, RoboJet, ABIR, OKAMI and unknown firmware. Existing saved choices are

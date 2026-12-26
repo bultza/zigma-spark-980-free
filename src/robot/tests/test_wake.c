@@ -149,7 +149,12 @@ int main(void) {
     assert(wake_decode(s, 101).state == WAKE_UNKNOWN);
     cJSON_ReplaceItemInObject(s, "vendor_state_code", cJSON_CreateNumber(70));
     assert(wake_decode(s, 101).state == WAKE_ASLEEP);
-    cJSON_ReplaceItemInObject(s, "local_link_received_at", cJSON_CreateNumber(time(NULL) - 30));
+    cJSON_ReplaceItemInObject(s, "working_status_source", cJSON_CreateString("app_server_cache"));
+    assert(wake_decode(s, 101).state == WAKE_ASLEEP);
+    cJSON_ReplaceItemInObject(s, "working_status_source", cJSON_CreateString("unavailable"));
+    assert(wake_decode(s, 101).state == WAKE_UNKNOWN);
+    cJSON_ReplaceItemInObject(s, "working_status_source", cJSON_CreateString("app_server_cache"));
+    cJSON_ReplaceItemInObject(s, "local_link_received_at", cJSON_CreateNumber(time(NULL) - 46));
     assert(wake_decode(s, 101).state == WAKE_UNKNOWN);
     cJSON_Delete(s);
     puts("wake: state, timeout, stale evidence, cancellation, failures and cleanup PASS");

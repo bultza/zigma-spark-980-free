@@ -164,9 +164,13 @@ out:
 
 static struct wake_snapshot wake_decode(cJSON *s, double monotonic) {
     struct wake_snapshot r = {WAKE_UNKNOWN, nn(s, "observer_monotonic_ms") / 1000.0};
+    const char *source = ns(s, "working_status_source");
+    /* Reviewed app profiles without a separate work-state word publish the
+     * received state through their validated app-server cache. */
+    bool supported_source = !strcmp(source, "robot_work_state_cache") ||
+                            !strcmp(source, "app_server_cache");
     if (!nav_link(s) || !isfinite(r.generation) || monotonic - r.generation < 0 ||
-        monotonic - r.generation > 5 ||
-        strcmp(ns(s, "working_status_source"), "robot_work_state_cache"))
+        monotonic - r.generation > 5 || !supported_source)
         return r;
     /* Status-report error fields can belong to a different, older state.
      * Only treat an error as current when its state matches the work cache. */
