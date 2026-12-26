@@ -232,9 +232,9 @@ Sign in to the Zigma Free dashboard and open **Settings → SSH public key**. Up
 
 Test the key by [connecting over SSH](#connect-over-ssh).
 
-## Recover access after moving or changing computers
+## Recover access to your robot
 
-Use the local pairing portal if the robot still tries to join your old Wi-Fi, you no longer have your old SSH key, or you have forgotten the web interface password. You don't need to hack the robot again. You can update just the access method you need.
+If you have forgotten the web interface password, lost your SSH keys, or changed your Wi-Fi network or password, use the robot's local pairing portal to restore access. You don't need to hack the robot again.
 
 1. Hold the robot's Wi-Fi pairing button.
 2. On your phone or computer, join the `ROBOT-XXXXXX` (the suffix is a six-digit hexadecimal value derived from the robot’s Wi-Fi interface) network and stay connected even if it reports no internet access.
