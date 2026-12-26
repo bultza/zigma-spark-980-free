@@ -359,7 +359,8 @@ static cJSON *cron_health(bool ensure) {
 static bool direct_control(cJSON *job) {
     const char *action = str(job, "action", "clean");
     return strcmp(mode, "demo") && control_bin &&
-           (!strcmp(action, "reboot") || !strcmp(action, "clean") || schedule_extra(job));
+           (!strcmp(action, "reboot") || !strcmp(action, "clean") ||
+            !strcmp(action, "dock") || schedule_extra(job));
 }
 
 static cJSON *validate_jobs(cJSON *input, char *error, size_t cap) {
@@ -1850,8 +1851,8 @@ static cJSON *schedule_json(void) {
     if (health)
         cJSON_AddItemToObject(o, "cron", health);
     cJSON_AddStringToObject(o, "clock_policy",
-                            "Robot local time. Full clean and reboot run directly from cron. Dock "
-                            "and restore use guarded agent actions.");
+                            "Robot local time. Full clean, dock and reboot run directly from cron. "
+                            "Restore uses guarded agent actions.");
     cJSON_AddStringToObject(o, "backend", "crontab");
     return o;
 }

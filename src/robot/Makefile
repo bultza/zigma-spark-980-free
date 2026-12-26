@@ -211,6 +211,12 @@ test-telemetry-only:
 	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) -DNOR_EMBED tests/test_telemetry_only.c src/zigma_nor_backup.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-telemetry-only
 	build/tests/test-telemetry-only
 
+.PHONY: test-schedule-dock
+test-schedule-dock:
+	mkdir -p build/tests
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) -DNOR_EMBED tests/test_schedule_dock.c src/zigma_nor_backup.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-schedule-dock
+	build/tests/test-schedule-dock
+
 .PHONY: test-xstyle-issue16
 test-xstyle-issue16:
 	mkdir -p build/tests
