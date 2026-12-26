@@ -1,5 +1,6 @@
-/* Validated native import: one trusted raw hoslam_map in a generated tar.gz.
-   Never accepts archives, shell fragments or caller-supplied staging paths. */
+/* Native imports stage one verified hoslam_map. Most profiles use a generated
+ * tar.gz; the exact Puron pair consumes the raw file through navigation IPC.
+ * No caller-supplied archive, shell fragment or staging path is accepted. */
 static bool restore_checksum(const struct map *m) {
     if (m->size >= 156 && u32(m->data + 4) == 1) {
         uint32_t sum = 0;
@@ -87,14 +88,74 @@ static bool restore_package(const struct map *m, const char *dest) {
     return ok;
 }
 
+/* Puron navigation type 24 consumes a raw map file, not the app-server's
+ * tar.gz import. This exact contract restored a v6 map with the reviewed
+ * 784fbcda/6b7b1109 pair: length 132, ID, then a NUL-terminated path. */
+static bool puron_restore_message(uint32_t id, const char *path, unsigned char text[4096]) {
+    size_t n = path ? strlen(path) : 0;
+    if (!id || id > INT32_MAX || !n || n >= 124 || path[0] != '/')
+        return false;
+    memset(text, 0, 4096);
+    put32(text, 132);
+    put32(text + 4, id);
+    memcpy(text + 8, path, n + 1);
+    return true;
+}
+
+static bool restore_raw_map(const struct map *m, const char *dest) {
+    int fd = open(dest, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+    bool ok = fd >= 0 && write_bytes(fd, m->data, m->size) && fsync(fd) == 0;
+    if (fd >= 0 && close(fd))
+        ok = false;
+    if (!ok)
+        unlink(dest);
+    return ok;
+}
+
+static bool puron_restore_send(const char *pid, uint32_t expected, uint32_t target,
+                               const char *path) {
+    unsigned char text[4096];
+    if (!puron_restore_message(target, path, text))
+        return false;
+    char exe[80];
+    snprintf(exe, sizeof exe, "/proc/%s/exe", pid);
+    if (!map_image_hash(exe, puron_map_pair.app_sha256))
+        return false;
+    key_t key = ftok("/", 14);
+    int q = key == (key_t)-1 ? -1 : msgget(key, 0);
+    struct msqid_ds before, after;
+    if (q < 0 || msgctl(q, IPC_STAT, &before) || before.msg_qnum != 0 ||
+        before.msg_lrpid <= 0 ||
+        !zigma_native_process(before.msg_lrpid, "/root/hoslam/demo_rplidar"))
+        return false;
+    snprintf(exe, sizeof exe, "/proc/%d/exe", before.msg_lrpid);
+    if (!map_image_hash(exe, puron_map_pair.navigation_sha256) ||
+        !zigma_same_file(exe, "/root/hoslam/demo_rplidar"))
+        return false;
+    uint32_t current;
+    if (msgctl(q, IPC_STAT, &after) || after.msg_qnum != 0 ||
+        after.msg_lrpid != before.msg_lrpid ||
+        !native_identity(pid, &current) || current != expected || !native_idle(pid))
+        return false;
+    struct {
+        long type;
+        unsigned char text[4096];
+    } message = {24, {0}};
+    memcpy(message.text, text, sizeof text);
+    return msgsnd(q, &message, sizeof message.text, IPC_NOWAIT) == 0;
+}
+
 static bool restore_format_supported(const struct map_native_profile *p, const struct map *m) {
     if (p == &issue15_map_profile)
         return m->size >= 156 && u32(m->data + 4) == 1 && u32(m->data + 20) > 0 &&
                u32(m->data + 20) <= INT32_MAX;
-    return p && p->restore_supported &&
-           (p == &robojet_map_profile
-                ? (m->protobuf && u32(m->data + 4) == 2)
-                : (!m->protobuf && (u32(m->data + 4) == 6 || u32(m->data + 4) == 7)));
+    if (!p || !p->restore_supported)
+        return false;
+    if (p == &robojet_map_profile)
+        return m->protobuf && u32(m->data + 4) == 2;
+    if (puron_map_profile(p))
+        return !m->protobuf && u32(m->data + 4) == 6;
+    return !m->protobuf && (u32(m->data + 4) == 6 || u32(m->data + 4) == 7);
 }
 
 static cJSON *restore_context(const char *pid) {
@@ -276,6 +337,7 @@ static int native_restore_command(const char *pid, const char *json, bool dry) {
     struct map m = {0};
     int lib = -1, lock = -1;
     char stage[96] = {0}, archive[128] = {0};
+    bool direct_puron = false;
     bool sent = false, stage_created = false;
     if (!cJSON_IsObject(r) || !uid_valid(string(r, "uid")) ||
         !uid_valid(string(r, "operation_uid")) || !map_id(string(r, "active_id"), &expected) ||
@@ -327,6 +389,7 @@ static int native_restore_command(const char *pid, const char *json, bool dry) {
         const struct map_native_profile *profile =
             profile_fd >= 0 ? map_profile_fd(profile_fd) : NULL;
         bool format_ok = restore_format_supported(profile, &m);
+        direct_puron = puron_map_profile(profile);
         if (profile_fd >= 0)
             close(profile_fd);
         if (!format_ok) {
@@ -401,8 +464,9 @@ static int native_restore_command(const char *pid, const char *json, bool dry) {
         goto done;
     }
     stage_created = true;
-    snprintf(archive, sizeof(archive), "%s/map.tar.gz", stage);
-    if (!restore_package(&m, archive)) {
+    snprintf(archive, sizeof(archive), "%s/%s", stage,
+             direct_puron && !dry ? "hoslam_map" : "map.tar.gz");
+    if (!(direct_puron && !dry ? restore_raw_map(&m, archive) : restore_package(&m, archive))) {
         error = "Restore package could not be written";
         goto done;
     }
@@ -442,26 +506,33 @@ static int native_restore_command(const char *pid, const char *json, bool dry) {
 
     snprintf(message.text, sizeof(message.text), "%s", wire);
     free(wire);
-    key_t key = ftok("/", 1);
-    int q = key == (key_t)-1 ? -1 : msgget(key, 0);
-    /* Bind the outgoing app queue to the reviewed process, too. */
-    struct msqid_ds receiver;
-    uint32_t requested_pid = 0;
-    char receiver_task[96];
-    struct stat receiver_st;
-    if (q < 0 || !map_id(pid, &requested_pid) || msgctl(q, IPC_STAT, &receiver) ||
-        receiver.msg_lrpid <= 0) {
-        error = "Native app queue identity changed; no restore sent";
-        goto done;
+    bool dispatched = false;
+    if (direct_puron) {
+        dispatched = puron_restore_send(pid, expected, target, archive);
+    } else {
+        key_t key = ftok("/", 1);
+        int q = key == (key_t)-1 ? -1 : msgget(key, 0);
+        /* Bind the outgoing app queue to the reviewed process, too. */
+        struct msqid_ds receiver;
+        uint32_t requested_pid = 0;
+        char receiver_task[96];
+        struct stat receiver_st;
+        if (q < 0 || !map_id(pid, &requested_pid) || msgctl(q, IPC_STAT, &receiver) ||
+            receiver.msg_lrpid <= 0) {
+            error = "Native app queue identity changed; no restore sent";
+            goto done;
+        }
+        snprintf(receiver_task, sizeof receiver_task, "/proc/%u/task/%d", requested_pid,
+                 receiver.msg_lrpid);
+        if (stat(receiver_task, &receiver_st) || !S_ISDIR(receiver_st.st_mode)) {
+            error = "Native app queue receiver changed; no restore sent";
+            goto done;
+        }
+        dispatched = msgsnd(q, &message, sizeof(message.text), IPC_NOWAIT) == 0;
     }
-    snprintf(receiver_task, sizeof receiver_task, "/proc/%u/task/%d", requested_pid,
-             receiver.msg_lrpid);
-    if (stat(receiver_task, &receiver_st) || !S_ISDIR(receiver_st.st_mode)) {
-        error = "Native app queue receiver changed; no restore sent";
-        goto done;
-    }
-    if (msgsnd(q, &message, sizeof(message.text), IPC_NOWAIT)) {
-        error = "Restore was not dispatched; backups kept";
+    if (!dispatched) {
+        error = direct_puron ? "Puron navigation queue busy or identity changed; no restore sent"
+                             : "Restore was not dispatched; backups kept";
         goto done;
     }
     sent = true;
@@ -505,13 +576,17 @@ static int restore_cleanup(const char *pid, const char *json) {
         current != id || !native_idle(pid))
         goto done;
     snprintf(stage, sizeof stage, "/tmp/zigma-restore-%s", string(r, "operation_uid"));
-    snprintf(archive, sizeof archive, "%s/map.tar.gz", stage);
-    const char *reserved[] = {archive, "/tmp/tmp.tar", "/tmp/tmp.tar.gz"};
-    for (size_t i = 0; i < 3; i++)
-        if (!lstat(reserved[i], &st) || errno != ENOENT)
-            goto done;
+    bool direct_puron = native_is_puron(pid);
+    snprintf(archive, sizeof archive, "%s/%s", stage,
+             direct_puron ? "hoslam_map" : "map.tar.gz");
+    if (!direct_puron) {
+        const char *reserved[] = {archive, "/tmp/tmp.tar", "/tmp/tmp.tar.gz"};
+        for (size_t i = 0; i < 3; i++)
+            if (!lstat(reserved[i], &st) || errno != ENOENT)
+                goto done;
+    }
     lib = open(string(r, "library_dir"), O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
-    tmp = open("/tmp", O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+    tmp = open(direct_puron ? stage : "/tmp", O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
     if (lib < 0 || tmp < 0)
         goto done;
     lib_path(name, string(r, "uid"), "map");

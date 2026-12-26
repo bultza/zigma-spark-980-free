@@ -111,7 +111,7 @@ int main(void) {
         unsigned char state[100] = {0};
         assert(pwrite(fd, state, p->status_size, p->status) == (ssize_t)p->status_size);
         assert(p->clear_supported);
-        assert(p->restore_supported == (strcmp(p->name, "puron") != 0));
+        assert(p->restore_supported);
         assert(map_profile_fd(fd) == p);
         uint32_t id = 0;
         assert(map_identity_fd(fd, &id) && id == 18);
@@ -137,6 +137,13 @@ int main(void) {
         assert(pwrite(fd, code, 12, p->getter) == 12);
         assert(!map_profile_fd(fd) && !map_identity_fd(fd, &id) && !map_idle_fd(fd));
     }
+    unsigned char import[4096];
+    assert(!puron_restore_message(0, "/tmp/map", import));
+    assert(!puron_restore_message(21, "relative/map", import));
+    assert(puron_restore_message(21, "/tmp/zigma-restore-test/hoslam_map", import));
+    assert(u32(import) == 132 && u32(import + 4) == 21 &&
+           !strcmp((char *)import + 8, "/tmp/zigma-restore-test/hoslam_map") &&
+           import[4095] == 0);
     assert(ftruncate(fd, 0) == 0);
     unsigned char ng[] = {0x68, 0x6c, 2, 0xb0, 0x70, 0xbd},
                   ns[] = {0x70, 0xb5, 0x14, 0x4c, 0x14, 0x4b, 0x7c, 0x44, 0xe5,

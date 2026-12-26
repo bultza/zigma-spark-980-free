@@ -12,9 +12,12 @@ struct map_native_profile {
 };
 static const struct map_native_profile map_profiles[] = {
     {"zigma", 0x22714, 0x4941c, 0x49d30, 0x48e24, 100, true, true},
-    {"puron", 0x21d40, 0x48f6c, 0x49870, 0x48980, 96, false, true},
+    {"puron", 0x21d40, 0x48f6c, 0x49870, 0x48980, 96, true, true},
     {"zigma-issue04", 0x22ea0, 0x4a248, 0x4ab5c, 0x49c44, 100, true, true},
     {"zigma-uart-20261212", 0x22abc, 0x49f90, 0x4a8a4, 0x4998c, 100, true, true}};
+static bool puron_map_profile(const struct map_native_profile *p) {
+    return p && !strcmp(p->name, "puron");
+}
 /* RoboJet has a different app map cache. Read the authoritative selected ID
  * from the exact paired navigation singleton instead of borrowing offsets. */
 static const struct map_native_profile robojet_map_profile = {
@@ -273,6 +276,34 @@ static bool native_idle(const char *pid) {
     return ok;
 }
 
+static bool puron_restore_pair_supported(void) {
+    /* Roll out this import route on the reviewed issue-50 installation first.
+     * The same native pair also occurs in other catalogued Puron bases. */
+    const char *record = "/root/firmware/arobot/zigma-free/installer-firmware";
+    const char *variant = "redmond-r670s-ywls-167-overlay";
+    int file = open(record, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    char line[256];
+    struct stat st;
+    bool scoped = file >= 0 && !fstat(file, &st) && S_ISREG(st.st_mode) && st.st_size > 0 &&
+                  st.st_size < (off_t)sizeof line;
+    ssize_t n = scoped ? read(file, line, sizeof line) : -1;
+    if (file >= 0)
+        close(file);
+    if (!scoped || n != st.st_size || n <= (ssize_t)strlen(variant) ||
+        strncmp(line, variant, strlen(variant)) ||
+        line[strlen(variant)] != ' ')
+        return false;
+    key_t key = ftok("/", 14);
+    int q = key == (key_t)-1 ? -1 : msgget(key, 0);
+    struct msqid_ds info;
+    char hash[65];
+    return q >= 0 && !msgctl(q, IPC_STAT, &info) && info.msg_lrpid > 0 &&
+           zigma_native_process(info.msg_lrpid, "/root/hoslam/demo_rplidar") &&
+           zones_process_hash(info.msg_lrpid, "/root/hoslam/demo_rplidar", hash) &&
+           !strcmp(hash,
+                   "6b7b11091132e75d9787abd59a8ac4f758da3732cccf86dc5702e99bd772a5d8");
+}
+
 static bool native_restore_supported(const char *pid) {
     int fd = native_map_fd(pid);
     if (fd < 0)
@@ -281,8 +312,13 @@ static bool native_restore_supported(const char *pid) {
     bool ok = p && p->restore_supported, robojet = p == &robojet_map_profile;
     close(fd);
     uint32_t id;
-    return ok && (p == &issue15_map_profile ? issue15_map_identity(&id)
-                                            : !robojet || robojet_navigation_identity(&id));
+    if (!ok)
+        return false;
+    if (p == &issue15_map_profile)
+        return issue15_map_identity(&id);
+    if (puron_map_profile(p))
+        return puron_restore_pair_supported() && puron_navigation_identity(&id);
+    return !robojet || robojet_navigation_identity(&id);
 }
 
 static bool native_clear_supported(const char *pid) {

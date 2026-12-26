@@ -431,6 +431,7 @@ int main(void) {
         fixture(b, v);
         write_fixture(dir, b, sizeof b);
         assert(read_map(dir, 1, &m));
+        assert(restore_format_supported(&map_profiles[1], &m) == (v == 6));
         cJSON *p = preview(&m);
         assert(p);
         assert(!strcmp(string(p, "pixels"), "000180ff"));
