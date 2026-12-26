@@ -623,7 +623,7 @@
   "html.robot_crontab_raw.59e719": "Robot crontab (raw)",
   "html.full_clean_and_reboot_run_zigmactl_direc.4f7d56": "Full clean, return to dock and reboot run zigmactl directly. Restore uses the agent. Entries outside the Zigma block are preserved.",
   "html.copy.bf11a3": "Copy",
-  "html.full_clean_sends_zigmactl_clean_directly.e7db09": "Full clean, return to dock and reboot run directly at the scheduled time. Restore requires a recent report; missed runs are not replayed. Waking from hibernation may require recent telemetry.",
+  "html.full_clean_sends_zigmactl_clean_directly.e7db09": "Full clean, return to dock and reboot run directly at the scheduled time. Restore requires a fresh report or recent cache and local link; missed runs are not replayed. Waking from hibernation may require recent telemetry.",
   "html.local.5c3505": "LOCAL",
   "html.robot_settings.d109c4": "Robot settings",
   "html.general.eeec44": "General",

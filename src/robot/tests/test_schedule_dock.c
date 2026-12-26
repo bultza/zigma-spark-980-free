@@ -22,8 +22,20 @@ int main(void) {
     assert(strstr(cron, "34 12 * * 1 /root/bin/zigmactl dock >/dev/null 2>&1"));
     assert(!strstr(cron, "--run-schedule"));
 
+    cJSON *status = cJSON_CreateObject();
+    setbool(status, "fresh", false);
+    setbool(status, "cache_available", true);
+    setbool(status, "local_link_active", true);
+    assert(schedule_state_recent(status, true, false, false));
+    assert(!schedule_state_recent(status, false, false, false));
+    setbool(status, "local_link_active", false);
+    assert(!schedule_state_recent(status, true, false, false));
+    setbool(status, "fresh", true);
+    assert(schedule_state_recent(status, true, false, false));
+    cJSON_Delete(status);
+
     free(cron);
     cJSON_Delete(state);
-    puts("Scheduled dock uses zigmactl directly: PASS");
+    puts("Scheduled dock and restore freshness guards: PASS");
     return 0;
 }

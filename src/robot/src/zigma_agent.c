@@ -2092,6 +2092,17 @@ static bool dockable_state(const char *work) {
     return false;
 }
 
+static bool recent_local_link(cJSON *status) {
+    return cJSON_IsTrue(get(status, "cache_available")) &&
+           cJSON_IsTrue(get(status, "local_link_active"));
+}
+
+static bool schedule_state_recent(cJSON *status, bool restoring, bool reboot,
+                                  bool native_idle_verified) {
+    return cJSON_IsTrue(get(status, "fresh")) ||
+           (restoring && recent_local_link(status)) || (reboot && native_idle_verified);
+}
+
 static void scheduled_run(int fd, int id) {
     cJSON *j = NULL, *v;
     cJSON_ArrayForEach(v, get(state, "schedules")) if (num(v, "id", 0) == id) j = v;
@@ -2153,7 +2164,7 @@ static void scheduled_run(int fd, int id) {
             cJSON_IsTrue(get(context, "idle")) && strlen(str(context, "id", "")) > 0;
         cJSON_Delete(context);
     }
-    bool state_recent = fresh || (reboot && native_idle_verified);
+    bool state_recent = schedule_state_recent(st, restoring, reboot, native_idle_verified);
     const char *reason = blocked       ? "skipped_map_transition"
                          : !error_free ? "skipped_robot_error"
                          : (!idle && (strcmp(action, "dock") || !dockable_state(work)))
@@ -2175,7 +2186,10 @@ static void scheduled_run(int fd, int id) {
         error_response(fd, 409, reason);
         return;
     }
-    if (reboot) {
+    if (restoring) {
+        setstr(j, "last_state_check",
+               fresh ? "fresh_report" : "cache_and_active_link");
+    } else if (reboot) {
         setstr(j, "last_state_check",
                native_idle_verified ? "native_idle_cache_and_active_link" : "fresh_idle_report");
     }
@@ -2958,8 +2972,7 @@ static bool restore_master(int fd, cJSON *input) {
     }
     cJSON *st = status_json();
     const char *work = str(st, "working_status", "");
-    bool ready = (cJSON_IsTrue(get(st, "fresh")) || (cJSON_IsTrue(get(st, "cache_available")) &&
-                                                     cJSON_IsTrue(get(st, "local_link_active")))) &&
+    bool ready = (cJSON_IsTrue(get(st, "fresh")) || recent_local_link(st)) &&
                  !strcmp(str(st, "error", ""), "NoError") &&
                  (!strcmp(work, "PileCharging") || !strcmp(work, "DirCharging") ||
                   !strcmp(work, "Standby") || !strcmp(work, "Hibernating") ||

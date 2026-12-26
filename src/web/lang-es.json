@@ -623,7 +623,7 @@
   "html.robot_crontab_raw.59e719": "Crontab del robot (sin procesar)",
   "html.full_clean_and_reboot_run_zigmactl_direc.4f7d56": "La limpieza completa, el regreso a la base y el reinicio ejecutan zigmactl directamente. La restauración usa el agente. Se conservan las entradas ajenas al bloque Zigma.",
   "html.copy.bf11a3": "Copiar",
-  "html.full_clean_sends_zigmactl_clean_directly.e7db09": "La limpieza completa, el regreso a la base y el reinicio se ejecutan directamente a la hora programada. La restauración requiere un informe reciente; las ejecuciones perdidas no se repiten. Despertar al robot de la hibernación puede requerir telemetría reciente.",
+  "html.full_clean_sends_zigmactl_clean_directly.e7db09": "La limpieza completa, el regreso a la base y el reinicio se ejecutan directamente a la hora programada. La restauración requiere un informe nuevo o caché y enlace local recientes; las ejecuciones perdidas no se repiten. Despertar al robot de la hibernación puede requerir telemetría reciente.",
   "html.local.5c3505": "LOCAL",
   "html.robot_settings.d109c4": "Ajustes del robot",
   "html.general.eeec44": "General",
