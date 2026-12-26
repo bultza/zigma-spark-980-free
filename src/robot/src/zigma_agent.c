@@ -2265,6 +2265,8 @@ static void scheduled_run(int fd, int id) {
 
 #include "zigma_settings_extra.h"
 #include "zigma_telegram.h"
+static void installer_version_view(cJSON *out);
+#include "zigma_update.h"
 
 static cJSON *settings_json(void) {
     cJSON *o = NULL;
@@ -2290,6 +2292,7 @@ static cJSON *settings_json(void) {
     setstr(o, "https_proxy_host", str(state, "https_proxy_host", ""));
     setbool(o, "editable", !strcmp(mode, "demo") || settings_bin);
     setbool(o, "simulated", !strcmp(mode, "demo"));
+    setbool(o, "update_check", update_enabled());
     experimental_view(o, true);
     setstr(o, "area_unit", str(state, "area_unit", "m2"));
     cJSON_AddItemToObject(o, "timezones", timezone_list());
@@ -2367,6 +2370,34 @@ static bool settings_apply(cJSON *input, char *error, size_t cap) {
         event("settings", *value ? "HTTPS proxy host allowed" : "HTTPS proxy host removed");
         if (!save_state()) {
             snprintf(error, cap, "Proxy host could not be saved; refresh before retrying");
+            return false;
+        }
+        return true;
+    }
+    if (!strcmp(action, "update_check")) {
+        if (strcmp(value, "true") && strcmp(value, "false")) {
+            snprintf(error, cap, "Update check setting must be true or false");
+            return false;
+        }
+        bool enabled = !strcmp(value, "true"), changed = update_enabled() != enabled;
+        setbool(state, "update_check", enabled);
+        if (!enabled) {
+            /* Automatic checks stop and their notice is hidden. A manual check
+             * may still show its own result, which saving this again clears. */
+            cJSON *cache = update_cache_read();
+            if (cache) {
+                if (cJSON_IsTrue(get(cache, "manual"))) {
+                    setbool(cache, "manual", false);
+                    update_cache_write(cache);
+                }
+                cJSON_Delete(cache);
+            }
+        }
+        if (changed)
+            event("settings", enabled ? "Automatic update checks enabled"
+                                      : "Automatic update checks disabled");
+        if (!save_state()) {
+            snprintf(error, cap, "Update check setting could not be saved; refresh before retrying");
             return false;
         }
         return true;
@@ -3495,6 +3526,10 @@ static void api(int fd, const char *method, const char *url, const char *body,
         json_response(fd, 200, tg_view());
         return;
     }
+    if (!strcmp(method, "GET") && !strcmp(url, "/api/update")) {
+        json_response(fd, 200, update_view());
+        return;
+    }
     if (!strcmp(method, "GET") && !strcmp(url, "/api/map-library")) {
         cJSON *r = cJSON_CreateObject();
         cJSON *out = map_library("list", r);
@@ -3707,6 +3742,11 @@ static void api(int fd, const char *method, const char *url, const char *body,
             return;
         }
         json_response(fd, 200, settings_json());
+        return;
+    }
+    if (!strcmp(method, "POST") && !strcmp(url, "/api/update/check")) {
+        json_response(fd, 200, update_manual_check());
+        cJSON_Delete(input);
         return;
     }
     if (!strcmp(method, "POST") && !strcmp(url, "/api/commands")) {
@@ -4287,6 +4327,7 @@ int main(int argc, char **argv) {
             nor_pid = 0;
         if (!mw_pid)
             tg_tick();
+        update_tick();
         fd_set rd;
         FD_ZERO(&rd);
         FD_SET(listener, &rd);
@@ -4305,6 +4346,7 @@ int main(int argc, char **argv) {
         close(fd);
     }
     manual_web_release();
+    update_stop();
     tg_stop();
     close(listener);
     cJSON_Delete(state);

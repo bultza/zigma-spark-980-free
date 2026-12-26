@@ -181,6 +181,12 @@ test-experimental:
 	build/tests/test-experimental
 	python3 ../../installer/tests/test_experimental_defaults.py
 
+.PHONY: test-update
+test-update:
+	mkdir -p build/tests
+	$(HOST_CC) $(CPPFLAGS) $(CFLAGS) -DNOR_EMBED tests/test_update.c src/zigma_nor_backup.c $(CJSON) $(CRYPTO) -lm -o build/tests/test-update
+	build/tests/test-update
+
 .PHONY: test-telegram-language
 test-telegram-language:
 	mkdir -p build/tests

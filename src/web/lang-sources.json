@@ -257,5 +257,13 @@
   "Name": "html.name",
   "59.mp3 or /tmp/alert.wav": "html.song_path_example",
   "Type": "html.type_confirmation",
-  "to confirm": "html.to_confirm"
+  "to confirm": "html.to_confirm",
+  "Firmware updates": "html.update_settings_heading",
+  "Check for new versions on GitHub": "html.update_check_label",
+  "The robot checks GitHub Releases at most once a day. Updates are never downloaded or installed automatically.": "html.update_check_hint",
+  "Check now": "html.update_check_now",
+  "New version available": "html.new_version_available",
+  "New version available — open the release on GitHub": "html.update_release_title",
+  "New version available. Open the Zigma Free release on GitHub": "html.update_release_aria",
+  "When enabled, an update notice appears in the sidebar and on the About page. When disabled, automatic checks stop and older notices are hidden. Check now runs a one-time check.": "html.update_check_disabled_note"
 }

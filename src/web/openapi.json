@@ -35,6 +35,9 @@
       "name": "Settings and access"
     },
     {
+      "name": "Firmware updates"
+    },
+    {
       "name": "Voices"
     },
     {
@@ -1918,6 +1921,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/SettingExperimentalManualControl"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SettingUpdateCheck"
                   }
                 ]
               }
@@ -2977,6 +2983,96 @@
           },
           "409": {
             "description": "State, session or lease not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/update": {
+      "get": {
+        "tags": [
+          "Firmware updates"
+        ],
+        "summary": "Read firmware update availability",
+        "description": "Reports the installed installer version and the cached once-a-day GitHub Releases check. Nothing is downloaded or installed. When automatic checking is off, older notices are hidden; a manual check can still show its result until the setting is saved as disabled again.",
+        "responses": {
+          "200": {
+            "description": "Firmware update state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Update"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          }
+        }
+      }
+    },
+    "/api/update/check": {
+      "post": {
+        "tags": [
+          "Firmware updates"
+        ],
+        "summary": "Check for firmware updates now",
+        "description": "Starts one background GitHub Releases request even when automatic checking is off, or joins a check already running. Returns the current state with checking true while the request is in flight; poll /api/update for the result. Nothing is downloaded or installed.",
+        "parameters": [
+          {
+            "name": "X-Zigma-Request",
+            "in": "header",
+            "required": true,
+            "description": "Set to 1 for every write request.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Current firmware update state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Update"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer password."
+          },
+          "403": {
+            "description": "Host or Origin not allowed."
+          },
+          "409": {
+            "description": "Manual control is active.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4305,6 +4401,78 @@
         "example": {
           "action": "experimental_manual_control",
           "value": "false"
+        }
+      },
+      "Update": {
+        "type": "object",
+        "properties": {
+          "installed_version": {
+            "type": "string",
+            "description": "Installer version label, or null when unavailable."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether automatic daily checks are enabled."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Whether the bundled HTTPS transport and CA bundle are present."
+          },
+          "checking": {
+            "type": "boolean",
+            "description": "Whether a background check is running."
+          },
+          "last_checked": {
+            "type": "number",
+            "description": "Unix timestamp of the last attempt, or 0 before the first check."
+          },
+          "manual": {
+            "type": "boolean",
+            "description": "Whether a manual result may show its notice while automatic checks are off."
+          },
+          "latest_version": {
+            "type": "string",
+            "description": "Tag name of the last known release, or null."
+          },
+          "release_url": {
+            "type": "string",
+            "description": "Trusted GitHub releases page for latest_version, or null."
+          },
+          "update_available": {
+            "type": "boolean",
+            "description": "Whether the last known release is newer than installed_version."
+          },
+          "notice": {
+            "type": "boolean",
+            "description": "Whether the UI should show the update notice."
+          },
+          "error": {
+            "type": "string",
+            "description": "Empty, or unavailable, network, invalid_response, or start_failed for the last attempt."
+          }
+        }
+      },
+      "SettingUpdateCheck": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "update_check"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "Boolean string true or false. Disabling stops automatic checks and hides their notice; Check now still runs a one-time check."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "Enable or disable the once-a-day GitHub firmware update check. Enabled by default.",
+        "example": {
+          "action": "update_check",
+          "value": "true"
         }
       }
     }
