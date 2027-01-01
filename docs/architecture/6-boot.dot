@@ -1,0 +1,31 @@
+// Boot and supervision in local mode.
+digraph boot {
+  graph [fontname="Helvetica", fontsize=16, labelloc=t, nodesep=0.35, ranksep=0.45, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, margin="0.15,0.07"];
+  edge  [fontname="Helvetica", fontsize=9, color="#555555"];
+  graph [rankdir=TB, label="Boot order and supervision (local mode)"];
+  init [label="BusyBox init\n/etc/inittab", fillcolor="#f1f5f9", color="#64748b"];
+  rc   [label="/root/etc/init.d/S*\nstart scripts", fillcolor="#f1f5f9", color="#64748b"];
+  s50  [label="S50app (factory)\nstarts wifi_app_server_grit", fillcolor="#fed7aa", color="#ea580c"];
+  s51  [label="S51hoslam (factory)\nstarts demo_rplidar\n(with device calibration)", fillcolor="#fed7aa", color="#ea580c"];
+  s70  [label="S70yg / S99daemon\nZigma guard: exit if\nlocal-mode.lock exists", fillcolor="#fef9c3", color="#ca8a04"];
+  yg   [label="ygclient, daemon\nNOT started", fillcolor="#f3f4f6", color="#9ca3af", fontcolor="#6b7280", style="rounded,filled,dashed"];
+  s98  [label="S98zigma-free\nzigma-free-service boot", fillcolor="#dbeafe", color="#2563eb"];
+  obs  [label="zigma-observe-arm", fillcolor="#dbeafe", color="#2563eb"];
+  agent[label="free-zigma-agent-arm", fillcolor="#bfdbfe", color="#2563eb"];
+  s98m [label="S98zigma-mode\nbind-mounts inittab.local\nover /etc/inittab, kill -HUP 1", fillcolor="#dbeafe", color="#2563eb"];
+  resp [label="inittab respawn line\nzigma-mode boot --supervise", fillcolor="#dbeafe", color="#2563eb"];
+  mode [label="zigma-mode\nsupervisor + watchdog", fillcolor="#dbeafe", color="#2563eb"];
+  core [label="zigma-core-arm", fillcolor="#dbeafe", color="#2563eb"];
+  net  [label="zigma-network-arm\n→ wpa_supplicant, udhcpc\n(hostapd for pairing portal)", fillcolor="#dbeafe", color="#2563eb"];
+  cron [label="S97crond\nschedules", fillcolor="#dbeafe", color="#2563eb"];
+  vend [label="No lock file?\nVendor mode: factory boot\nexactly as before", shape=note, fillcolor="#fff7ed", color="#ea580c"];
+
+  init -> rc; init -> resp [label="respawn"];
+  rc -> s50; rc -> s51; rc -> s70; rc -> cron; rc -> s98m; rc -> s98;
+  s98m -> init [label="reload", style=dashed];
+  s70 -> yg [label="skipped", style=dashed];
+  s70 -> vend [style=dotted, arrowhead=none];
+  s98 -> obs; s98 -> agent;
+  resp -> mode; mode -> core; mode -> net;
+}
