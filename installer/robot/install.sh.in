@@ -65,6 +65,30 @@ safe_dir() { test ! -L "$1" || fail "Symlink directory: $1"; test ! -e "$1" || t
 for tool in id cat awk sha256sum cut df uname cmp grep mkdir cp mv chmod flock sync mktemp pidof date rm dirname; do
  command -v "$tool" >/dev/null || fail "Missing tool: $tool"
 done
+# Content baselines are informational and separate from firmware identity.
+@@DIAGNOSTIC_SCRIPT_HASHES@@
+diagnostic_script_content() {
+ if ! command -v wc >/dev/null || ! command -v od >/dev/null;then
+  echo "Script content: $diagnostic_path omitted (wc/od unavailable)"
+  return
+ fi
+ diagnostic_size=$(wc -c <"$diagnostic_path" 2>/dev/null) || {
+  echo "Script content: $diagnostic_path UNREADABLE";return;
+ }
+ if test "$diagnostic_size" -gt 65536;then
+  echo "Script content: $diagnostic_path omitted (exceeds 65536 bytes)"
+  return
+ fi
+ # Reject binary/control bytes without executing the file or relying on file(1).
+ if test "$diagnostic_size" -gt 0 && ! od -An -tu1 -v "$diagnostic_path" 2>/dev/null |
+    awk '{for(i=1;i<=NF;i++){seen=1;if(($i<32 && $i!=9 && $i!=10 && $i!=13) || $i==127) bad=1}} END{exit (!seen || bad)}';then
+  echo "Script content: $diagnostic_path omitted (not readable text)"
+  return
+ fi
+ echo "SCRIPT_CONTENT_BEGIN $diagnostic_path SHA256=$diagnostic_sha bytes=$diagnostic_size"
+ cat "$diagnostic_path" || echo "Script content: $diagnostic_path read failed"
+ printf '\nSCRIPT_CONTENT_END %s\n' "$diagnostic_path"
+}
 diagnostic_file() {
  diagnostic_path=$1
  if test -L "$diagnostic_path";then
@@ -78,7 +102,15 @@ diagnostic_file() {
   if test -r "$diagnostic_path";then
    diagnostic_sha=$(sha "$diagnostic_path" 2>/dev/null) || diagnostic_sha=UNREADABLE
   else diagnostic_sha=UNREADABLE;fi
+  test "${#diagnostic_sha}" -eq 64 || diagnostic_sha=UNREADABLE
   echo "System file: $diagnostic_path executable=$diagnostic_exec SHA256=$diagnostic_sha (informational)"
+  if test "${2:-}" = script && test "$diagnostic_sha" != UNREADABLE;then
+   if diagnostic_script_known "$diagnostic_path" "$diagnostic_sha";then
+    echo "Script content: $diagnostic_path omitted (documented SHA256)"
+   else
+    diagnostic_script_content
+   fi
+  fi
  fi
 }
 echo SYSTEM_DIAGNOSTICS_BEGIN
@@ -91,8 +123,9 @@ if test -r /proc/mounts;then
  awk '$2=="/" || $2=="/root" || $2=="/root/firmware/arobot" {print "Mount " $1 " " $2 " " $3 " " $4}' /proc/mounts
 fi
 df -Pk /root /tmp 2>/dev/null || echo 'Space: unavailable'
-for diagnostic_path in /usr/sbin/dropbear /etc/init.d/S70user /etc/inittab /root/etc/init.d/S50app /root/etc/init.d/S51hoslam /root/etc/init.d/S60wifi;do
- diagnostic_file "$diagnostic_path"
+diagnostic_file /usr/sbin/dropbear
+for diagnostic_path in @@DIAGNOSTIC_SCRIPT_PATHS@@;do
+ diagnostic_file "$diagnostic_path" script
 done
 if pidof dropbear >/dev/null 2>&1;then echo 'Dropbear process: present';else echo 'Dropbear process: absent';fi
 if test -r /proc/net/tcp && awk 'NR>1 && $2 ~ /:0016$/ && $4=="0A" {found=1} END{exit !found}' /proc/net/tcp;then
@@ -120,11 +153,18 @@ esac
 # The reviewed boot dispatcher is the only version-bound requirement for persistence.
 test -x /usr/sbin/dropbear || fail 'No executable Dropbear; cannot install SSH'
 test "$(sha /etc/init.d/S70user)" = dcfe47f7fda31f66bcef490719aff2eb9ac635bfd8a954162367e03acedad2d4 || fail 'SSH persistence dispatcher is unreviewed; inspect startup before adding a boot service'
-# Issue15 differs only in serial autologin arguments; rcS dispatch is identical.
-case "$(sha /etc/inittab)" in
- 1fa0bd9865c42c44fa045f63abe7b91fe975180c94964ca32f02cb9f0e4a22b4|60d49ff4c71e5935df11959e1bd12e172ff5db055b08bbf17848158325350a59) :;;
- *) fail 'SSH boot chain is unreviewed; inspect init before changing startup';;
-esac
+# SSH-only preserves inittab and may proceed with an undocumented init configuration.
+# Tools/full retain the reviewed boot-chain requirement.
+if test "$profile" = ssh;then
+ echo 'SSH-only: inittab hash is diagnostic; existing init configuration preserved'
+else
+ # Issue15 differs only in serial autologin arguments; rcS dispatch is identical.
+ case "$(sha /etc/inittab)" in
+  1fa0bd9865c42c44fa045f63abe7b91fe975180c94964ca32f02cb9f0e4a22b4|60d49ff4c71e5935df11959e1bd12e172ff5db055b08bbf17848158325350a59) :;;
+  *) fail 'SSH boot chain is unreviewed; inspect init before changing startup';;
+ esac
+fi
+
 if test "$(sha /usr/sbin/dropbear)" != 4384269322e256de64f34cbff3d3a9f08735f86e5a4a27daff3997ad3dcbff06; then
  echo 'Unreviewed Dropbear hash; checking executable capabilities instead'
  dropbear_help=$(/usr/sbin/dropbear -h 2>&1 || :)

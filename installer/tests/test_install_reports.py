@@ -5,6 +5,7 @@ import http.client
 import hashlib
 import subprocess
 import shutil
+import shlex
 import tempfile
 import threading
 import unittest
@@ -87,9 +88,10 @@ class Reports(unittest.TestCase):
                     wrapper = template.split('profile=@@PROFILE@@', 1)[0]
                     wrapper = wrapper.replace('@@REPORT_TOKEN@@', TOKEN).replace(
                         '@@REPORT_SERVER@@', 'http://127.0.0.1:'+str(server.server_port))
-                    if shutil.which('busybox'):
+                    busybox = shutil.which('busybox')
+                    if busybox:
                         wrapper = wrapper.replace('report_log=$(mktemp',
-                            'wget() { case " $* " in *--post*|*" -t "*) return 90;; esac; busybox wget "$@"; }\nreport_log=$(mktemp')
+                            'wget() { case " $* " in *--post*|*" -t "*) return 90;; esac; '+shlex.quote(busybox)+' wget "$@"; }\nreport_log=$(mktemp')
                     wrapper += 'echo actual-wget-output\nexit 9\n) >"$report_log" 2>&1\n'
                     result = subprocess.run(['sh'], input=wrapper, text=True, capture_output=True, timeout=20)
                     self.assertEqual(result.returncode, 9, result.stderr)

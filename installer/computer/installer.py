@@ -143,6 +143,52 @@ def files_for(profile, telegram=False, source_paths=None):
         files['stack/release.json']=((json.dumps({'items':records},indent=2)+'\n').encode(),0o600)
     return files
 
+# Only boot scripts and init configuration are eligible for text diagnostics.
+DIAGNOSTIC_SCRIPT_PATH = r'(?:/etc/inittab|/(?:root/)?etc/init\.d/[A-Za-z0-9._-]+|/root/etc/udhcpc\.script)'
+
+
+def diagnostic_scripts(catalog=None):
+    """Informational per-path baselines; never used to recognize firmware."""
+    if catalog is None:
+        catalog = json.loads((HERE/'known-firmware.json').read_text())
+    baselines = {'/etc/init.d/rcS': set()}
+
+    def add(path, hashes):
+        if (not isinstance(path, str) or not re.fullmatch(DIAGNOSTIC_SCRIPT_PATH, path)
+                or not isinstance(hashes, list)
+                or any(not isinstance(value, str) or not re.fullmatch(r'[a-f0-9]{64}', value)
+                       for value in hashes)):
+            raise ValueError('Invalid diagnostic script baseline')
+        baselines.setdefault(path, set()).update(hashes)
+
+    def collect(node):
+        if isinstance(node, dict):
+            for path, value in node.items():
+                if path == 's70yg_alternatives_sha256':
+                    add('/root/etc/init.d/S70yg', value)
+                elif re.fullmatch(DIAGNOSTIC_SCRIPT_PATH, path):
+                    add(path, [value])
+                elif isinstance(value, (dict, list)):
+                    collect(value)
+        elif isinstance(node, list):
+            for value in node:
+                collect(value)
+
+    collect(catalog['variants'])
+    extra = catalog.get('diagnostic_script_hashes', {})
+    if not isinstance(extra, dict):
+        raise ValueError('Invalid diagnostic script baselines')
+    for path, hashes in extra.items():
+        add(path, hashes)
+    lines = ['diagnostic_script_known() {', ' case "$1:$2" in']
+    for path, hashes in sorted(baselines.items()):
+        if hashes:
+            patterns = '|'.join(shlex.quote(path + ':' + value) for value in sorted(hashes))
+            lines.append('  ' + patterns + ') return 0;;')
+    lines += [' esac', ' return 1', '}']
+    return '\n'.join(lines), ' '.join(shlex.quote(path) for path in sorted(baselines))
+
+
 def firmware_checks(catalog=None):
     """Detect a firmware profile independently of its flash layout."""
     if catalog is None:
@@ -378,6 +424,9 @@ def build(profile, key, base_url, name='Vacuum', telegram=False):
         'STACK_KIB':str(sum((len(d)+1023)//1024 for n,(d,_) in files.items() if n.startswith('stack/'))+128),
         'ROBOT_NAME':name,'HOSTNAME':hostname,'INSTALLER_VERSION':package_version()}
     script=(ROBOT/'install.sh.in').read_text().replace('@@FIRMWARE_CHECKS@@', firmware_checks())
+    diagnostic_hashes, diagnostic_paths = diagnostic_scripts()
+    script = script.replace('@@DIAGNOSTIC_SCRIPT_HASHES@@', diagnostic_hashes)
+    script = script.replace('@@DIAGNOSTIC_SCRIPT_PATHS@@', diagnostic_paths)
     hosts_script = (ROBOT/'vendor-hosts.sh').read_text()
     if 'ZIGMA_EMBEDDED_VENDOR_HOSTS' in hosts_script.splitlines():
         raise ValueError('Hosts script conflicts with embedding delimiter')

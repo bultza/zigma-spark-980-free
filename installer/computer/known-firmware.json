@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "policy": "Catalogued firmware hashes gate tools/full only. Persistent SSH uses executable Dropbear/capability checks, reviewed boot dispatch and persistent storage. Unknown means unreviewed, not necessarily incompatible. S50app, S51hoslam and S60wifi must exist for full installation, but their hashes never gate firmware identity. The diagnostic reports S50app and S60wifi hashes for provenance; the install and upgrade transactions preserve S51hoslam around the managed timezone preamble.",
+  "policy": "Catalogued firmware hashes gate tools/full only. Persistent SSH uses executable Dropbear/capability checks, reviewed S70user dispatch and persistent storage. inittab hashes are informational for SSH-only; tools/full retain the reviewed inittab requirement. Unknown means unreviewed, not necessarily incompatible. S50app, S51hoslam and S60wifi must exist for full installation, but their hashes never gate firmware identity. The diagnostic reports S50app and S60wifi hashes for provenance; the install and upgrade transactions preserve S51hoslam around the managed timezone preamble. diagnostic_script_hashes contains per-path startup-script provenance for diagnostic text selection only; it never gates firmware identity.",
   "variants": {
     "ciccio-original-kernel20": {
       "layout": "direct",
@@ -647,5 +647,27 @@
       "strict": false,
       "note": "Redmond RV-R670S yubot-ywls 1.6.7, first reporter verified 32 MiB NOR, overlay kernel #34 base and Puron native pair. Preserve device-specific S51hoslam calibration. Full install, activation and cold boot passed in the isolated QEMU lab; owner hardware remains unverified."
     }
+  },
+  "diagnostic_script_hashes": {
+    "/root/etc/init.d/S50app": [
+      "07c8aa36ce74e8f8571eeac5c7002d3161f197ccc0b91ceafd79a079bc24699a",
+      "756e79e9c201c1eb8c55cd6e26a26faa0dc5885a4d4b5193f10f74895a66592e",
+      "d1cb4da37406e17ca3f5bc67c97bac1ba146efe8007e2955521c36da811a0547",
+      "f5684ec4d5402c9988dbc5a101fc28ebeb7dbbf09d0a9f256ff44262d2de3a1a"
+    ],
+    "/root/etc/init.d/S51hoslam": [
+      "043a67744b8c2fc0cdec94c022997961d3535b698e52fc8b577562ebd899e8de",
+      "04f99f3caf281615b32ec3a88b042c8e346d0b81fc4aa68a062a5ea08224d5ac",
+      "1fda0aad6abfc488f6fce509569e902b32644c15676208c404fead5af176764d",
+      "6849b146f24fa79180a50aa41c78b50f2315a094a30d5d07864cea82ed13f944",
+      "7805c5c4b9915d580aca1f192bb9eb6ac22cf547d71cf8d3444f255158791987",
+      "8ee10e6812bebacfa77531b4a56adaef8d6e86f4dded5c774dc9323bf3e27341",
+      "c6c43421c63e2b9850859038c5b1f7b49b01c6e172a259a94bb2013398abc1bc"
+    ],
+    "/root/etc/init.d/S60wifi": [
+      "2b955b38b135e7ab6280aec734da79876e40fb1994f6a33fe055fda49f459b5e",
+      "5cf0aa6cceea02072b2c14884391372868c220caa230ecfb911455aa051d5af5",
+      "caec448ba14a2849218f900e6dbca87000e7a6ce79e2b3253ee251c9644a450f"
+    ]
   }
 }

@@ -263,7 +263,22 @@ See [Instructions and troubleshooting](../USAGE.md) for everyday use, SSH comman
 The entry script records a short read-only system snapshot before its early
 compatibility checks: kernel and OS, flash layout and mounts, free space,
 Dropbear and startup-file status, SSH listener, and wlan0 IPv4/default route.
-It does not print Wi-Fi credentials, SSH keys, tokens or vendor responses.
+For boot scripts and `/etc/inittab` whose SHA-256 is not documented for that
+path, the snapshot also includes their text between `SCRIPT_CONTENT_BEGIN` and
+`SCRIPT_CONTENT_END`. Baselines combine the firmware catalog with the
+informational `diagnostic_script_hashes` entries copied from the variant
+reference sheets; they do not extend firmware compatibility. `rcS` is included
+as an undocumented boot script until a baseline is recorded. Documented content,
+binaries, symlinks, unreadable files and files over 64 KiB are omitted; their
+status or hash is still reported. Scripts are read, never executed by diagnostics.
+Credential files, SSH keys, tokens and vendor responses are not read. Script
+contents are included verbatim, so keep the resulting reports private.
+
+For the `ssh` profile, an undocumented `inittab` hash is informational and does
+not block SSH installation; the existing file is preserved. The executable
+Dropbear, reviewed `S70user` and storage checks still apply. The `tools` and
+`full` profiles retain the reviewed `inittab` requirement. SSH persistence on a
+new init configuration must still be verified after reboot.
 
 Generated `install.sh` captures stdout and stderr, including preflight errors and
 transaction rollback output. At completion it prints the captured output and
