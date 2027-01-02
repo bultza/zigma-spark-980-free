@@ -540,7 +540,7 @@
   "html.view.a8d1dc": "View",
   "html.map_view.1f767e": "Map view",
   "html.map.19962f": "Map",
-  "html.live_lidar.9289af": "Live LIDAR",
+  "html.live_lidar.9289af": "Live Lidar",
   "html.detailed_map.f7bf85": "Detailed Map",
   "html.fixed_frame.3c7ac8": "Fixed frame",
   "html.map_overlay_on.c9c834": "Map overlay: on",
@@ -1131,5 +1131,8 @@
   "html.area_add_short": "+ Add",
   "app.area_clean_short": "Clean",
   "app.area_clean_count_short": "Clean ({0})",
-  "app.map_scale": "Map scale: {0}"
+  "app.map_scale": "Map scale: {0}",
+  "html.live_map": "Live Map",
+  "app.live_map_description": "Simplified occupancy of the robot's live navigation map.",
+  "app.detailed_map_description": "Detailed occupancy of the saved map; it may differ from the current state."
 }

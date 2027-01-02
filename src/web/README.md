@@ -17,9 +17,9 @@ when it is ft². It follows zoom and the reported raster resolution, including
 the sampling step of detailed previews. A one-unit reference is preferred;
 extreme zoom uses a readable 1/2/5 interval. Legacy native 5-cm map frames use
 their known grid size; unknown units have no scale. Live LIDAR uses its metre
-coordinate frame and shows imperial rings when feet are selected. The generic
-received-map subtitle is hidden; availability, relocation, read-only and demo
-notices remain visible.
+coordinate frame and shows imperial rings when feet are selected. The
+view captions distinguish the live navigation output from the saved detailed
+occupancy; availability, relocation, read-only and demo notices remain visible.
 
 **Detailed Map** and saved-map previews retain one pixel per native cell
 (`preview_step: 1`), with no 400-pixel downsampling or averaging. They use
@@ -32,6 +32,19 @@ supported raster rather than truncating it at the previous response limit.
 When native metadata proves alignment, normal and detailed views use the same
 viewport and physical zoom, so larger unobserved saved-grid margins do not
 shrink the home. Standalone saved maps retain their own fitted frame.
+
+The selector lists **Live Map**, **Detailed Map** and **Live Lidar**, in that
+order. Switching between the two map views preserves the physical zoom and
+centre, plus the active tool and draft when the same control frame remains
+aligned. Rooms, individual cleaning plans, splitting/merging/renaming, areas,
+no-go zones, virtual walls and go-to share the live map's coordinates and
+capability checks. Unaligned saved previews remain read-only.
+
+The detailed raster is loaded once per active-map/restoration context and
+reused across view switches and polling. A map change, reset or restoration
+invalidates it; reloading the page also obtains a new saved snapshot. Position,
+path, zones and rooms still use the usual live updates. Thus saved occupancy
+can lag changes being reported by navigation; the detailed caption says so.
 
 ## Local API documentation
 

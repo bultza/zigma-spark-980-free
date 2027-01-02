@@ -1131,5 +1131,8 @@
   "html.area_add_short": "+ Hinzufügen",
   "app.area_clean_short": "Reinigen",
   "app.area_clean_count_short": "Reinigen ({0})",
-  "app.map_scale": "Kartenmaßstab: {0}"
+  "app.map_scale": "Kartenmaßstab: {0}",
+  "html.live_map": "Live-Karte",
+  "app.live_map_description": "Vereinfachte Belegung der aktuellen Navigationskarte des Roboters.",
+  "app.detailed_map_description": "Detaillierte Belegung der gespeicherten Karte; sie kann vom aktuellen Zustand abweichen."
 }

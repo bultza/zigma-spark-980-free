@@ -540,7 +540,7 @@
   "html.view.a8d1dc": "Вид",
   "html.map_view.1f767e": "Режим карты",
   "html.map.19962f": "Карта",
-  "html.live_lidar.9289af": "Лидар онлайн",
+  "html.live_lidar.9289af": "Лидар в реальном времени",
   "html.detailed_map.f7bf85": "Детальная карта",
   "html.fixed_frame.3c7ac8": "Фиксированная карта",
   "html.map_overlay_on.c9c834": "Наложение карты: вкл",
@@ -1131,5 +1131,8 @@
   "html.area_add_short": "+ Добавить",
   "app.area_clean_short": "Убрать",
   "app.area_clean_count_short": "Убрать ({0})",
-  "app.map_scale": "Масштаб карты: {0}"
+  "app.map_scale": "Масштаб карты: {0}",
+  "html.live_map": "Карта в реальном времени",
+  "app.live_map_description": "Упрощённая занятость ячеек текущей навигационной карты робота.",
+  "app.detailed_map_description": "Подробная занятость ячеек сохранённой карты; она может отличаться от текущего состояния."
 }

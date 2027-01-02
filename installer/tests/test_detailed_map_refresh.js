@@ -20,6 +20,12 @@ vm.runInContext(source.slice(source.indexOf('async function refresh()'),source.i
  await sandbox.refresh();await app.mapTask;await sandbox.refresh();await app.mapTask;
  assert.equal(app.tool,'zone');assert.deepEqual(app.selection,{x:1,y:2,width:3,height:4});assert.equal(toolChanges,0);
  assert.equal(app.view.zoom,2);
+ // Status/room polling during the first saved-file read must keep the draft
+ // and camera while that view temporarily has no raster to align yet.
+ app.tool='rooms';app.detailBusy=true;app.detailMap=null;
+ await sandbox.refresh({map:false});await app.mapTask;
+ assert.equal(app.tool,'rooms');assert.equal(app.view.zoom,2);assert.equal(toolChanges,0);
+ app.detailBusy=false;app.detailMap=detail;app.tool='zone';
  nextMap={...current,map_id:'14'};
  await sandbox.refresh();await app.mapTask;
  assert.equal(app.tool,'pan');assert.equal(toolChanges,1);

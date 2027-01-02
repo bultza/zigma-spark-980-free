@@ -1131,5 +1131,8 @@
   "html.area_add_short": "+ Dodaj",
   "app.area_clean_short": "Sprzątaj",
   "app.area_clean_count_short": "Sprzątaj ({0})",
-  "app.map_scale": "Skala mapy: {0}"
+  "app.map_scale": "Skala mapy: {0}",
+  "html.live_map": "Mapa na żywo",
+  "app.live_map_description": "Uproszczona mapa zajętości z bieżącej nawigacji robota.",
+  "app.detailed_map_description": "Szczegółowa mapa zajętości zapisana na robocie; może różnić się od bieżącego stanu."
 }

@@ -282,7 +282,7 @@ select:focus,select:focus-visible{outline:none!important;border-color:var(--acce
 .room-passes button:disabled{opacity:.55;cursor:default}
 .room-passes button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* map views */
-.laser-view .map-toolbar,.laser-view #map-coordinates,.laser-view .zone-list,.laser-view .selection-panel,.laser-view .area-list,.laser-view .rooms-panel,.detailed-view .rooms-panel{display:none!important}
+.laser-view .map-toolbar,.laser-view #map-coordinates,.laser-view .zone-list,.laser-view .selection-panel,.laser-view .area-list,.laser-view .rooms-panel{display:none!important}
 .laser-view .map-legend>span:nth-child(1),.laser-view .map-legend>span:nth-child(3),.laser-view .map-legend>span:nth-child(4){display:none}
 .laser-view .legend-robot{background:#df8e25}
 .map-panel.laser-view #map-freshness{display:block;flex-basis:100%;margin:2px 0 0;font-size:11px;color:var(--muted)}

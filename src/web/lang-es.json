@@ -1131,5 +1131,8 @@
   "html.area_add_short": "+ Añadir",
   "app.area_clean_short": "Limpiar",
   "app.area_clean_count_short": "Limpiar ({0})",
-  "app.map_scale": "Escala del mapa: {0}"
+  "app.map_scale": "Escala del mapa: {0}",
+  "html.live_map": "Mapa en directo",
+  "app.live_map_description": "Ocupación simplificada del mapa de navegación en tiempo real del robot.",
+  "app.detailed_map_description": "Ocupación detallada del mapa guardado; puede diferir del estado actual."
 }

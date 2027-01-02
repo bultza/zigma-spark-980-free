@@ -25,7 +25,7 @@
   "View": "html.view.a8d1dc",
   "Map view": "html.map_view.1f767e",
   "Map": "html.map.19962f",
-  "Live LIDAR": "html.live_lidar.9289af",
+  "Live LIDAR": "app.live_lidar.4374b8",
   "Detailed Map": "html.detailed_map.f7bf85",
   "Fixed frame": "html.fixed_frame.3c7ac8",
   "Map overlay: on": "html.map_overlay_on.c9c834",
@@ -399,5 +399,9 @@
   "Check the room schedule map, order, passes and power": "app.schedule_rooms_order_config_error",
   "Enable floor switching": "html.floor_switch_enable",
   "Show floor switching on the home page and in Saved maps. Disabled by default; hidden in both places when off.": "html.floor_switch_enable_hint",
-  "+ Add": "html.area_add_short"
+  "+ Add": "html.area_add_short",
+  "Live Map": "html.live_map",
+  "Live Lidar": "html.live_lidar.9289af",
+  "Simplified occupancy of the robot's live navigation map.": "app.live_map_description",
+  "Detailed occupancy of the saved map; it may differ from the current state.": "app.detailed_map_description"
 }

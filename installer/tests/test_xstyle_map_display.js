@@ -21,8 +21,8 @@ assert.equal(ctx.detailedOverlayGeometry(detail,map,status,{scale:1}),null);
 (async()=>{
  let items=[{id:'20',read_only:true}],changeFrame=false;const requests=[];
  const app={mapView:'detailed',page:'control',map,status};
- const sandbox={app,document:{hidden:false,createElement:()=>({getContext:()=>({putImageData(){}})})},api:async url=>{requests.push(url);if(url==='/api/maps')return {read_only:false,native_active_id:null,items};if(changeFrame)app.map={...map,map_id:'xstyle:new'};return {id:'20',revision:'v1',preview_width:4,preview_height:3};},savedPreviewPixels:()=>new Uint8ClampedArray(48),ImageData:function(){},drawMap(){},encodeURIComponent};
- vm.createContext(sandbox);vm.runInContext(source.split('\n').find(s=>s.startsWith('function savedReferenceSlot(')),sandbox);vm.runInContext(source.slice(source.indexOf('async function loadDetailedMap()'),source.indexOf('function geometry()')),sandbox);
+ const sandbox={app,document:{hidden:false,createElement:()=>({getContext:()=>({putImageData(){}})})},api:async url=>{requests.push(url);if(url==='/api/maps')return {read_only:false,native_active_id:null,items};if(changeFrame)app.map={...map,map_id:'xstyle:new'};return {id:'20',revision:'v1',preview_width:4,preview_height:3};},savedPreviewPixels:()=>new Uint8ClampedArray(48),ImageData:function(){},drawMap(){},renderStatus(){},renderRooms(){},encodeURIComponent};
+ vm.createContext(sandbox);vm.runInContext(source.split('\n').find(s=>s.startsWith('function savedReferenceSlot(')),sandbox);vm.runInContext(source.slice(source.indexOf('function detailContextKey('),source.indexOf('function geometry()')),sandbox);
  await sandbox.loadDetailedMap();assert.equal(app.detailMap.map_id,'20');assert.equal(app.detailMap.standalone_saved_preview,true);assert.equal(app.detailMap.bound_frame,map.map_id);assert.equal(requests[1],'/api/maps/20/preview');
  app.detailMap=null;changeFrame=true;await sandbox.loadDetailedMap();assert.equal(app.detailMap,null);
  app.map=map;changeFrame=false;items.push({id:'21',read_only:true});await sandbox.loadDetailedMap();assert.equal(app.detailMap,null);assert.match(app.detailError,/No saved active map/);

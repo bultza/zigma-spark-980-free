@@ -28,8 +28,8 @@ console.log('Issue15 saved reference: slot 0, ambiguity, changed reference; prev
 (async()=>{
  const requests=[];let currentRef='12';
  const app={mapView:'detailed',page:'control',map,status:{native_map_reference:{id:'12'}}};
- const sandbox={app,document:{hidden:false,createElement:()=>({getContext:()=>({putImageData(){}})})},api:async url=>{requests.push(url);if(url==='/api/maps')return cat;app.status.native_map_reference.id=currentRef;return {id:'0',native_reference_id:'12',revision:'v1',preview_width:2,preview_height:2};},savedPreviewPixels:()=>new Uint8ClampedArray(16),ImageData:function(){},drawMap(){},encodeURIComponent};
- vm.createContext(sandbox);vm.runInContext(source.split('\n').find(s=>s.startsWith('function savedReferenceSlot(')),sandbox);vm.runInContext(source.slice(source.indexOf('async function loadDetailedMap()'),source.indexOf('function geometry()')),sandbox);
+ const sandbox={app,document:{hidden:false,createElement:()=>({getContext:()=>({putImageData(){}})})},api:async url=>{requests.push(url);if(url==='/api/maps')return cat;app.status.native_map_reference.id=currentRef;return {id:'0',native_reference_id:'12',revision:'v1',preview_width:2,preview_height:2};},savedPreviewPixels:()=>new Uint8ClampedArray(16),ImageData:function(){},drawMap(){},renderStatus(){},renderRooms(){},encodeURIComponent};
+ vm.createContext(sandbox);vm.runInContext(source.split('\n').find(s=>s.startsWith('function savedReferenceSlot(')),sandbox);vm.runInContext(source.slice(source.indexOf('function detailContextKey('),source.indexOf('function geometry()')),sandbox);
  await sandbox.loadDetailedMap();assert.equal(app.detailMap.map_id,'0');assert.equal(app.detailMap.reference_id,'12');assert.equal(requests[1],'/api/maps/0/preview');
  app.detailMap=null;currentRef='13';await sandbox.loadDetailedMap();assert.equal(app.detailMap,null);
  console.log('Issue15 detailed preview: multiple maps, slot 0 resolution and changed reference during fetch PASS');
